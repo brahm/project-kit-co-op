@@ -33,6 +33,19 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: converting the records of an older kit (S-050, #29)
+
+- `records.py migrate` takes a project's records to the formats of S1:
+  the new columns filled with `-`, a page per decision built from the
+  table and the log's section of reasons (which it removes), the
+  sessions moved to the leader's file, and the dashboard's history
+  committed to a local `kit-data` branch to push.
+- The dashboard reads the local `kit-data` branch when `origin` has none
+  yet, so a converted project shows its history before the push.
+- `update-from-template` runs it after taking the scripts.
+- Nothing left undone. This repository is its first real user, at the
+  close of S1.
+
 ### 2026-12-08: owners for the notes of the brain (S-015, #28)
 
 - A note can have an `Owner: HANDLE` line. `team.py codeowners` writes a

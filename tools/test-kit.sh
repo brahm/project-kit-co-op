@@ -1327,4 +1327,35 @@ python3 scripts/ids.py check >/dev/null || fail 'the clash after renumber'
 cd "$WORK"
 echo 'ok'
 
+step 'The records of an older kit are converted once'
+# S-050: a project in the formats of the original kit, made from this template by taking the new parts out.
+cp -R "$KIT/project-template" "$WORK/old" && cd "$WORK/old" && git init -q -b main \
+    && ./init-project.sh --name Old --summary 'an older project' --owner Ana --leader ana --repo ana/old </dev/null >/dev/null \
+    || fail 'the older project'
+for f in docs/inventory/main.tsv; do cut -f1-7,10 "$f" >"$f.x" && mv "$f.x" "$f"; done
+cut -f1-8,10- docs/backlog/deferred.tsv >x && mv x docs/backlog/deferred.tsv
+printf 'date\tdecision\titems\tdays\ttokens\tby\twhat\n2026-11-01\t-\t6\t-\t-\tagent\tThe scope of the plan\n' >docs/dashboard/scope.tsv
+printf 'date\tin_scope\n2026-11-01\t6\n' >docs/dashboard/history.tsv
+printf 'session\tagent\n' >docs/dashboard/sessions.tsv && rm -f docs/dashboard/sessions/*.tsv
+rm docs/decisions/D-*.md
+sed -i '/^## Current/,$d' docs/decisions.md
+printf '## Current\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n| D-002 | 2026-11-02 | Out-of-scope items keep their row | Current |\n| D-001 | 2026-11-01 | The target is a notes app | Current |\n\n## Replaced\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n' >>docs/decisions.md
+sed -i 's/^## What changed direction/## Decisions, with their reasons and consequences\n\n### D-001: the target (2026-11-01)\n\n**Decision.** The target is a notes app.\n\n**Why.** Ana asked for it.\n\n&/' docs/project-log.md
+git add -A && git commit -qm 'An older project'
+out=$(python3 scripts/records.py migrate)
+has "$out" 'docs/decisions/: 2 pages'
+head -n 3 docs/inventory/main.tsv | tail -n 1 | grep -q $'phase\towner\tdepends\tnote' || fail 'the inventory columns'
+has "$(cat docs/decisions/D-001.md)" '# D-001: the target'
+has "$(cat docs/decisions/D-001.md)" '**Why.** Ana asked for it.'
+has "$(cat docs/decisions/D-002.md)" '**Decision.** Out-of-scope items keep their row'
+! grep -q '^## Decisions, with their reasons' docs/project-log.md || fail 'the decisions stayed in the log'
+[ -f docs/dashboard/sessions/ana.tsv ] && [ ! -e docs/dashboard/sessions.tsv ] || fail 'the sessions file was not moved'
+has "$(git show kit-data:history.tsv)" '2026-11-01'
+[ ! -e docs/dashboard/history.tsv ] || fail 'the history stayed in docs/dashboard'
+python3 scripts/decisions.py index --check >/dev/null && python3 scripts/check-backlog.py >/dev/null \
+    && python3 scripts/dashboard.py --check >/dev/null 2>&1 || fail 'the converted records do not pass their checks'
+has "$(python3 scripts/records.py migrate)" 'Nothing to convert'
+cd "$WORK"
+echo 'ok'
+
 printf '\nThe kit works.\n'

@@ -686,12 +686,16 @@ def read_recorded(name):
     the one on the data branch, which only the CI writes."""
     if (HERE / name).exists():
         return read_tsv(HERE / name)
-    try:
-        done = subprocess.run(['git', '-C', str(ROOT), 'show', f'origin/{DATA_BRANCH}:{name}'],
-                              capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return []
-    return tsv_rows(done.stdout) if done.returncode == 0 else []
+    # The local branch serves until the first push of a project that records.py migrate converted.
+    for ref in (f'origin/{DATA_BRANCH}', DATA_BRANCH):
+        try:
+            done = subprocess.run(['git', '-C', str(ROOT), 'show', f'{ref}:{name}'],
+                                  capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return []
+        if done.returncode == 0:
+            return tsv_rows(done.stdout)
+    return []
 
 
 def write_tsv(path, columns, rows):
