@@ -19,7 +19,11 @@ fails while one of them is behind:
      depends on an item that does not exist, on itself, or in a circle;
   5. a copy of history.tsv, snapshot.tsv or changes.tsv is committed in
      docs/dashboard while the CI keeps them on the branch kit-data, where
-     the copy would hide the record and be pushed back over it.
+     the copy would hide the record and be pushed back over it;
+  6. the kit version of docs/kit.md moved beside work of the project's
+     own: an update of the kit comes alone in its pull request (S-032);
+  7. AGENTS.local.md or .claude/settings.local.json, a person's own, is
+     committed (S-031).
 
 The dashboard is recorded by the CI after the merge, not by the change.
 The first three compare the working tree with the branch the work started
@@ -35,6 +39,7 @@ Run it through scripts/check-all.sh once the records are written
 """
 import argparse
 import pathlib
+import re
 import sys
 import tomllib
 
@@ -44,6 +49,12 @@ import team                     # noqa: E402
 
 ROOT = dk.ROOT
 HISTORY = 'HISTORY.md'
+# What an update of the kit may change (docs/kit.md, "The files that come from the kit"), the records
+# included: anything else is the project's own work.
+KIT_FOLDERS = ('.claude/', '.github/', '.pi/', '.opencode/', '.codex/', '.gemini/', '.cursor/', '.agents/',
+               '.opencodereview/', '.devcontainer/', 'scripts/', 'docs/', 'changes/', 'LICENSES/')
+KIT_ROOT = {'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CONTRIBUTING.md', HISTORY, 'REUSE.toml', '.gitignore',
+            '.gitattributes', 'mise.toml'}
 LOG = 'docs/project-log.md'
 # A change limited to these files is the records being brought up to date.
 RECORDS = {HISTORY, LOG, 'docs/dashboard/history.tsv', 'docs/dashboard/changes.tsv',
@@ -109,6 +120,29 @@ def owners_only(base, changed):
     return True
 
 
+def kit_version(text):
+    """The kit version a docs/kit.md names, or None."""
+    found = re.search(r'^\| Kit version \| ([^|]+?) \|', text or '', re.M)
+    return found[1] if found else None
+
+
+def kit_update_problems(base, changed):
+    """An update of the kit (its version in docs/kit.md moved since BASE) comes alone in its pull
+    request, so the team agrees to the rules it brings apart from any work (S-032): CHANGED holds only
+    the kit's files and the records."""
+    kit = ROOT / 'docs/kit.md'
+    before, after = kit_version(git('show', f'{base}:docs/kit.md')), kit_version(kit.read_text(encoding='utf-8')
+                                                                                 if kit.exists() else '')
+    if not before or before == after:
+        return []
+    other = sorted(n for n in changed if not (n.startswith(KIT_FOLDERS) or n in KIT_ROOT))
+    if not other:
+        return []
+    return [f'the kit moves from {before} to {after} here, beside other work: keep the update alone in its '
+            f'pull request (update-from-template) and move {", ".join(other[:3])}{" ..." if len(other) > 3 else ""} '
+            'to another one']
+
+
 def inventory_problems(rows, members):
     """The problems of the owner and depends columns of the inventory ROWS.
 
@@ -167,6 +201,7 @@ def main():
                     and (ROOT / LOG).exists():
                 problems.append(f'{LOG} has no entry for this set of tasks, nor {LOG_FRAGMENTS} a fragment '
                                 '(rule "Project log" of AGENTS.md)')
+        problems += kit_update_problems(base, changed)
         entered, left, named = dk.scope_change(base, items, tracks)
         missing = [f'+{i}' for i in sorted(entered)] + [f'-{i}' for i in sorted(left)]
         missing = [m for m in missing if m not in named]
@@ -175,7 +210,7 @@ def main():
                             '`python3 scripts/dashboard.py --scope "what changed and why"`')
 
     if any(git('rev-parse', '--verify', '--quiet', ref) for ref in (f'origin/{dk.DATA_BRANCH}', dk.DATA_BRANCH)):
-        for name in ('history.tsv', 'snapshot.tsv', 'changes.tsv'):
+        for name in ('history.tsv', 'snapshot.tsv', 'changes.tsv', 'failures.tsv'):
             if git('ls-files', f'docs/dashboard/{name}'):
                 problems.append(f'docs/dashboard/{name} is committed, but the CI keeps it on {dk.DATA_BRANCH}: '
                                 f'git rm docs/dashboard/{name}')

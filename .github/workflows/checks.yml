@@ -87,14 +87,16 @@ jobs:
         run: pipx install reuse==6.3.0 && reuse lint
 
   # After each merge into main, the dashboard is recorded on the branch
-  # kit-data, which only this job writes: history.tsv, snapshot.tsv and
-  # changes.tsv, so that no pull request writes them.
+  # kit-data, which only this job writes: history.tsv, snapshot.tsv,
+  # changes.tsv and failures.tsv, so that no pull request writes them.
   record:
     name: Record the dashboard on the data branch
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      pull-requests: read
+      checks: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
@@ -103,6 +105,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Record and push to kit-data
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git fetch -q origin kit-data:refs/remotes/origin/kit-data || echo 'No kit-data yet: this is its first record'
           python3 scripts/dashboard.py --record --no-prs
@@ -111,7 +115,13 @@ jobs:
               if [ -f "docs/dashboard/$1.tsv" ]; then git hash-object -w "docs/dashboard/$1.tsv"
               else git rev-parse "origin/kit-data:$1.tsv"; fi
           }
-          tree=$(for f in history snapshot changes; do
+          # The checks that failed in the pull request just merged, by its agent (S-061): status.py
+          # asks for a lesson when one fails in three pull requests of the same agent.
+          git show origin/kit-data:failures.tsv >docs/dashboard/failures.tsv 2>/dev/null \
+              || printf 'date\tpr\tagent\tcheck\n' >docs/dashboard/failures.tsv
+          python3 scripts/forge.py failures "$GITHUB_SHA" >>docs/dashboard/failures.tsv \
+              || echo '::warning::The checks that failed in the merged pull request were not read.'
+          tree=$(for f in history snapshot changes failures; do
               printf '100644 blob %s\t%s.tsv\n' "$(blob "$f")" "$f"
           done | git mktree)
           parent=$(git rev-parse -q --verify origin/kit-data || true)

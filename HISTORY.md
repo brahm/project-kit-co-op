@@ -9,6 +9,13 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: An update of the kit is one pull request alone, of the rules
+  class; `check-records.py` refuses it beside other work (S-032) (#59).
+* Added: The CI records the checks that failed in each merged pull
+  request, and `status.py` asks for `capture-lesson` when one fails in
+  three pull requests of the same agent in 30 days (S-061, D-053) (#59).
+* Fixed: `setup-github.sh` stops on a project older than kit 0.2.0 and
+  asks for the update of its kit first (B-020) (#59).
 * Added: `mise.toml` pins Python, `gh` and `ocr` at the versions the CI
   uses, with an optional `.devcontainer/` that has the same (S-030)
   (#58).

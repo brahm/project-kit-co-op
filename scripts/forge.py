@@ -11,6 +11,8 @@ Usage:
   scripts/forge.py [--repo R] approve PR [--commit SHA] approve pull request PR as this login, at SHA
   scripts/forge.py [--repo R] review PR                 post standard input on PR as a review that
                                                         only comments
+  scripts/forge.py [--repo R] failures SHA              the checks that failed in the pull request
+                                                        merged as SHA, one TSV row each
   scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
                                                         --set saves standard input as its value
   scripts/forge.py [--repo R] protect NAME --check C... [--approvals N] [--team]
@@ -173,6 +175,24 @@ def merged(repo, since):
     return rows
 
 
+def failures(repo, sha, most=50):
+    """The pull request merged as commit SHA: (number, agent, the names of the checks that failed on
+    any of its first MOST commits), or None when SHA merged no pull request. A check that failed and
+    then passed counts: what repeats is the mistake, not the last state (S-061)."""
+    found = _run(['api', f'repos/{repo}/commits/{sha}/pulls', '--jq',
+                  '[.[] | select(.merged_at != null)][0] | select(. != null) | {number, body: (.body // "")}'])
+    if not found.strip():
+        return None
+    pr = json.loads(found)
+    agent_line = re.search(r'^Agent:[ \t]*(\S.*?)\s*$', pr['body'], re.M)
+    commits = _run(['api', f'repos/{repo}/pulls/{int(pr["number"])}/commits', '--paginate', '--jq', '.[].sha']).split()
+    names = set()
+    for commit in commits[:most]:
+        names |= set(_run(['api', f'repos/{repo}/commits/{commit}/check-runs', '--paginate', '--jq',
+                           '.check_runs[] | select(.conclusion == "failure") | .name']).splitlines())
+    return pr['number'], (agent_line[1][:60].replace('\t', ' ') if agent_line else ''), sorted(n for n in names if n.strip())
+
+
 def open_prs(repo, base):
     """The open pull requests into the branch BASE: number, title, url (its page on the service),
     author, opened (YYYY-MM-DD), draft, head (the name of its branch), sha (its last commit) and own
@@ -320,6 +340,7 @@ def main(argv):
     v.add_argument('pr', type=int)
     v.add_argument('--commit', type=commit_id)
     sub.add_parser('review').add_argument('pr', type=int)
+    sub.add_parser('failures').add_argument('sha')
     s = sub.add_parser('secret')
     s.add_argument('name')
     s.add_argument('--set', action='store_true')
@@ -343,6 +364,12 @@ def main(argv):
         elif args.cmd == 'approve':
             approve(repo, args.pr, args.commit)
             print(f'#{args.pr} approved')
+        elif args.cmd == 'failures':
+            found = failures(repo, args.sha)
+            today = datetime.date.today().isoformat()
+            # One row per check that failed: date, pull request, agent, check (failures.tsv of kit-data).
+            for name in (found[2] if found else []):
+                print('\t'.join([today, str(found[0]), found[1] or '-', name.replace('\t', ' ')]))
         elif args.cmd == 'review':
             body = sys.stdin.read()
             if not body.strip():

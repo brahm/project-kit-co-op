@@ -28,6 +28,10 @@ of the kit it has, and the files that come from the kit.
 5. **Check and record**: run `scripts/check-all.sh`, set the kit version
    in `docs/kit.md`, and add a HISTORY line (`Changed: Updated the agent
    kit to version X`). Report what came in, and what you left out and why.
+6. **One pull request, alone**, on a branch `kit/X`: the update is of the
+   rules class, so in a team the people `docs/team.toml` names agree to
+   it (`propose-change`), and `check-records.py` refuses it beside other
+   work. Each member's next session takes it with `sync-with-main`.
 
 ## Taking lessons to the template
 
