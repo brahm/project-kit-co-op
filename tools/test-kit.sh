@@ -1285,12 +1285,20 @@ cp -R "$KIT/project-template" "$WORK/crew-src"
     || fail 'the team project'
 git clone -q --bare "$WORK/crew-src" "$WORK/crew.git"
 git clone -q "$WORK/crew.git" "$WORK/ana" && git clone -q "$WORK/crew.git" "$WORK/bia"
-# The service: the reviews of each pull request are a file the test writes.
+# The service: the reviews, files and open pull requests are files the test writes; comments and labels, files it reads.
 mkdir -p "$WORK/crew-gh/bin"
 cat >"$WORK/crew-gh/bin/gh" <<'SH'
 #!/usr/bin/env bash
+a="$*"; n=${a#*/crew/*/}; n=${n%%[!0-9]*}
 case "$*" in
-    'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') n=${2#repos/ana/crew/pulls/}; cat "$CREW_GH/reviews-${n%%/*}" 2>/dev/null || true ;;
+    'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') cat "$CREW_GH/reviews-$n" 2>/dev/null || true ;;
+    'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
+    'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
+    'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
+    'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
+    'api -X POST repos/ana/crew/issues/'*'/labels -f labels[]=needs-sync') touch "$CREW_GH/label-$n" ;;
+    'api repos/ana/crew/issues/'*'/labels --jq .[].name') [ ! -f "$CREW_GH/label-$n" ] || echo needs-sync ;;
+    'api -X DELETE repos/ana/crew/issues/'*'/labels/needs-sync') rm "$CREW_GH/label-$n" ;;
     *) echo "fake gh: unexpected: $*" >&2; exit 1 ;;
 esac
 SH
@@ -1322,6 +1330,17 @@ must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --autho
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
 check --author bia --pr 2 >/dev/null || fail 'the approval of the leader for the rules'
 must_fail 'an assumed decision no peer has seen' 'MISSING assumed' check --author ana --approved ''
+# S-047: the comment of the check lists the classes and the assumed decision that approving confirms.
+check --author bia --pr 2 --comment >/dev/null || fail 'the check with its comment'
+has "$(cat "$WORK/crew-gh/comment-2")" '| rules |' && has "$(cat "$WORK/crew-gh/comment-2")" '- D-900:'
+# S-045: after the merge, the open pull request that changes the same files is warned, the other is not.
+printf '1\n2\n' >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
+notice() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py "$@" --repo ana/crew; }
+notice notice --base origin/main --head HEAD --branch main >/dev/null || fail 'the notice after a merge'
+[ -f "$WORK/crew-gh/label-1" ] && [ ! -e "$WORK/crew-gh/label-2" ] || fail 'needs-sync on the wrong pull requests'
+has "$(cat "$WORK/crew-gh/comment-1")" 'AGENTS.md'
+notice synced --base HEAD --head origin/main --pr 1 && [ -f "$WORK/crew-gh/label-1" ] || fail 'needs-sync came off before the sync'
+notice synced --base origin/main --head HEAD --pr 1 && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync'
 git checkout -q bia/notes && git branch -qD bia/rules
 printf 'Requested-by: bia\nAgent: none\n' | PR_BODY=$(cat) python3 scripts/check-pr.py --branch bia/notes --base origin/main --head HEAD >/dev/null \
     || fail 'the conventions of a member'

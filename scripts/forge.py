@@ -14,7 +14,8 @@ Usage:
                                                         write the protection of the default branch;
                                                         --team: up to date with it, and no bypass
 
-The other scripts import it (`prs`, `ci_comments`, `approvals`) or run it
+The other scripts import it (`prs`, `ci_comments`, `approvals`, `comment`,
+`open_prs`, `files`, `label`) or run it
 (`setup-github.sh`), and none of them runs the service's CLI itself. A
 secret goes from standard input to the CLI through a pipe, never on a
 command line. `protect` prints `created` or `updated`; when the service
@@ -77,6 +78,42 @@ def ci_comments(repo, pr, marker):
     # Only that account counts: anyone can write a comment that looks like the CI's.
     jq = f'.[] | select(.user.login == "{CI_ACCOUNT}" and (.body | startswith({json.dumps(marker)}))) | .body'
     return _run(['api', f'repos/{repo}/issues/{int(pr)}/comments', '--paginate', '--jq', jq])
+
+
+def comment(repo, pr, marker, body, create=True):
+    """Updates the CI's own comment on PR that starts with MARKER to MARKER and BODY, or posts it;
+    with CREATE false, only updates. 'created', 'updated' or ''."""
+    jq = (f'.[] | select(.user.login == "{CI_ACCOUNT}" and (.body | startswith({json.dumps(marker)}))) | .id')
+    found = _run(['api', f'repos/{repo}/issues/{int(pr)}/comments', '--paginate', '--jq', jq]).split()
+    text = json.dumps({'body': f'{marker}\n{body}'})
+    if found:
+        _run(['api', '-X', 'PATCH', f'repos/{repo}/issues/comments/{int(found[0])}', '--input', '-'], stdin=text)
+        return 'updated'
+    if not create:
+        return ''
+    _run(['api', '-X', 'POST', f'repos/{repo}/issues/{int(pr)}/comments', '--input', '-'], stdin=text)
+    return 'created'
+
+
+def open_prs(repo, base):
+    """The numbers of the open pull requests into the branch BASE."""
+    out = _run(['api', '-X', 'GET', f'repos/{repo}/pulls', '-f', 'state=open', '-f', f'base={base}',
+                '-f', 'per_page=100', '--paginate', '--jq', '.[].number'])
+    return [int(n) for n in out.split()]
+
+
+def files(repo, pr):
+    """The paths pull request PR changes."""
+    out = _run(['api', f'repos/{repo}/pulls/{int(pr)}/files', '--paginate', '--jq', '.[].filename'])
+    return [line for line in out.splitlines() if line]
+
+
+def label(repo, pr, name, on=True):
+    """Puts the label NAME on pull request PR, or takes it off; the service creates a label it lacks."""
+    if on:
+        _run(['api', '-X', 'POST', f'repos/{repo}/issues/{int(pr)}/labels', '-f', f'labels[]={name}'])
+    elif name in _run(['api', f'repos/{repo}/issues/{int(pr)}/labels', '--jq', '.[].name']).splitlines():
+        _run(['api', '-X', 'DELETE', f'repos/{repo}/issues/{int(pr)}/labels/{name}'])
 
 
 def approved(reviews):

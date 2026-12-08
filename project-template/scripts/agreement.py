@@ -7,7 +7,14 @@ Usage:
   scripts/agreement.py classes --base REF [--head REF]     the classes of the change, one a line
   scripts/agreement.py check --base REF --head REF --author LOGIN
                              (--pr N [--repo OWNER/NAME] | --approved A,B)
-                                                           whether the approvals hold for each class
+                                                           whether the approvals hold for each class;
+                             [--comment]                   and say it in a comment on the pull request
+  scripts/agreement.py notice --base REF --head REF --repo OWNER/NAME --branch NAME
+                                                           after a merge: warn the open pull requests
+                                                           into NAME whose files the change touched
+  scripts/agreement.py synced --base REF --head REF --pr N --repo OWNER/NAME
+                                                           take needs-sync off a pull request that has
+                                                           the base in its history
 
 A change is classed by what its diff against the base touches, never by
 what its author declares:
@@ -27,7 +34,14 @@ The status of one's own rows, notes of the Second Brain and lessons wait
 for nobody. `check` reads the policy from the team file of the folder it
 runs in: the CI runs it from a checkout of the base branch, so that a
 pull request cannot change its own ruler. With one member every policy
-holds and nothing is asked of the service.
+holds and nothing is asked of the service, and nothing is posted.
+
+In a team, `check --comment` keeps one comment on the pull request with
+each class, who must agree and the assumed decisions that approving it
+confirms (D-019). `notice` runs after a merge that holds a class: each
+open pull request that changes one of the same files gets a comment and
+the label needs-sync, which `synced` takes off once the branch brought
+the base in.
 """
 import argparse
 import csv
@@ -48,6 +62,11 @@ PLAN = ('docs/roadmap.md', 'docs/dashboard/phases.tsv', 'docs/dashboard/forecast
 ARCHITECTURE = ('docs/architecture.md', 'docs/contracts/')
 MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'Cargo.toml', 'go.mod', 'Gemfile',
              'pom.xml', 'build.gradle', 'build.gradle.kts', 'composer.json', 'pubspec.yaml', 'mix.exs'}
+DECISION = re.compile(r'docs/decisions/D-\d{3,}\.md')
+TITLE = re.compile(r'^# D-\d+: (.+)$', re.M)
+CHECK_MARK = '<!-- coop-kit: agreement -->'
+SYNC_MARK = '<!-- coop-kit: needs-sync -->'
+SYNC_LABEL = 'needs-sync'
 PAID_BY = re.compile(r'^\s*paid_by\s*=.*$', re.M)
 
 
@@ -75,12 +94,30 @@ def status(text):
     return meta[2].strip() if meta else ''
 
 
+def changed(base, head):
+    """The merge base of BASE and HEAD, and the paths changed from it to HEAD."""
+    since = git('merge-base', base, head).strip()
+    # -z: a name with a quote or a line break comes as it is, not quoted out of every prefix.
+    return since, list(filter(None, git('diff', '-z', '--name-only', '--no-renames', since, head).split('\0')))
+
+
+def assumed(base, head):
+    """'D-nnn: title' of each decision the change adds as assumed."""
+    since, paths = changed(base, head)
+    found = []
+    for path in paths:
+        text = show(head, path) if DECISION.fullmatch(path) and not show(since, path) else ''
+        if 'assumed' in status(text).lower():
+            title = TITLE.search(text)
+            found.append(f'{pathlib.PurePath(path).stem}: {title[1] if title else "(no title)"}')
+    return found
+
+
 def classes(base, head):
     """The classes of the change from the merge base of BASE to HEAD, sorted."""
-    since = git('merge-base', base, head).strip()
+    since, paths = changed(base, head)
     found = set()
-    # -z: a name with a quote or a line break comes as it is, not quoted out of every prefix.
-    for path in filter(None, git('diff', '-z', '--name-only', '--no-renames', since, head).split('\0')):
+    for path in paths:
         old, new = (lambda p: show(since, p)), (lambda p: show(head, p))
         if path.startswith('docs/inventory/') and path.endswith('.tsv'):
             a, b = rows(old(path)), rows(new(path))
@@ -91,7 +128,7 @@ def classes(base, head):
                 found.add('scope')
         elif path == 'docs/goals.md':
             found.add('scope')
-        elif re.fullmatch(r'docs/decisions/D-\d{3,}\.md', path):
+        elif DECISION.fullmatch(path):
             before, after = old(path), new(path)
             if after and not before:
                 found.add('assumed' if 'assumed' in status(after).lower() else 'decision')
@@ -116,39 +153,96 @@ def verdicts(team, found, author, approved):
     return [(c, teams.holds(team, policy[c], author, approved), teams.describe(team, policy[c], author)) for c in found]
 
 
+def report(verdicts_found, titles):
+    """The text of the comment of the check."""
+    lines = ['**Agreement of the team**', '', '| Class | Who must agree | |', '| --- | --- | --- |']
+    lines += [f'| {c} | {who} | {"ok" if ok else "missing"} |' for c, ok, who in verdicts_found]
+    if not verdicts_found:
+        lines = ['**Agreement of the team**', '', 'No class of this change needs agreement any more.']
+    if titles:
+        lines += ['', 'Approving this pull request confirms the decisions it assumes (D-019):', '']
+        lines += [f'- {t}' for t in titles]
+    return '\n'.join(lines) + '\n'
+
+
+def notice(base, head, repo, branch):
+    """Warns the open pull requests into BRANCH that change a file the agreed change BASE..HEAD changed."""
+    found = classes(base, head)
+    if not found:
+        print('The change holds no class: nobody to warn.')
+        return
+    touched = set(changed(base, head)[1])
+    sha = git('rev-parse', '--short', head).strip()
+    for pr in forge.open_prs(repo, branch):
+        common = sorted(touched.intersection(forge.files(repo, pr)))
+        if not common:
+            continue
+        body = (f'{branch} received an agreed change ({", ".join(found)}) at {sha} that touches files of '
+                f'this pull request. Bring {branch} into this branch before going on, and check that it '
+                f'still holds what was agreed:\n\n' + ''.join(f'- `{f}`\n' for f in common))
+        forge.comment(repo, pr, SYNC_MARK, body)
+        forge.label(repo, pr, SYNC_LABEL)
+        print(f'warned #{pr}: {len(common)} file(s)')
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)
-    for name in ('classes', 'check'):
+    for name in ('classes', 'check', 'notice', 'synced'):
         s = sub.add_parser(name)
         s.add_argument('--base', required=True)
         s.add_argument('--head', default='HEAD')
+        s.add_argument('--repo', required=name in ('notice', 'synced'))
         if name == 'check':
             s.add_argument('--author', required=True)
             s.add_argument('--pr', type=int)
-            s.add_argument('--repo')
             s.add_argument('--approved')
+            s.add_argument('--comment', action='store_true')
+        if name == 'notice':
+            s.add_argument('--branch', required=True)
+        if name == 'synced':
+            s.add_argument('--pr', type=int, required=True)
     args = p.parse_args(argv)
-    found = classes(args.base, args.head)
     if args.cmd == 'classes':
-        print('\n'.join(found))
+        print('\n'.join(classes(args.base, args.head)))
         return 0
     team = teams.load()
-    if not found:
+    alone = len(teams.handles(team)) < 2
+    try:
+        if args.cmd == 'notice' and not alone:
+            notice(args.base, args.head, args.repo, args.branch)
+        elif args.cmd == 'synced' and git('merge-base', args.base, args.head) == git('rev-parse', args.base):
+            forge.label(args.repo, args.pr, SYNC_LABEL, on=False)          # the base is in its history
+    except forge.ForgeError as e:
+        sys.exit(f'agreement.py {args.cmd}: {e}')
+    if args.cmd in ('notice', 'synced'):
+        return 0
+    found = classes(args.base, args.head)
+    if not found and not args.comment:
         print('No class of this change needs agreement.')
         return 0
     if args.approved is not None:
         approved = [h for h in args.approved.split(',') if h]
-    elif len(teams.handles(team)) < 2:
+    elif alone or not found:
         approved = []          # alone, every policy holds: nothing to ask the service
     elif args.pr:
         approved = forge.approvals(args.repo or forge.repo_here(), args.pr)
     else:
         sys.exit('agreement.py check: give --pr N or --approved A,B')
     missing = 0
-    for c, ok, who in verdicts(team, found, args.author, approved):
+    found_verdicts = verdicts(team, found, args.author, approved)
+    for c, ok, who in found_verdicts:
         print(f'{"ok " if ok else "MISSING"} {c}: {who}')
         missing += not ok
+    if args.comment and args.pr and not alone:
+        try:
+            forge.comment(args.repo or forge.repo_here(), args.pr, CHECK_MARK,
+                          report(found_verdicts, assumed(args.base, args.head)), create=bool(found))
+        except forge.ForgeError as e:
+            # A pull request from a fork gets a token that cannot write: the verdict above still stands.
+            print(f'agreement.py: the comment was not posted: {e}', file=sys.stderr)
+    if not found:
+        print('No class of this change needs agreement.')
     if missing:
         print(f'{missing} class(es) wait for agreement: the approval of the pull request on the service gives it.')
     return 1 if missing else 0

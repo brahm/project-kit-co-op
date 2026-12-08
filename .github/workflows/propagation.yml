@@ -1,0 +1,67 @@
+# The notice of an agreed change (scripts/agreement.py notice and synced).
+# After a push to main that holds a class of agreement, each open pull
+# request that changes one of the same files gets a comment and the label
+# needs-sync; the label comes off once the pull request brought main in.
+# Both jobs run the scripts of the base branch and read the pull request's
+# commits only as data, which is what lets the second one use
+# pull_request_target, the event whose token can write on a fork's pull
+# request. In a team of one they do nothing.
+name: Propagation
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [synchronize]
+
+permissions:
+  contents: read
+  issues: write                  # the label needs-sync is created on first use
+  pull-requests: write
+
+jobs:
+  notice:
+    name: Notice to the affected pull requests
+    if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Warn the open pull requests the change touches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 -I scripts/agreement.py notice --base "$BEFORE" --head "$GITHUB_SHA" \
+              --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME"
+
+  synced:
+    name: Take needs-sync off
+    if: github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'needs-sync')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # The pull request's commits are only read by git, as data.
+      - name: Check that the branch brought the base in
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          [ -f scripts/agreement.py ] || exit 0
+          git fetch -q origin "refs/pull/$PR/head"
+          python3 -I scripts/agreement.py synced --base "origin/$BASE" --head "$HEAD" \
+              --pr "$PR" --repo "$GITHUB_REPOSITORY"

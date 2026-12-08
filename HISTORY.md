@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.4.0 (unreleased)
 
+* Added: In a team, the `Agreement` check keeps a comment on the pull
+  request with each class, who must agree and the assumed decisions
+  that approving confirms (#35).
+* Added: After a merge of an agreed change, the open pull requests that
+  change the same files get a comment and the label `needs-sync`, which
+  comes off when they bring `main` in (`propagation.yml`) (#35).
 * Added: The `Agreement` check: `scripts/agreement.py` classes a pull
   request by its diff (scope, decision, assumed, plan, architecture,
   rules, review account, dependency) and fails while the approvals do
