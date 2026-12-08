@@ -9,6 +9,9 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: `scripts/forge.py` talks to GitLab through `glab api` and to
+  Gitea through its API, by `service` in `docs/team.toml` or the host of
+  the remote, with the same answers as on GitHub (S-054, S-055) (#62).
 * Added: `coop-kit migrate` takes a project of the original Project Kit
   to the Co-op kit on a branch `kit/migrate`: the kit's files replaced,
   the new ones added, the records converted, its history kept; the

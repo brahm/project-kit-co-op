@@ -102,6 +102,8 @@ def problems(team):
     payer = team.get('review', {}).get('paid_by') if isinstance(team.get('review'), dict) else None
     if 'review' in team and payer not in seen:
         out.append(f'[review] paid_by {payer!r} is not a member: the account that pays the automatic review')
+    if team.get('service', 'github') not in ('github', 'gitlab', 'gitea'):
+        out.append(f"service {team['service']!r} is not github, gitlab or gitea")
     if not isinstance(team.get('record_sessions', True), bool):
         out.append('record_sessions must be true or false')
     policy = team.get('agreement')

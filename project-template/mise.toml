@@ -5,5 +5,6 @@
 [tools]
 python = "3.12"
 gh = "2.89.0"
+glab = "1.135.0"                  # GitLab only: scripts/forge.py talks to it through `glab api`
 node = "22"
 "npm:@alibaba-group/open-code-review" = "1.14.6"
