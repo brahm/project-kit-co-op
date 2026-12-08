@@ -210,9 +210,9 @@ report that asks for your review.
 The kit is under the MIT licence, the same as the original (D-037),
 which you chose on 2026-12-07. Code then moves between the two kits in
 both directions with no licence question. The files written for this
-project so far say Apache-2.0, the default the template offered, which
-I had accepted on 2026-12-02 without asking you. Item S-075 changes
-their headers in phase K0. The skills adapted from other projects keep
+project said Apache-2.0, the default the template offered, which I had
+accepted on 2026-12-02 without asking you; their headers became MIT on
+2026-12-07 (S-075). The skills adapted from other projects keep
 the licence each one came with.
 
 ### What changes in each part of the original

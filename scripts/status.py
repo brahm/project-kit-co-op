@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Says where the project stands, in a few lines, for an agent starting a session.
 
 Usage: scripts/status.py [--hook gemini|copilot|cursor]

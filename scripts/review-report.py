@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Turns the result of the automatic review of a pull request into its comment.
 
 Usage: scripts/review-report.py RESULT.json --out COMMENT.md

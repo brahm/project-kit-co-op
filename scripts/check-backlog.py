@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Checks docs/backlog/deferred.tsv, the register of what was left undone.
 
 Usage: scripts/check-backlog.py [--phase NAME]

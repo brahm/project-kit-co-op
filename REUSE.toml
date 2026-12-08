@@ -1,13 +1,13 @@
 version = 1
 
 # Default for every file without an SPDX header of its own. Change the
-# licence to the project's. The last matching table wins, so put the
+# licence to the project's: MIT, as the original (D-037). The last matching table wins, so put the
 # exceptions (libraries under another licence, fonts, third-party assets)
 # below this one, each with its own copyright and licence.
 [[annotations]]
 path = "**"
 SPDX-FileCopyrightText = "2026 project-kit-co-op contributors"
-SPDX-License-Identifier = "Apache-2.0"
+SPDX-License-Identifier = "MIT"
 
 # The review, audit and shortcut skills adapt ponytail by Dietrich Gebert.
 [[annotations]]

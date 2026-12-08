@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 
 # Runs every check of the CI on the working tree, in the same order, and
 # stops at the first that fails. Run it once before opening or updating a

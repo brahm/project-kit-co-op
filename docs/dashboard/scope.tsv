@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 date	decision	scope	days	tokens	by	what
 2026-12-02	-	37	-	-	-	-
 2026-12-07	D-013	54	17	-	maker	The plan was redone at Brahm's request: agreement and propagation of changes, a team that grows from one collaborator to several, and GitLab and Gitea as services; S-040 to S-056 entered

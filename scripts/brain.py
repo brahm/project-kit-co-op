@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Finds, indexes and checks what the project knows: the Second Brain of docs/brain.
 
 Usage: scripts/brain.py find WORDS...

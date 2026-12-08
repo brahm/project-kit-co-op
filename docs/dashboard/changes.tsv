@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 date	kind	id	from	to
 2026-12-07	item	S-040	new	missing
 2026-12-07	item	S-041	new	missing
@@ -54,3 +54,4 @@ date	kind	id	from	to
 2026-12-07	item	S-074	missing	started
 2026-12-07	item	S-077	missing	started
 2026-12-07	backlog	B-001	new	open
+2026-12-07	item	S-075	missing	done

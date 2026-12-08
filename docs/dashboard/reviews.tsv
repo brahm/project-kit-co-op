@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 date	source	pr	head	fingerprint	engine	files	reviewed	skipped	critical	high	medium	low	fixed	deferred	dismissed	open	open_blocking	behavior_changes	categories
 2026-12-07	local		4c9cf2f592a2	b238116d4ca88fc1	git	23	23	0	0	0	0	1	0	0	1	0	0	3	security:1
 2026-12-07	local		b14b94c60feb	76529dc5580bd211	git	45	45	0	0	0	0	1	0	0	1	0	0	4	security:1
@@ -9,4 +9,5 @@ date	source	pr	head	fingerprint	engine	files	reviewed	skipped	critical	high	medi
 2026-12-07	local		f1d8edefc25b		git	10	10	0	0	0	0	0	0	0	0	0	0	1	
 2026-12-07	local		0f10bf1b3f60	c3938a54bf6f3b4d	git	43	43	0	0	0	0	2	2	0	0	0	0	4	documentation:2
 2026-12-07	local		94c2dcfee935	81d74df1d26eeac9	git	214	18	196	0	0	0	1	0	1	0	0	0	3	maintainability:1
+2026-12-07	local		e1588712c860	69fb09716f891820	git	21	21	0	0	0	0	0	0	0	0	0	0	1	
 2026-12-07	local		0cae9d836a17	7705d639380447d0	git	215	19	196	0	0	0	1	0	1	0	0	0	3	maintainability:1

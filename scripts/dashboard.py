@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Builds the dashboard of the project from files of the repository.
 
 Usage: scripts/dashboard.py [--out FILE] [--artifact FILE] [--record]
