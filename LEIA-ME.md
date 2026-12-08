@@ -8,7 +8,7 @@
 O Project Kit Co-op é o Project Kit para um time: várias pessoas,
 máquinas e agentes de código trabalhando no mesmo repositório. Ele é
 feito a partir do [Project Kit](https://github.com/brahm/project-kit)
-1.22.0 original, um modelo de projeto e um conjunto de regras para
+1.23.1 original, um modelo de projeto e um conjunto de regras para
 desenvolver software com agentes de código, e mantém tudo o que ele faz
 para um maker: planos, decisões registradas, duas revisões de código em
 cada pull request, auditorias de segurança, um painel de progresso e a
@@ -544,9 +544,9 @@ do modelo numa pasta temporária, roda as verificações e testa cada
 proteção contra o erro que ela existe para pegar. O CI roda o mesmo
 teste.
 
-Uma nova versão do original entra pela rotina do
-[docs/upstream.md](docs/upstream.md), que também lista cada arquivo do
-original que o Co-op mudou, e por quê.
+O Co-op é um fork do original a partir da versão 1.23.1: o
+[docs/upstream.md](docs/upstream.md) registra o que foi importado e o
+que foi mudado até o fork.
 
 A página em `site/` é montada pelo `tools/build-site.py`. Ela ainda
 mostra o original e não é publicada: a página do Co-op, com o guia de um
@@ -563,7 +563,7 @@ ele lê hoje e mude o link.
 ## De onde veio, e o que ficou de fora
 
 O Project Kit Co-op é feito a partir do [Project Kit](https://github.com/brahm/project-kit)
-1.22.0, do mesmo autor, e recebe cada nova versão dele. O original veio
+1.23.1, do mesmo autor, e é um fork dele a partir dessa versão. O original veio
 do Desk:
 
 As regras, os documentos, o registro de pendências, o painel e o script

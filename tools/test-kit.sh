@@ -72,6 +72,22 @@ if not original or original not in versions:
 cut = versions.index(original) if original in versions else len(versions)
 if any(part != sorted(set(part), reverse=True) for part in (versions[:cut], versions[cut:])):
     problems.append('HISTORY.md: a version has two headings, or they are out of order; take the next version')
+# A line merged from the original that names its command, folder,
+# variables or markers must be about the original: a Co-op line that kept
+# one would act on the original's copy on a machine with both kits.
+old_names = re.compile(r'agent-kit|AGENT_KIT_|agent-project-kit')  # the original's
+product = [kit / 'install.sh', kit / 'desktop/project-instructions.md'] + [kit / n for n in (
+    'INSTALL.md', 'INSTALACAO.md', 'INSTALL-AGENT.md', 'OTHER-MODELS.md', 'OUTROS-MODELOS.md', 'README.md', 'LEIA-ME.md')]
+for folder in ('user-level', 'project-template', 'tools'):
+    product += [p for p in sorted((kit / folder).rglob('*')) if p.is_file()]
+for path in product:
+    try:
+        lines = path.read_text(encoding='utf-8').splitlines()
+    except UnicodeDecodeError:
+        continue
+    for n, line in enumerate(lines, 1):
+        if old_names.search(line) and not re.search(r'original|co-?op', line, re.I):
+            problems.append(f'{path.relative_to(kit)}:{n} names the original kit\'s command, variables or markers; use the Co-op one')
 size = len((kit / 'project-template/AGENTS.md').read_bytes())
 if size > 12000:
     problems.append(f'project-template/AGENTS.md is {size} bytes; it is read every session, keep it under 12000')
@@ -758,7 +774,7 @@ step 'Beside the original Project Kit, the user-level rules are written once'
 mkdir -p "$WORK/both/.claude"
 { cat "$KIT/user-level/AGENTS.global.md"; echo
   printf '<!-- agent-project-kit: working rules, begin -->\nThe original rules.\n<!-- agent-project-kit: working rules, end -->\n'
-  printf '<!-- agent-project-kit: owner defaults, begin -->\n- Time zone: Europe/Lisbon\n<!-- agent-project-kit: owner defaults, end -->\n'
+  printf '<!-- agent-project-kit: owner defaults, begin -->\n- Time zone: Europe/Lisbon\n<!-- agent-project-kit: owner defaults, end -->\n'  # the original's
 } >"$WORK/both/.claude/CLAUDE.md"
 out=$(HOME="$WORK/both" "$KIT/user-level/install-user.sh" --tools claude </dev/null)
 has "$out" "the original Project Kit's are there"
@@ -917,8 +933,11 @@ has "$(cat "$WORK/existing2.log")" 'The kit is already in'
 mkdir -p "$WORK/solo/docs" && cd "$WORK/solo" && git init -q -b main
 printf '| Template | <https://github.com/brahm/project-kit>, folder `project-template` |\n| Kit version | 1.22.0 |\n' >docs/kit.md
 git add -A && git commit -qm 'Solo'
-! "$KIT/install.sh" existing --no-user </dev/null >"$WORK/solo.log" 2>&1 || fail 'the Co-op kit went over the original'
-has "$(cat "$WORK/solo.log")" 'has the original Project Kit'
+for cmd in existing update github 'new .' auto; do
+    ! COOP_KIT_NO_PULL=1 "$KIT/install.sh" $cmd --no-user </dev/null >"$WORK/solo.log" 2>&1 \
+        || fail "install.sh $cmd went over the original"
+    has "$(cat "$WORK/solo.log")" 'has the original Project Kit'
+done
 has "$("$KIT/install.sh" detect </dev/null)" 'none, the original Project Kit stays'
 [ -z "$(git status --porcelain)" ] && [ "$(git branch --show-current)" = main ] || fail 'the project of the original was changed'
 echo 'ok'

@@ -22,17 +22,24 @@ original Project Kit (D-034), and the kit that runs this project.
 - **The project** is everything else: these rules, `docs/`, `scripts/`,
   `.claude/` and the other agents' folders at the root. It is planned
   and checked with them.
-- **The original** arrives on the branch `upstream/project-kit`, one
-  commit per version, merged into `main`. Change its files as little as
-  the work allows, and list each one you change in
-  [docs/upstream.md](docs/upstream.md) with the reason.
+- **The original** was forked at 1.23.1 (D-040): the product's files
+  are the Co-op kit's own and change as the work needs; no new version
+  of the original is taken. [docs/upstream.md](docs/upstream.md)
+  records what was imported and changed up to the fork.
 - **Before you push** a change to the product, run `tools/build-kit.py`
   when a skill or the template's `review.yml` changed, and
   `tools/test-kit.sh`; the CI runs the same test (`kit.yml`).
+- **The rules for changing the product** are the original's, in its
+  `AGENTS.md` (`git show upstream/project-kit:AGENTS.md`): keep the kit
+  light (a check before a line in a skill before a rule), change every
+  copy of a rule or a skill together (`project-template/AGENTS.md`,
+  `user-level/AGENTS.global.md`, `desktop/project-instructions.md`, the
+  tables of `README.md` and `LEIA-ME.md`), and edit what the landing
+  page reads, never the page.
 - **When another pull request was merged** while yours was open, merge
   `main` into yours with git: `HISTORY.md` and the records join by
-  themselves (`.gitattributes`); take the next kit version if the other
-  took yours, and run both tools again.
+  themselves (`.gitattributes`), and run both tools again. The kit
+  version moves one minor step per phase (D-041).
 
 ## How the work is run
 

@@ -63,3 +63,12 @@ date	kind	id	from	to
 2026-12-07	item	S-076	missing	done
 2026-12-07	item	S-077	started	done
 2026-12-07	backlog	B-002	open	done
+2026-12-07	backlog	B-003	new	open
+2026-12-07	backlog	B-004	new	open
+2026-12-07	backlog	B-005	new	open
+2026-12-07	backlog	B-006	new	open
+2026-12-07	backlog	B-007	new	open
+2026-12-07	backlog	B-008	new	open
+2026-12-07	backlog	B-009	new	open
+2026-12-07	phase	K0	in-progress	done
+2026-12-07	backlog	B-004	open	done

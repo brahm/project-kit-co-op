@@ -142,6 +142,10 @@ settles each of them by a written rule. I compared the two trees on
 
 ### Following the original, and giving back
 
+*Replaced on 2026-12-07 by D-040: the Co-op kit is a fork of the
+original at 1.23.1 and no longer takes its versions. The routine below
+ran once, for 1.23.0 and 1.23.1.*
+
 The original keeps moving: it went from 1.17.0 to 1.22.0 during the
 five days of this plan. The Co-op kit takes each new version (S-077).
 

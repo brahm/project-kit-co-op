@@ -18,11 +18,12 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
-| D-039 | 2026-12-08 | When both kits are on one machine, the rules and skills of the user are the original's: the Co-op kit takes its own rules out of a file that has the original's, does not add its skills there, and counts the defaults of either kit | Current (assumed, not contested) |
+| D-041 | 2026-12-07 | Before 1.0.0 the version of the Co-op kit moves one minor step per phase: a phase's changes go under the next minor version in HISTORY.md, unreleased, which docs/kit.md of the template takes at the phase's first change, and the version gets its date when the phase closes; K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 is the release after the pilot | Current |
+| D-040 | 2026-12-07 | Project Kit Co-op is a fork of the original Project Kit at 1.23.1: its files are its own from then on, in the mould of the original and with the records of this project at the root, no new version of the original is taken, and nothing goes back to it as a routine; the branch upstream/project-kit stays as the record of what was imported | Current |
+| D-039 | 2026-12-08 | When both kits are on one machine, the rules and skills of the user are the original's: the Co-op kit takes its own rules out of a file that has the original's, does not add its skills there, and counts the defaults of either kit | Current |
 | D-038 | 2026-12-07 | The plan is approved for development: the approved state is the first commit of main in brahm/project-kit-co-op, with no earlier history, and phase K0 starts | Current |
 | D-037 | 2026-12-07 | The kit is under the MIT licence, the same as the original Project Kit | Current |
-| D-035 | 2026-12-07 | The Co-op kit installs beside the original on the same machine, with its own command (`coop-kit`), home folder, variables and markers, and has its own version: 0.1.0 at the start and 1.0.0 at the release after the pilot; `docs/kit.md` says which version of the original it stands on | Current (assumed, not contested) |
-| D-034 | 2026-12-07 | The repository becomes the source of the kit in the mould of the original (`project-template`, `install.sh`, `user-level`, `desktop`, `tools`, `site`, `assets`), imported from Project Kit 1.22.0 as one commit on a branch that follows the original, one commit per version, so that each new version arrives by merge and the history of commits and pull requests of the original stays out; the records of this project and the installed kit that runs it stay at the root | Current (assumed, not contested) |
+| D-035 | 2026-12-07 | The Co-op kit installs beside the original on the same machine, with its own command (`coop-kit`), home folder, variables and markers, and has its own version: 0.1.0 at the start and 1.0.0 at the release after the pilot; `docs/kit.md` says which version of the original it stands on | Current |
 | D-033 | 2026-12-07 | The project is named Project Kit Co-op, with no Portuguese version of the name, and lives in a new repository, brahm/project-kit-co-op, which starts with no history of versions or pull requests | Current |
 | D-032 | 2026-12-07 | This repository is in en-US with a Portuguese version, in the same mould as the original Project Kit | Current |
 | D-031 | 2026-12-07 | Who pays the automatic review is defined by the team: with one developer it is their account; when more developers join, the team decides whose account is used | Current |
@@ -53,6 +54,7 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
+| D-034 | 2026-12-07 | The repository becomes the source of the kit in the mould of the original (`project-template`, `install.sh`, `user-level`, `desktop`, `tools`, `site`, `assets`), imported from Project Kit 1.22.0 as one commit on a branch that follows the original, one commit per version, so that each new version arrives by merge and the history of commits and pull requests of the original stays out; the records of this project and the installed kit that runs it stay at the root | Replaced by D-040 |
 | D-036 | 2026-12-07 | No pull request and no version is opened until the owner approves the plan for development | Replaced by D-038 |
 | D-010 | 2026-12-02 | The repository of this project is in pt-BR; whatever is taken to brahm/project-kit is translated to English | Replaced by D-032 |
 | D-009 | 2026-12-02 | The automatic review of the team mode is paid by an API key of the organisation, not by a member's personal plan | Replaced by D-031 |
