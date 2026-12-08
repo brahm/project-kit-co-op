@@ -15,7 +15,7 @@ Usage:
                                                         --team: up to date with it, and no bypass
 
 The other scripts import it (`prs`, `ci_comments`, `approvals`, `comment`,
-`opened`, `open_prs`, `files`, `label`) or run it
+`opened`, `open_prs`, `files`, `label`, `agent`) or run it
 (`setup-github.sh`), and none of them runs the service's CLI itself. A
 secret goes from standard input to the CLI through a pipe, never on a
 command line. `protect` prints `created` or `updated`; when the service
@@ -123,6 +123,13 @@ def opened(repo, pr):
     events = _run(['api', f'repos/{repo}/issues/{int(pr)}/events', '--paginate', '--jq',
                    '.[] | select(.event == "ready_for_review" or .event == "reopened") | .created_at']).split()
     return max([created, *events])[:10]
+
+
+def agent(repo, pr):
+    """The agent the description of pull request PR names in its `Agent:` line (CONTRIBUTING.md), or ''."""
+    body = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.body // ""'])
+    found = re.search(r'^Agent:[ \t]*(\S.*?)\s*$', body, re.M)
+    return found[1][:60] if found else ''
 
 
 def open_prs(repo, base):

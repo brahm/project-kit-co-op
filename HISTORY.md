@@ -9,6 +9,8 @@ skill).
 
 ## Changes in 0.6.0 (unreleased)
 
+* Added: In a team, Cost and trust shows the pace of the team, the load
+  per person and the findings per agent (S-069) (#50).
 * Added: In a team, the dashboard has a Distribution view: the agent's
   suggestion, the board of the phase by owner and the pages of drafts and
   proposals on the service (S-067, B-011) (#48).

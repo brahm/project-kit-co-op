@@ -1418,6 +1418,7 @@ case "$*" in
     'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
     'api repos/ana/crew/pulls/'*' --jq "\(.draft) \(.created_at)"') echo "${CREW_DRAFT:-false} 2026-12-01T09:00:00Z" ;;
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
+    'api repos/ana/crew/pulls/'*' --jq .body // ""') printf 'Requested-by: ana\nAgent: Codex (gpt-5)\n' ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -f "$CREW_GH/comment-$n" ] \
         || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
@@ -1642,6 +1643,25 @@ has "$page" '<a class="tab" href="#dk-board">Distribution</a>' && has "$page" "<
 has "$page" '<div class="col" data-who="bia">' && has "$page" '<div class="col" data-who="-">'
 has "$page" '<a href="https://github.com/ana/crew/pull/9">draft</a>' && has "$page" 'Open #2 to approve it'
 has "$page" 'Claim item F-006 for me.'
+# S-069: the pace of the team, the load of each member, the findings by agent, in Cost and trust.
+has "$page" '<h2 class="h2">Pace of the team</h2>' && has "$page" '<h2 class="h2">Load per person</h2>'
+has "$page" '<h2 class="h2">Findings per agent</h2>' && has "$page" '<tr><td>bia <span class="st t-warn">'
+! grep -q 'the pace of the team is incomplete' "$WORK/crew-dash.log" || { cat "$WORK/crew-dash.log"; fail 'the pace asked the service wrongly'; }
+crew ana python3 - <<'PY' || fail 'the figures of the pace of the team'
+import datetime, runpy, sys, types
+sys.path.insert(0, 'scripts')   # beside the script, as when it runs
+dk = runpy.run_path('scripts/dashboard.py', run_name='kit')
+t = dk['Page']('en')
+c = types.SimpleNamespace(t=t, today=datetime.date(2026, 12, 8), waited=[{'days': 3}, {'days': 1}, {'days': 5}],
+    changes=[{'kind': 'item', 'to': 'done', 'id': 'F-1', 'date': '2026-12-07'}],
+    pace={'claimed': {'F-1': '2026-12-02'}, 'merged': [2, 4], 'agents': {'7': 'Codex'}},
+    team={'members': [{'handle': 'ana', 'away': '', 'days': 5}], 'held': {}, 'open': []},
+    reviews=[{'date': '2026-12-07', 'pr': '7', 'critical': '0', 'high': '1', 'medium': '0', 'low': '2'}])
+page = dk['pace_block'](c)
+assert '>3 working days<' in page and 'median of 1 item' in page, page    # claimed Wednesday, done Monday
+assert 'median of 2 pull requests' in page and 'median of 3 pull requests' in page, page
+assert '<tr><td>Codex</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">0</td><td class="n">2</td></tr>' in page, page
+PY
 # B-039: where the history stops, as in a shallow clone, the past waits end there instead of failing.
 (mkdir "$WORK/one" && cd "$WORK/one" && git init -q && cp -R "$WORK/ana/scripts" "$WORK/ana/docs" . && git add -A \
     && git commit -qm 'Start (#3)' && python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement
