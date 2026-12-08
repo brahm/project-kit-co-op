@@ -217,6 +217,23 @@ def who(team):
     return None
 
 
+def not_member():
+    """The refusal of a session that who() finds in no member, naming the login it was taken for."""
+    name = os.environ.get('COOP_KIT_MEMBER', '').strip()
+    if not name:
+        try:
+            sys.path.insert(0, str(ROOT / 'scripts'))
+            import forge
+            name = forge.login()
+        except (ImportError, RuntimeError):
+            name = ''
+    if not HANDLE.fullmatch(name):
+        name = ''      # only a login is echoed, never text with escapes of the terminal
+    # A clone made before the member's pull request was merged knows no such member yet.
+    return (f"team.py: {name or 'this session'} is no member of docs/team.toml: run git pull if the "
+            'member joined lately; else set COOP_KIT_MEMBER, or sign in to the service')
+
+
 def add(team, handle, language=None, timezone=None):
     """Writes a [[member]] line for HANDLE into team.toml, before the policies, and checks the result."""
     leader = next(m for m in team['member'] if m['handle'] == team['leader'])
@@ -530,8 +547,7 @@ def main(argv):
     elif args.cmd in ('claim', 'away', 'back'):
         me = canon(team, getattr(args, 'member', None) or '') or who(team)
         if me not in handles(team):
-            print('team.py: this session is no member of docs/team.toml: set COOP_KIT_MEMBER, '
-                  'or sign in to the service', file=sys.stderr)
+            print(not_member(), file=sys.stderr)
             return 1
         if args.cmd == 'away':
             # A signal branch, live state with no pull request (D-011): it points at main and holds nothing.
@@ -604,8 +620,7 @@ def main(argv):
     elif args.cmd == 'who':
         me = who(team)
         if not me:
-            print('team.py: this session is no member of docs/team.toml: set COOP_KIT_MEMBER, '
-                  'or sign in to the service', file=sys.stderr)
+            print(not_member(), file=sys.stderr)
             return 1
         print(me)
     elif args.cmd == 'agreement':

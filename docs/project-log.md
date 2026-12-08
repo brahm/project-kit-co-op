@@ -33,6 +33,156 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the team grows (S-029, S-034, S-035, S-049, #40)
+
+- `coop-kit member add|remove|leader|payer` and `team.py remove`,
+  `leader` and `payer` change the team for a pull request and rewrite
+  CODEOWNERS. When the second member joins, the installer asks whose
+  account pays the automatic review and saves the ruleset of a team at
+  once; when the team shrinks to one, it says to run `coop-kit github`
+  after the merge, because less protection must wait for the merge.
+- `coop-kit join` and the skill `join-project` prepare a collaborator
+  and a machine: who they are, the records merge driver, the rules for
+  their user, and the secret when their account pays the review. Join
+  stops if a file of the project changed.
+- D-050, chosen by Brahm: a member may declare `days_per_week` and
+  `agent`; no other field enters, so D-046 holds for contacts.
+- `[review] paid_by` names the account of the review (D-031); the
+  template starts it at the leader.
+- Logins compare without case (B-038); `update` and `existing` refuse
+  `--member` (B-016). `write-setup-wizard` separates the project's steps
+  from each member's (S-035).
+- Left for the coordination pull request of S3: `team.py away` and the
+  use of the capacity (S-065 stays `Partial`). Not tested: the ruleset
+  that `coop-kit member add` saves on GitHub, which runs the same
+  `setup-github.sh` the suite tests.
+
+### 2026-12-08: split and distribute the work (S-021, S-063, S-064, #41)
+
+- The skills `split-work` and `distribute-work`, called by
+  `start-project` and `close-phase` in a team, and `team.py suggest`:
+  one owner per area, the areas others depend on first, by the open work
+  per day of capacity. Only the leader distributes; the owners go in a
+  pull request.
+- The `Agreement` check classes as `plan` a change of an owner that was
+  set, or taking it away; taking an item without an owner is the claim
+  and needs no class, so `plan-task-set` setting one's own owner waits
+  for nobody.
+- `docs/working-agreements.md` in the template, of the `rules` class:
+  the size of a pull request, the time to review and 2 items in progress
+  per person, which `claim-work` will read.
+- The template's `AGENTS.md` lost three sentences that repeated others,
+  to make room for the skills of the team in rule 2 within its limit.
+
+### 2026-12-08: the rehearsal of two people, and the close of phase S3 (#45)
+
+- The rehearsal ran on GitHub in `brahm/coop-kit-rehearsal`, a project
+  made from the template, with Brahm's two accounts: `brahm` leads and
+  `wagnerbrahm` joined through a pull request (#1 there). All seven
+  steps passed: a claim of F-002 pushed `item/f-002` and its draft; the
+  second claim of F-002 and a claim of F-003 before its dependency were
+  refused; `away` pushed its signal branch and the leader's state showed
+  it; the second account approved the pull request (#2 there), the merge
+  ended the claim, `back` removed the signal, and the claim of F-003
+  showed as "On what: wagnerbrahm F-003" in the leader's state.
+- What it found, and where it went:
+  - The draft of a claim holds only the claim commit, so the records
+    check failed on it. Fixed: `checks.yml` skips that check on a draft
+    and runs again at `ready_for_review`; `test-kit.sh` keeps both.
+  - A clone made before the member's pull request was merged did not
+    know the member, and the error did not say so. Fixed: the refusal of
+    `team.py` names the login it read and suggests `git pull`.
+  - The second account could not push until it accepted the invitation
+    to the repository, signed in as itself; the leader's page shows the
+    invitation but cannot accept it. `join-project` now says it.
+  - `forge.repo_here` needs GraphQL, which an agent in the cloud lacks:
+    B-044, to S4.
+  - Folding the fragments of this phase broke a link: a fragment links
+    from `docs/log/`, the log one level up. Fixed: `fragments.py log`
+    takes one `../` off each link it folds.
+  - The rehearsal's script set a git credential helper with `!` inside
+    double quotes, which zsh expands; a matter of the script, not of the
+    kit.
+- Lesson L-005: steps written for the owner named GitHub buttons from
+  memory, and the current screens have other names. `report-to-owner`
+  now asks for the address of the page or a command instead.
+- S3 closed with its backlog at zero: B-042, B-043 and B-044 are in S4.
+  It took 1 day of its 10; the estimate stays at 52 working days,
+  between 36 and 81, until a phase with real collaborators measures it.
+- Brahm confirmed D-051 (B-035 dropped): each script keeps its own
+  helpers.
+
+### 2026-12-08: the audits that close S3, and their fixes (#44)
+
+- The code audit of S3 ([2026-12-08-s3](audits/2026-12-08-s3.md))
+  found one critical, two high, five medium and four low findings. The
+  quick security audit (run 5) found four leads that need validation
+  and carried S-014. Its roles ran in one context, so no lead had an
+  independent validator; they are fixed instead of argued.
+- Fixed: the claim's branch is lower case (`item/f-002`), since
+  `check-pr.py` refuses capitals (D-045); a claim ends when its branch
+  or its item reaches `main`, and its holder is the owner on the branch,
+  so a handover moves it; `suggest` skips claimed items; `claim` and the
+  state offer no item of a later phase (rule 5).
+- Fixed: `coop-kit member add` saves no ruleset before the merge, since
+  GitHub reads the code owners from `main`, where the leader who wrote
+  the pull request was the only one; `coop-kit github` after the merge
+  does it, as D-049 says.
+- Fixed: a draft is never late and is left out of the waits;
+  `agreement.yml` runs at `ready_for_review`.
+- Security, S-018 to S-021: the review fingerprint is the patch-id of
+  the whole diff the model reads; the workflow's inline Python runs with
+  `-I`; a handoff note is followed only from a member; branch names reach
+  the state only as an inventory id and a handle.
+- Moved to S4: B-042 (the rest of S-014, which needs the owner's
+  reading of D-048) and B-043 (low findings 9, 11 and 12).
+
+### 2026-12-08: maintenance of S3 (B-021, B-032, B-035, B-036, B-037, B-039, B-040, B-041, #43)
+
+- B-021: the review workflow reads the fingerprint of the change from
+  its last comment and does not run the model while it is the same; the
+  check keeps that review's verdict.
+- B-036: a proposal waits from its last opening, reopening or exit from
+  draft (`forge.opened`), for the state report and the dashboard.
+- B-039: `agreement.waited` stops where the history stops, and the
+  dashboard loads the waiting and the past proposals apart.
+- B-032: the records driver hands to git licence lines both sides
+  changed and text that is not UTF-8, splits rows on `\n` only; `ids.py
+  renumber`, `sessions.py` and `records.py migrate` write through no link.
+- B-037: every action of the workflows is pinned to a commit.
+- B-035 dropped by D-051 (assumed): the scripts keep their own helpers,
+  since the workflows run several of them alone.
+- B-041: `phases.tsv` is classed by row (a status or a date waits for
+  nobody); the dashboard is rebuilt on weekday mornings; a refused
+  `kit-data` ruleset is reported on its own; `agreement.check` left
+  `main`, and `agreed` and `waited` share one walk of the log.
+- B-040: `tools/test-kit.sh` builds the dashboard of the crew (the cards
+  and the stalled risk), runs the steps of `agreement.yml` and
+  `propagation.yml` as written, and checks the ruleset that `coop-kit
+  member add` saves for a team of two.
+
+### 2026-12-08: coordinate the work of a team (S-016 to S-020, S-065, #42)
+
+- `team.py claim` takes an item by pushing the branch `item/ID` without
+  force: git refuses whoever comes second. It refuses an item of another
+  owner, an open dependency, an item already claimed, a third claim (the
+  limit of `docs/working-agreements.md`) and a clone with changes not
+  committed, and opens a draft pull request when the service answers.
+- `team.py away` and `back` keep an absence in the signal branch
+  `away/HANDLE/DATE`; `suggest` leaves that person out.
+- `scripts/overlap.py` and the state report: the person's next item,
+  who is on what, who is away, stalled claims, the limit and up to three
+  overlaps, all read from git as the last fetch saw it.
+- The skills `claim-work`, `handoff-work` and `sync-with-main`;
+  `close-task-set` now sends a moved `main` to `sync-with-main` and ends
+  with the next item. To fit the new row of rule 2 in the template's
+  `AGENTS.md`, rules 6 and 7 lost a few words.
+- Decision, assumed in the spec: `sync-with-main` merges and never
+  rebases, since a rebase of a shared branch needs a force push, which
+  the ruleset refuses. The limit counts claims, not owners.
+- B-027 and B-029 are done. Left undone: the dashboard reads the
+  absences with S-066 (S4).
+
 ### 2026-12-08: the close of phase S2, agreement and propagation (#39)
 
 - S2 delivered the `Agreement` check and its comment (#34, #35), the

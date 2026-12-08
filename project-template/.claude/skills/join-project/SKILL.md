@@ -16,8 +16,11 @@ one shared credential is the automatic review's, on the account that
    name them. If it does not, the leader runs `coop-kit member add
    LOGIN` (or `python3 scripts/team.py add LOGIN`) on a branch and opens
    a pull request with `docs/team.toml` and `.github/CODEOWNERS`; the
-   collaborator waits for its merge. Never add yourself to the file on
-   their behalf in the same change as other work.
+   collaborator waits for its merge, then runs `git pull`. Never add
+   yourself to the file on their behalf in the same change as other work.
+   The forge gives write access apart: the leader invites them as a
+   collaborator who can write, and they accept the invitation signed in
+   as themselves. Until then a push of theirs is refused with 403.
 2. **The machine.** In their clone, `coop-kit join` checks the tools,
    who they are, installs the merge driver of the records
    (`python3 scripts/records.py install`) and offers the rules for their

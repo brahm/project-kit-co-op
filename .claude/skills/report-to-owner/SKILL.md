@@ -28,5 +28,7 @@ owner's language (see `AGENTS.md`) and by `docs/writing-style.md`.
 
 Style: full sentences, plain words, no arrow or dash chains, absolute
 dates, numbers with their date, ids cited (F-001, D-003, B-007, #42).
-Short. No replay of the work behind the result. Before sending, pass the
+Short. No replay of the work behind the result. A step the owner takes
+in a service gives the address of its page or a command, never the name
+of a button you have not seen there. Before sending, pass the
 text through `humanizer`.

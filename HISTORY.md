@@ -7,8 +7,18 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.5.0 (unreleased)
+## Changes in 0.5.0 (2026-12-08)
 
+* Fixed: The records check waits while a pull request is a draft, so the
+  draft of a claim passes, and runs at `ready_for_review` (S3 rehearsal)
+  (#45).
+* Changed: `team.py` names the login that is no member and suggests `git
+  pull`, and `join-project` says that a new member accepts the invitation
+  to the repository before their first push (S3 rehearsal) (#45).
+* Fixed: `fragments.py log` keeps the links of a fragment working in the
+  project log, one folder up (S3 close) (#45).
+* Changed: `report-to-owner` gives a step in a service by its address or
+  a command, not by a button's name (L-005) (#45).
 * Fixed: A claim's branch is `item/id` in lower case, which the
   conventions of a pull request accept, and its draft says who asked
   (S3 audit) (#44).

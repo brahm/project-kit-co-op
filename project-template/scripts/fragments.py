@@ -96,6 +96,8 @@ def fold_log(text, entries):
     match = re.search(r'^## Timeline\n+', text, re.M)
     if not match:
         raise ValueError('docs/project-log.md has no "## Timeline" heading')
+    # A fragment links from docs/log/, the log from docs/: one level less.
+    entries = entries.replace('](../', '](')
     return text[:match.end()] + entries + '\n' + text[match.end():]
 
 
