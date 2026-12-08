@@ -426,16 +426,13 @@ def summarise(data):
 
 
 def record_ci(pr):
-    """Adds the review that the workflow posted on pull request PR, read with the GitHub CLI."""
+    """Adds the review that the workflow posted on pull request PR, read through scripts/forge.py."""
     config = (ROOT / 'docs/dashboard/config.toml').read_text(encoding='utf-8')
     repo = re.search(r'^repo\s*=\s*"([^"]+)"', config, re.M)
     if not repo:
         raise RuntimeError('docs/dashboard/config.toml names no repo')
-    # Only the workflow's own comment counts: anyone can write a comment that looks like it.
-    jq = ('.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- automatic-review -->")))'
-          ' | .body')
-    out = subprocess.run(['gh', 'api', f'repos/{repo[1]}/issues/{int(pr)}/comments', '--paginate', '--jq', jq],
-                         capture_output=True, text=True, check=True).stdout
+    import forge   # beside this script; the workflow runs this file alone, without it, and never --ci
+    out = forge.ci_comments(repo[1], pr, '<!-- automatic-review -->')
     found = re.findall(r'<!-- review-data (\{[^<>]*\}) -->', out)
     if not found:
         raise RuntimeError(f'pull request #{pr} has no automatic review yet')

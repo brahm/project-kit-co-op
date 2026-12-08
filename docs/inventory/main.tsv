@@ -48,7 +48,7 @@ S-044	Propagation	status.py lists what was agreed since the last session and sin
 S-045	Propagation	A job after the merge warns the open PRs that the agreed change touches and marks them needs-sync	In	Missing	-	S2	D-013
 S-046	Propagation	"Your turn" of the dashboard per person: the proposals waiting for the agreement of each one, with their age	In	Missing	-	S2	D-013
 S-047	Agreement	An assumed decision is confirmed by the approval of the PR that brings it; the check lists the assumed ones in the comment	In	Missing	-	S2	D-019
-S-048	Services	scripts/forge.py: one layer for PR, approvals, comment, protection, secret and page, with the GitHub backend; the gate and the scripts stop calling gh directly	In	Missing	-	S0	D-016
+S-048	Services	scripts/forge.py: one layer for PR, approvals, comment, protection, secret and page, with the GitHub backend; the gate and the scripts stop calling gh directly	In	Done	-	S0	D-016; docs/specs/S-048-forge.md; comment and address moved to B-010 and B-011
 S-049	Growth	A collaborator joins or leaves and the leader changes (coop-kit member add and remove), with the protection applied again when the team goes from one to two	In	Missing	-	S3	D-015, D-017
 S-050	Records	records.py migrate: converts the records of a project on the original Project Kit (1.22.0 or newer) to the new formats, once	In	Missing	-	S1	Used by S-078, and first by this repository
 S-051	Agents	The Pi extension and the OpenCode plugin show the team and the proposals and apply the same gates	In	Missing	-	S6	-

@@ -33,6 +33,29 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: the service layer, forge.py (S-048)
+
+- `project-template/scripts/forge.py` is the one place where the
+  template's scripts talk to the repository service, with the GitHub
+  backend through `gh`. It gives the repository of the folder, the
+  recent pull requests, who approves a pull request now, the comments of
+  the CI's own account, a secret (read through a pipe) and the ruleset
+  of `main`, which takes a number of approvals for S-003.
+- `dashboard.py`, `review.py record --ci` and `setup-github.sh` go
+  through it. `setup-github.sh` keeps only the sign-in of the GitHub CLI.
+  The GitHub workflows keep their own `gh` calls, because the GitLab
+  backend rewrites the CI anyway (S-054).
+- The criteria are in `docs/specs/S-048-forge.md`. The kit test gains a
+  step that fails when a script calls the service's CLI itself, and
+  checks the approvals (a comment keeps one, a request for changes or a
+  dismissal ends it) and the pull requests on canned answers.
+- Left undone: posting a comment (B-010, S2, for the notice of S-045)
+  and the addresses for the dashboard's buttons (B-011, S4). Neither has
+  a user yet.
+- The limit "GitHub only" is a plain comment, not a `shortcut:` marker:
+  a marker in the template would put it in the ledger of every project
+  made from it.
+
 ### 2026-12-07: phase S0 started, the installed kit updated (B-003)
 
 - Phase S0 started after pull request 8 closed K0. HISTORY.md opens

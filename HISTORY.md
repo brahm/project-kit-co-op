@@ -9,6 +9,11 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: `scripts/forge.py`, the one place where the scripts talk to the
+  repository service: the recent pull requests, who approves one, the
+  comments of the CI, a secret and the protection of `main`. GitHub is
+  its only backend so far; `dashboard.py`, `review.py` and
+  `setup-github.sh` go through it (#10).
 * Changed: The kit that runs this repository is updated to the template
   of 0.1.0 (#9).
 
