@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Added: The inventory says who does each item (`owner`) and what it
+  waits for (`depends`); `check-records.py` refuses an owner outside the
+  team, a dependency on a missing item and a circle of dependencies
+  (#25).
 * Changed: git joins the record TSVs of two branches row by row, by
   their id, with the driver `scripts/records.py` that `status.py` sets up
   in each clone: a row both changed alike comes out once, and two
