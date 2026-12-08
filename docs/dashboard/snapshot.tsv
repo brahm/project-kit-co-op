@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 kind	id	state
 backlog	B-001	done
-backlog	B-002	open
+backlog	B-002	done
 item	S-001	missing
 item	S-002	missing
 item	S-003	missing
