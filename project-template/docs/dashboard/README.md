@@ -52,7 +52,7 @@ three are kept up to date together.
 | [`../roadmap.md`](../roadmap.md) | The table of phases: id, name, what it delivers, rows, estimate in days | When the plan changes |
 | [`phases.tsv`](phases.tsv) | The status of each phase (`not-started`, `in-progress`, `done`), the days it started and ended, and its track (`-` for none) | When a phase starts or ends |
 | [`forecast.tsv`](forecast.tsv) | The estimate of the plan: its day and the least, likely and most days | When the roadmap corrects its estimate |
-| [`scope.tsv`](scope.tsv) | The ledger of the scope: the items it started with, then one row per change with its decision, the items it adds (`+`) or cuts (`-`), the days and tokens it costs or saves, who proposed it and why | Only by `scripts/dashboard.py --scope`, when a row enters or leaves the scope |
+| [`scope.tsv`](scope.tsv) | The ledger of the scope: the items it started with, then one row per change with its decision, the items it adds (`+`) or cuts (`-`) and their ids, the days and tokens it costs or saves, who proposed it, its branch and why | Only by `scripts/dashboard.py --scope`, when a row enters or leaves the scope |
 | [`../backlog/deferred.tsv`](../backlog/README.md) | What was left undone, and the phase it moved to | By the rules of the backlog |
 | [`../decisions.md`](../decisions.md) | The decisions an agent assumed and the maker has not confirmed, each shown under "Your turn" with the sentence that confirms it; the decisions a change of scope cites | When a decision is assumed, confirmed or replaced |
 | [`reviews.tsv`](reviews.tsv) | The code reviews: one row per review, local or of the pull request, with the files reviewed and skipped, the findings by severity and category, what became of them and the behaviour changes | Only by `scripts/review.py record` (`--ci PR` for the automatic review); commit it with the set of tasks |
@@ -129,6 +129,15 @@ this command, the page shows the change as "not recorded yet", and
 has no rows, the scope starts where the first recorded day found it,
 and each later day it changed counts as a change without a reason; the
 first `--scope` writes those rows into the file.
+
+Each row also names the items it changed, `+F-008 -F-006` in `change`,
+and the branch it was written on. `--scope` finds them by comparing the
+inventory with where the branch left `main`, so two pull requests that
+change the scope at once each record their own items, and the totals
+add up once both are merged. `scripts/check-records.py` fails while an
+item entered or left the scope and no row the change added names it: a
+swap of one item for another keeps the count and would pass the other
+checks.
 
 The chart draws the scope and the work done since the first record, the
 forecast ahead as a cone from the earliest to the latest day, and a mark

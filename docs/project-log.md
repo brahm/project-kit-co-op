@@ -33,6 +33,19 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the scope ledger by change (S-043, #26)
+
+- The ledger already stored each change as a count, not a total, so
+  parallel pull requests add up; what was missing was which items. Rows
+  now have `change` (`+ID`/`-ID`) and `branch`. `--scope` fills them by
+  comparing the inventory with the merge base.
+- `check-records.py` compares the items that entered or left the scope
+  in the change with those its new ledger rows name. A swap of one item
+  for another, which kept the count and passed every check, now fails.
+- The row keeps the branch rather than the pull request, whose number
+  does not exist when the row is written (spec S-043).
+- Nothing left undone.
+
 ### 2026-12-08: the owner and the dependencies of each item (S-062, #25)
 
 - The inventory of the template gains `owner` and `depends`, after

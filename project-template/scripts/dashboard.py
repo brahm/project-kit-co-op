@@ -101,7 +101,7 @@ STATES = ['done', 'review', 'partial', 'started', 'missing']
 STATUS_TO_STATE = {'Partial': 'partial', 'Started': 'started', 'Missing': 'missing'}
 PHASE_STATUSES = ['not-started', 'in-progress', 'done']
 HISTORY_COLUMNS = ['date', 'in_scope', *STATES, 'backlog_open', 'forecast']
-SCOPE_COLUMNS = ['date', 'decision', 'items', 'days', 'tokens', 'by', 'what']
+SCOPE_COLUMNS = ['date', 'decision', 'items', 'change', 'days', 'tokens', 'by', 'branch', 'what']
 
 # The words of the page, per language. Add a language by copying a block.
 # A pair is a phrase with a count: its singular and its plural.
@@ -1027,6 +1027,8 @@ def load_scope(in_scope, today):
                      'the items as a number: where the scope started on the first row, then + or - the items each change adds or cuts')
         change = int(cell) - scope if totals else int(cell)
         r['items'] = f'{change:+d}' if n else str(change)
+        for key in ('change', 'branch'):          # columns a ledger before kit 0.3.0 did not have
+            r[key] = r.get(key) or '-'
         scope += change
         r['scope'] = str(scope)
     return rows
@@ -1041,7 +1043,46 @@ def scope_lag(ledger, in_scope):
             '`python3 scripts/dashboard.py --scope "what changed and why" [--decision D-nnn] [--days N]`')
 
 
-def add_scope(args, ledger, in_scope, done, today):
+def git(*args):
+    """The output of a git command at the root, or None when it fails."""
+    try:
+        done = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def merge_base():
+    """The commit this branch left the default branch of origin at, or None."""
+    for name in ((git('symbolic-ref', '--short', 'refs/remotes/origin/HEAD') or '').strip(), 'origin/main',
+                 'origin/master'):
+        found = name and git('merge-base', name, 'HEAD')
+        if found:
+            return found.strip()
+    return None
+
+
+def scope_change(base, items, tracks):
+    """(entered, left, named) since the commit BASE: the ids that entered and left the scope,
+    and the ids the rows that scope.tsv gained since then name in `change` (+ID or -ID)."""
+    before = set()
+    for track in tracks:
+        before |= {r['id'] for r in tsv_rows(git('show', f'{base}:docs/inventory/{track}.tsv') or '')
+                   if (r.get('scope') or '').strip() == 'In'}
+    now = {i['id'] for i in items if i['scope'].strip() == 'In'}
+    old = set((git('show', f'{base}:docs/dashboard/scope.tsv') or '').splitlines())
+    path = HERE / 'scope.tsv'
+    named = set()
+    if 'change' in tsv_columns(path):
+        at = tsv_columns(path).index('change')
+        for line in path.read_text(encoding='utf-8').splitlines():
+            cells = line.split('\t')
+            if line not in old and not line.startswith('#') and len(cells) > at:
+                named |= set(cells[at].split()) - {'-'}
+    return now - before, before - now, named
+
+
+def add_scope(args, ledger, in_scope, done, today, change='-'):
     """Adds to the ledger the change of scope the agent describes. Returns its row."""
     what = ' '.join(args.scope.split())
     if not what:
@@ -1055,7 +1096,7 @@ def add_scope(args, ledger, in_scope, done, today):
     path = HERE / 'scope.tsv'
     if len(ledger) == 1 and not (path.exists() and read_tsv(path)):
         # Nothing recorded yet: the sentence says where the scope starts (start-project).
-        row = ledger[0] | {'decision': decision, 'by': by, 'what': what,
+        row = ledger[0] | {'decision': decision, 'by': by, 'what': what, 'change': '-', 'branch': '-',
                            'days': '-' if args.days is None else str(args.days)}
         write_tsv(path, SCOPE_COLUMNS, [row])
         return row
@@ -1063,9 +1104,10 @@ def add_scope(args, ledger, in_scope, done, today):
     # The price in tokens is an estimate: what an item cost so far, times the items added or cut.
     import sessions
     spent = sum(to_num(r.get('tokens')) for r in sessions.read_rows(HERE / 'sessions.tsv'))
-    row = {'date': today.isoformat(), 'decision': decision, 'items': f'{delta:+d}', 'scope': str(in_scope),
-           'days': '-' if args.days is None else str(args.days),
-           'tokens': str(round(delta * spent / done)) if done and spent else '-', 'by': by, 'what': what}
+    row = {'date': today.isoformat(), 'decision': decision, 'items': f'{delta:+d}', 'change': change,
+           'scope': str(in_scope), 'days': '-' if args.days is None else str(args.days),
+           'tokens': str(round(delta * spent / done)) if done and spent else '-', 'by': by,
+           'branch': (git('branch', '--show-current') or '').strip() or '-', 'what': what}
     write_tsv(HERE / 'scope.tsv', SCOPE_COLUMNS, ledger + [row])
     return row
 
@@ -2761,7 +2803,12 @@ def main():
     recorded = [r for r in read_history() if r['date'] < today.isoformat()]
     ledger = load_scope(in_scope, today)
     if args.scope is not None:
-        row = add_scope(args, ledger, in_scope, totals['done'], today)
+        base = merge_base()
+        if base:
+            entered, left, named = scope_change(base, items, cfg['tracks'])
+            change = ' '.join([*(f'+{i}' for i in sorted(entered) if f'+{i}' not in named),
+                               *(f'-{i}' for i in sorted(left) if f'-{i}' not in named)]) or '-'
+        row = add_scope(args, ledger, in_scope, totals['done'], today, change if base else '-')
         print(f'docs/dashboard/scope.tsv: the scope went from {ledger[-1]["scope"]} to {row["scope"]} items '
               f'({"no decision" if row["decision"] == "-" else row["decision"]}, by the {row["by"]}): {row["what"]}')
         return

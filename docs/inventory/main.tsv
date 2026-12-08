@@ -43,7 +43,7 @@ S-039	Scope	File locks or claims committed to the repository	Out: the live state
 S-040	Agreement	Change classes detected from the diff against the base: scope, decision, plan, architecture and contract, rules of the kit, dependency, assumed	In	Missing	-	S2	docs/plan.md, the change classes
 S-041	Agreement	Agreement check in the CI: compares the approvals of the PR with the policy of team.toml read from the base branch, and is required by the protection of main	In	Missing	-	S2	D-018
 S-042	Agreement	Proposal before the code: a change of scope above the set price goes in a PR of records only, and the work cites the proposal	In	Missing	-	S2	D-018
-S-043	Records	The scope ledger (scope.tsv) keeps the change, who proposed it and the PR; the check compares the change of the PR with that of the inventory	In	Missing	-	S1	Today it keeps the total, which two parallel PRs record wrong
+S-043	Records	The scope ledger (scope.tsv) keeps the change, who proposed it and the PR; the check compares the change of the PR with that of the inventory	In	Done	-	S1	Today it keeps the total, which two parallel PRs record wrong
 S-044	Propagation	status.py lists what was agreed since the last session and since the base of the branch, and what that touches in the current work	In	Missing	-	S2	D-013
 S-045	Propagation	A job after the merge warns the open PRs that the agreed change touches and marks them needs-sync	In	Missing	-	S2	D-013
 S-046	Propagation	"Your turn" of the dashboard per person: the proposals waiting for the agreement of each one, with their age	In	Missing	-	S2	D-013

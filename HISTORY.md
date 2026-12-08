@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Changed: Each row of the scope ledger names the items it changed
+  (`+F-008 -F-006`) and its branch; `check-records.py` fails when an item
+  entered or left the scope and the change's rows do not name it, which
+  catches a swap that keeps the count (#26).
 * Added: The inventory says who does each item (`owner`) and what it
   waits for (`depends`); `check-records.py` refuses an owner outside the
   team, a dependency on a missing item and a circle of dependencies
