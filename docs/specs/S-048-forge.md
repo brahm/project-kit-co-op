@@ -10,10 +10,11 @@ next items of S0 need.
 
 ## Acceptance criteria
 
-- AC-1. `project-template/scripts/forge.py` is the only script of the
-  template that runs `gh`, except the sign-in step of `setup-github.sh`
-  (`gh auth status`, `gh auth login`), which belongs to the GitHub CLI
-  itself.
+- AC-1. `forge.py` is the only file of the template's `scripts/` that
+  runs `gh`, except the sign-in step of `setup-github.sh` (`gh auth
+  status`, `gh auth login`), which belongs to the GitHub CLI itself. The
+  example script of the skill `write-setup-wizard` is a model for the
+  project's own wizards, not a script of the kit, and keeps its call.
 - AC-2. `forge.py repo` prints the `owner/name` of the repository of
   the current folder, and fails with a message that names `--repo` when
   there is none.
