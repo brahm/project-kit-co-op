@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: The kit's test suite has a team scenario: two people clone one
+  local remote, their pull requests both write the records, the second
+  takes `main` in without a conflict, and the approval of the leader on
+  a fake service satisfies the agreement, with no network (#16).
 * Added: A pull request starts with `Requested-by: LOGIN` and `Agent:
   NAME`, and the CI checks them with its branch and the subjects of its
   commits (`scripts/check-pr.py`, `CONTRIBUTING.md`) (#15).
