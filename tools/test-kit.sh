@@ -1018,7 +1018,7 @@ case "$1 $2" in
     'repo create') git init -q --bare "$FAKE_GH/remote/$3.git" ;;
     'secret list') cat "$FAKE_GH/secrets" 2>/dev/null || true ;;
     'secret set') cat >"$FAKE_GH/token"; printf '%s\t2026-11-24\n' "$3" >>"$FAKE_GH/secrets" ;;
-    'api repos/'*) case "$*" in *kit-data*) f=data.json ;; *) f=ruleset.json ;; esac
+    'api repos/'*) case "$*" in *owner.type*) echo User; exit ;; *kit-data*) f=data.json ;; *) f=ruleset.json ;; esac
         [ -f "$FAKE_GH/$f" ] && echo 7 || true ;;
     'api -X')
         if [ -n "${FAKE_GH_FREE:-}" ]; then
@@ -1071,11 +1071,14 @@ assert r['bypass_actors'] == [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'b
 assert r['conditions']['ref_name']['include'] == ['~DEFAULT_BRANCH']
 PY
 has "$(cat "$FAKE_GH/ruleset.log")" 'POST repos/ana/demo/rulesets'
-# Only GitHub Actions, and the admins once after a migrate, write the branch kit-data.
-python3 - "$FAKE_GH/data.json" <<'PY'
+# kit-data: nobody deletes or rewrites it; in an organization, only GitHub Actions and the admins write it.
+python3 - "$FAKE_GH/data.json" "$KIT/project-template/scripts" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
 assert r['conditions']['ref_name']['include'] == ['refs/heads/kit-data']
+assert {x['type'] for x in r['rules']} == {'deletion', 'non_fast_forward'} and r['bypass_actors'] == [], 'a personal repository takes no app as bypass'
+sys.path.insert(0, sys.argv[2]); import forge
+r = forge.data_ruleset(org=True)
 assert {x['type'] for x in r['rules']} == {'creation', 'update', 'deletion', 'non_fast_forward'}
 assert {(x['actor_type'], x['actor_id']) for x in r['bypass_actors']} == {('Integration', 15368), ('RepositoryRole', 5)}
 PY

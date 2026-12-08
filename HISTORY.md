@@ -7,6 +7,13 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.4.0 (unreleased)
+
+* Fixed: `setup-github.sh` failed on a personal repository, where GitHub
+  takes no app as the bypass of a ruleset: there the ruleset of
+  `kit-data` blocks deletion and force pushes, and the full one is kept
+  for organizations (#32).
+
 ## Changes in 0.3.0 (2026-12-08)
 
 * Added: `setup-github.sh` also saves the ruleset `coop-kit: kit-data`,

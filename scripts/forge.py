@@ -136,17 +136,21 @@ def ruleset(name, checks, approvals_needed=0, team=False):
 DATA_RULESET = 'coop-kit: kit-data'
 
 
-def data_ruleset():
-    """The protection of the branch kit-data, which the record job of checks.yml writes: only
-    GitHub Actions, and the admins who push it once after records.py migrate, change it."""
+def data_ruleset(org=True):
+    """The protection of the branch kit-data, which the record job of checks.yml writes. ORG, a
+    repository of an organization: only GitHub Actions, and the admins who push it once after
+    records.py migrate, change it. GitHub takes an app as a bypass only there, so a personal
+    repository gets what needs no bypass: nobody deletes or rewrites the branch, and a commit
+    someone adds stays in its history."""
     return {
         'name': DATA_RULESET,
         'target': 'branch',
         'enforcement': 'active',
         'conditions': {'ref_name': {'include': ['refs/heads/kit-data'], 'exclude': []}},
         'bypass_actors': [{'actor_id': 15368, 'actor_type': 'Integration', 'bypass_mode': 'always'},
-                          {'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'always'}],
-        'rules': [{'type': 'creation'}, {'type': 'update'}, {'type': 'deletion'}, {'type': 'non_fast_forward'}],
+                          {'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'always'}] if org else [],
+        'rules': ([{'type': 'creation'}, {'type': 'update'}] if org else [])
+                 + [{'type': 'deletion'}, {'type': 'non_fast_forward'}],
     }
 
 
@@ -165,7 +169,7 @@ def protect(repo, name, checks, approvals_needed=0, team=False):
     """Writes the protection NAME of the default branch and the one of kit-data; what happened
     to the first ('created' or 'updated')."""
     action = save(repo, ruleset(name, checks, approvals_needed, team))
-    save(repo, data_ruleset())
+    save(repo, data_ruleset(_run(['api', f'repos/{repo}', '--jq', '.owner.type']).strip() == 'Organization'))
     return action
 
 

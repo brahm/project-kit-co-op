@@ -21,7 +21,7 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
-| D-047 | 2026-12-08 | The dashboard history that the CI records after each merge (`history.tsv`, `snapshot.tsv`, `changes.tsv`) lives on a branch named `kit-data`, at its root, written by the `record` job of `checks.yml` with the workflow's token; the ruleset `coop-kit: kit-data` lets only GitHub Actions and the repository's admins create, update or delete it | Current |
+| D-047 | 2026-12-08 | The dashboard history that the CI records after each merge (`history.tsv`, `snapshot.tsv`, `changes.tsv`) lives on a branch named `kit-data`, at its root, written by the `record` job of `checks.yml` with the workflow's token; the ruleset `coop-kit: kit-data` blocks its deletion and force pushes, and in a repository of an organization also lets only GitHub Actions and the admins create or update it | Current |
 | D-046 | 2026-12-08 | `docs/team.toml` holds no contact information of a person. A member is a handle, a language and a time zone; `team.py check` refuses any other field. It replaces D-042. | Current |
 | D-045 | 2026-12-08 | The CI checks only that a branch is not `main` and is written in lower case letters, digits, `.`, `_`, `-` and `/`. A prefix per person or per item is left to the team. | Current |
 | D-044 | 2026-12-08 | The hooks of the agents keep refusing `gh pr create` and `gh pr ready` while the change has no code review recorded. The step of `checks.yml` that fails such a pull request is the guarantee D-012 asks for. | Current |
