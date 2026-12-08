@@ -69,7 +69,8 @@ MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'C
 DECISION = re.compile(r'docs/decisions/D-\d{3,}\.md')
 TITLE = re.compile(r'^# D-\d+: (.+)$', re.M)
 CHECK_MARK = '<!-- coop-kit: agreement -->'
-STATE = re.compile(r'<!-- missing: ([\w,]*); approved: ([\w,-]*) -->')
+# The state the check leaves in its comment; classes and since came with D-052, older comments lack them.
+STATE = re.compile(r'<!-- missing: ([\w,]*); approved: ([\w,-]*)(?:; classes: ([\w,]*); since: (\d{4}-\d\d-\d\d))? -->')
 SYNC_MARK = '<!-- coop-kit: needs-sync -->'
 SYNC_LABEL = 'needs-sync'
 PAID_BY = re.compile(r'^\s*paid_by\s*=.*$', re.M)
@@ -222,6 +223,8 @@ def waits(repo, team, today, branch='main'):
         approved = [teams.canon(team, h) for h in state[1].split(',') if h and h != '-']
         pr['author'] = teams.canon(team, pr['author'])
         pr['opened'] = forge.opened(repo, pr['number'])    # reopened or out of draft later (B-036)
+        if state[3] and state[3] > pr['opened']:
+            pr['opened'] = state[3]                         # a class came later: the clock started again (D-052)
         days = working_days(datetime.date.fromisoformat(pr['opened']), today)
         late = days > team['agreement'].get('response_days', 1)
         found.append({**pr, 'days': days, 'missing': missing,
@@ -242,8 +245,20 @@ def waited(repo, since, head='HEAD'):
     return found
 
 
-def report(verdicts_found, titles, advice='', approved=()):
-    """The text of the comment of the check, ending with the state that `waits` reads."""
+def clock(repo, pr, found, today):
+    """The day the leader's response_days start for pull request PR, whose change holds the classes
+    FOUND: the day it was opened or left draft, or a later day when a class came that the last comment
+    of the check did not hold (D-052). A class taken away does not start it again."""
+    opened = datetime.date.fromisoformat(forge.opened(repo, pr))
+    last = (STATE.findall(forge.ci_comments(repo, pr, CHECK_MARK)) or [None])[-1]
+    if not last or not last[3]:
+        return opened                 # the first run, or a comment older than D-052
+    since = today if set(found) - set(filter(None, last[2].split(','))) else datetime.date.fromisoformat(last[3])
+    return max(opened, since)
+
+
+def report(verdicts_found, titles, advice='', approved=(), since=None):
+    """The text of the comment of the check, ending with the state that `waits` and `clock` read."""
     lines = ['**Agreement of the team**', '', '| Class | Who must agree | |', '| --- | --- | --- |']
     lines += [f'| {c} | {who} | {"ok" if ok else "missing"} |' for c, ok, who in verdicts_found]
     if not verdicts_found:
@@ -254,7 +269,10 @@ def report(verdicts_found, titles, advice='', approved=()):
     if advice:
         lines += ['', advice]
     missing = ','.join(c for c, ok, _ in verdicts_found if not ok)
-    lines += ['', f'<!-- missing: {missing}; approved: {",".join(approved) or "-"} -->']
+    state = f'missing: {missing}; approved: {",".join(approved) or "-"}'
+    if since:
+        state += f'; classes: {",".join(c for c, _, _ in verdicts_found)}; since: {since.isoformat()}'
+    lines += ['', f'<!-- {state} -->']
     return '\n'.join(lines) + '\n'
 
 
@@ -300,15 +318,14 @@ def check(args, team, alone):
         # Alone, there is no one else to agree: every class holds, whoever opened the pull request
         # (a bot, an outside account), and the ruleset alone guards main, as before a team.
         found_verdicts = [(c, True, who) for c, _, who in found_verdicts]
-    advice = ''
-    if args.pr and not alone and not all(ok for _, ok, _ in found_verdicts) \
-            and team['leader'] not in (args.author, *approved):
+    advice, start = '', None
+    if args.pr and not alone and found:
         try:
-            days = working_days(datetime.date.fromisoformat(forge.opened(args.repo or forge.repo_here(), args.pr)),
-                                datetime.date.today())
-        except forge.ForgeError as e:
-            days = 0
+            start = clock(args.repo or forge.repo_here(), args.pr, [c for c, _, _ in found_verdicts], datetime.date.today())
+        except (forge.ForgeError, ValueError) as e:
             print(f'agreement.py: the age of the pull request is unknown: {e}', file=sys.stderr)
+    if start and not all(ok for _, ok, _ in found_verdicts) and team['leader'] not in (args.author, *approved):
+        days = working_days(start, datetime.date.today())
         if days > team['agreement'].get('response_days', 1):
             # Past response_days, the other terms of a policy that names the leader count the others but the leader.
             found_verdicts = verdicts(team, found, args.author, approved, late=True)
@@ -326,7 +343,7 @@ def check(args, team, alone):
     if args.comment and args.pr and not alone:
         try:
             forge.comment(args.repo or forge.repo_here(), args.pr, CHECK_MARK,
-                          report(found_verdicts, assumed(args.base, args.head), advice, approved),
+                          report(found_verdicts, assumed(args.base, args.head), advice, approved, start),
                           create=bool(found))
         except forge.ForgeError as e:
             # A pull request from a fork gets a token that cannot write: the verdict above still stands.

@@ -56,8 +56,8 @@ the scope class and waits for the same agreement.
 - A request for changes blocks until it is withdrawn. Answer it in the
   pull request; a new push dismisses the approvals already given, so
   ask again.
-- Silence is never agreement. After `response_days` working days with
-  no answer from the leader, run the `Agreement` job again (no event
+- Silence is never agreement. After `response_days` working days (D-052)
+  with no answer from the leader, run the `Agreement` job again (no event
   runs it when days pass): ask the others its policy also accepts
   (`leader or all`: all the others), or, in a class that only the
   leader can agree to, tell the owner that the proposal is late.
