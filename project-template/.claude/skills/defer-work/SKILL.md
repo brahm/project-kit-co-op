@@ -19,6 +19,7 @@ is moved to a later phase:
    - `reason`: why, honestly (no time, blocked on X, needs a decision);
    - `from_phase`: the phase it belonged to;
    - `to_phase`: the phase it moves to, or `end-of-phase`;
+   - `owner`: the handle of the member who takes it, or `-`;
    - `status`: `open`; `closed_by`: `-`.
 2. **Mark the code only with the row.** A `TODO` left in the code cites
    it, `TODO(B-nnn)`; a bare `TODO` fails the check.
