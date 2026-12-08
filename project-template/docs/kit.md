@@ -225,6 +225,9 @@ Codex for a Claude Code session and Claude Code for any other agent, on
 the plan of `prepare`, and writes its findings to `.review/cross.json`.
 The agent checks each one in the code like its own, fixes or dismisses
 it, and the record names it (`engine` `ocr+codex` in `reviews.tsv`).
+In a team, a machine without the other CLI asks a teammate whose agent
+is of another provider: their `review-peer-change` on the pull request
+is the second opinion, and the pull request says which one ran.
 
 - **Turning it on.** Prepare the computer once, as the kit's
   [INSTALL.md](https://github.com/brahm/project-kit-co-op/blob/main/INSTALL.md#preparing-for-the-cross-review)

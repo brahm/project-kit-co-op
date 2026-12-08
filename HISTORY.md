@@ -9,6 +9,15 @@ skill).
 
 ## Changes in 0.7.0 (unreleased)
 
+* Added: The skill `review-peer-change` and `forge.py review`: another
+  member's pull request reviewed by the same rules and posted as a review
+  that only comments (S-027) (#54).
+* Changed: In a team, a teammate's agent of another provider gives the
+  cross review when this machine cannot, and the pull request says which
+  ran (S-052) (#54).
+* Changed: Reports and interviews go to whoever asked, in the language
+  `docs/team.toml` gives them; rule 24 and its copies say so (S-028)
+  (#54).
 * Added: `docs/contracts/`, one folder per contract with its version,
   owner, consumers and test, and `scripts/check-contracts.py` in
   `check-all.sh` and the CI (S-024) (#53).

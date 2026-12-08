@@ -55,7 +55,7 @@ was not specified, and to keep the records.
    | A screen or rule the owner has not seen, before building it | `build-prototype` |
    | Something broke, or a fix did not hold | `diagnose-bug` |
    | A step only the owner can take | `write-setup-wizard` |
-   | Before a pull request, or a review is asked | `open-code-review`, `security-review` |
+   | Before a pull request, or a review is asked | `open-code-review`, `security-review`, `review-peer-change` |
    | A phase ends, the kit is adopted, or an audit is asked | `ponytail-audit`, `security-audit` |
    | A pull request, a thread of work or a phase ends | `close-task-set`, `close-phase` |
    | Any report to the owner | `report-to-owner` |
@@ -210,7 +210,7 @@ them lags.
 
 ## Reporting
 
-24. **Report** to the owner in {{OWNER_LANGUAGE}}: the result first, then what
+24. **Report** to whoever asked, in their language (`docs/team.toml`): the result first, then what
     it depends on, then the decisions you assumed, then what was left
     undone and where it went, and last what was skipped and any risk. Follow
     [docs/writing-style.md](docs/writing-style.md). Never claim a check you
@@ -219,5 +219,4 @@ them lags.
 ## Language
 
 Everything in the repository is in {{REPO_LANGUAGE}}: code, comments,
-documentation, commit messages. Reports to the owner and the dashboard
-are in {{OWNER_LANGUAGE}}.
+documentation, commit messages. The dashboard is in {{OWNER_LANGUAGE}}.

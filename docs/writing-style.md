@@ -56,7 +56,7 @@ differ, this page wins.
 | HISTORY line | `Added:`, `Changed:`, `Fixed:` or `Removed:`, one change in plain words for a visitor, with the pull request. |
 | Project log | A dated entry: what was done, each decision with its reason, what followed, what was left undone. |
 | Specification | The goal in the owner's words, numbered acceptance criteria a test can check, what is out, what was assumed, and the questions for the owner. |
-| Report to the owner | The outcome first; then what it depends on; then the decisions assumed; then what was left undone, naming each item and the phase it moved to; then, at most once, a suggested next step. In pt-BR. |
+| Report to the owner | The outcome first; then what it depends on; then the decisions assumed; then what was left undone, naming each item and the phase it moved to; then, at most once, a suggested next step. In the language of whoever asked (`docs/team.toml`). |
 
 ## Words to avoid
 

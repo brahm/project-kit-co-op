@@ -56,7 +56,7 @@ count = (kit / 'project-template/TEMPLATE.md').read_text(encoding='utf-8')
 words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
          'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
          'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven',
-         'twenty-eight', 'twenty-nine', 'thirty']
+         'twenty-eight', 'twenty-nine', 'thirty', 'thirty-one', 'thirty-two', 'thirty-three']
 if f'{words[len(skills)]} skills' not in count:
     problems.append(f'project-template/TEMPLATE.md does not say "{words[len(skills)]} skills"')
 json.loads((kit / 'project-template/.claude/settings.json').read_text(encoding='utf-8'))
@@ -1451,6 +1451,7 @@ case "$*" in
     'api -X POST repos/ana/crew/pulls --input - --jq .html_url') cat >"$CREW_GH/draft"; echo https://github.com/ana/crew/pull/9 ;;
     'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
     'api -X POST repos/ana/crew/pulls/'*'/reviews -f event=APPROVE') touch "$CREW_GH/approved-$n" ;;
+    'api -X POST repos/ana/crew/pulls/'*'/reviews --input -') cat >"$CREW_GH/review-$n" ;;
     'api -X POST repos/ana/crew/issues/'*'/labels -f labels[]=needs-sync') touch "$CREW_GH/label-$n" ;;
     'api repos/ana/crew/issues/'*'/labels --jq .[].name') [ ! -f "$CREW_GH/label-$n" ] || echo needs-sync ;;
     'api -X DELETE repos/ana/crew/issues/'*'/labels/needs-sync') rm "$CREW_GH/label-$n" ;;
@@ -1781,6 +1782,11 @@ finally:
 assert 'Stopped.' in rest, rest
 PY
 [ -f "$WORK/crew-gh/approved-2" ] || fail 'the approval did not reach the service'
+# S-027: a review of another person's pull request only comments; an empty one is refused.
+printf 'Two findings.\n\nReviewed-by-agent: Codex (gpt-5)\n' | crew ana python3 scripts/forge.py review 2 >/dev/null \
+    && has "$(cat "$WORK/crew-gh/review-2")" '"event": "COMMENT"' && has "$(cat "$WORK/crew-gh/review-2")" 'Reviewed-by-agent: Codex' \
+    || fail 'a peer review'
+must_fail 'an empty peer review' 'the review is empty' crew ana python3 scripts/forge.py review 2 </dev/null
 cd "$WORK"
 echo 'ok'
 

@@ -76,7 +76,7 @@ was not specified, and to keep the records.
    | A screen or rule the owner has not seen, before building it | `build-prototype` |
    | Something broke, or a fix did not hold | `diagnose-bug` |
    | A step only the owner can take | `write-setup-wizard` |
-   | Before a pull request, or a review is asked | `open-code-review`, `security-review` |
+   | Before a pull request, or a review is asked | `open-code-review`, `security-review`, `review-peer-change` |
    | A phase ends, the kit is adopted, or an audit is asked | `ponytail-audit`, `security-audit` |
    | A pull request, a thread of work or a phase ends | `close-task-set`, `close-phase` |
    | Any report to the owner | `report-to-owner` |
@@ -233,7 +233,7 @@ them lags.
 
 ## Reporting
 
-24. **Report** to the owner in pt-BR: the result first, then what
+24. **Report** to whoever asked, in their language (`docs/team.toml`): the result first, then what
     it depends on, then the decisions you assumed, then what was left
     undone and where it went, and last what was skipped and any risk. Follow
     [docs/writing-style.md](docs/writing-style.md). Never claim a check you
@@ -245,4 +245,4 @@ Everything in the repository is in English (en-US): code, comments,
 documentation, commit messages (D-032). `LEIA-ME.md` is the Portuguese
 version of `README.md`, and the manuals and the landing page of the kit
 get their Portuguese versions as the original Project Kit has them.
-Reports to the owner and the dashboard are in pt-BR.
+The dashboard is in pt-BR.
