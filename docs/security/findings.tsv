@@ -25,3 +25,6 @@ S-021	needs_validation	-	Prompt role and provenance confusion	project-template/s
 S-022	needs_validation	-	Local service port takeover	project-template/scripts	2026-12-08	review 2026-12-08	-	fixed	2026-12-08 #51	-
 S-023	needs_validation	-	Business logic	project-template/scripts	2026-12-08	audit 2026-12-08	B-046	fixed	2026-12-08 #55	47db1defaac3
 S-024	needs_validation	-	Cache, artifact, and workspace trust mixing	project-template/.github/workflows	2026-12-08	audit 2026-12-08	B-047	fixed	2026-12-08 #55	b904937aeb5a
+S-025	needs_validation	-	Indirect injection through retrieved or ingested content	project-template/.claude/skills/review-peer-change	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #56	91a80d671f14
+S-026	needs_validation	-	Untrusted code in a privileged workflow	project-template/.claude/skills/review-peer-change	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #56	b353550e11cd
+S-027	needs_validation	-	Cache, artifact, and workspace trust mixing	project-template/.github/workflows	2026-12-08	audit 2026-12-08	B-051	open	-	e8e717114def

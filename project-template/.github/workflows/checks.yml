@@ -44,12 +44,13 @@ jobs:
           python3 scripts/team.py check
           python3 scripts/security.py check
           python3 scripts/brain.py check
-      # Each contract keeps its owner and version, and its test passes
-      # (docs/contracts/README.md); on a push the base is the branch itself.
+      # Each contract keeps its owner and version (docs/contracts/README.md);
+      # on a push the base is the branch itself. The contract tests need the
+      # project's dependencies: the job that installs them runs them with --run.
       - name: Check the contracts
         env:
           BASE: ${{ github.base_ref || github.ref_name }}
-        run: python3 scripts/check-contracts.py --base "origin/$BASE" --run
+        run: python3 scripts/check-contracts.py --base "origin/$BASE"
       # A pull request must record the dashboard and add its HISTORY line
       # and its project log entry. Pull requests opened by a bot (dependency
       # updates) are let through, and a draft until it is ready: the draft of

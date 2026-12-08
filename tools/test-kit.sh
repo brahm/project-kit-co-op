@@ -379,6 +379,10 @@ contract() { printf 'version = "%s"\nowner = "%s"\nconsumers = ["web"]\ntest = "
 mkdir -p docs/contracts/orders && echo '{"type": "object"}' >docs/contracts/orders/schema.json && contract 1.0.0 \
     && git add docs/contracts && git commit -qm 'Add the contract orders' && python3 scripts/check-contracts.py --base HEAD --run >/dev/null \
     || fail 'a good contract'
+# A new consumer or owner is not a change of the contract: its version stays.
+sed -i 's/"web"/"web", "app"/' docs/contracts/orders/contract.toml && python3 scripts/check-contracts.py --base HEAD >/dev/null \
+    || fail 'a new consumer asked for a new version'
+git checkout -q -- docs/contracts/orders
 echo '{"type": "array"}' >docs/contracts/orders/schema.json
 must_fail 'a contract changed without its version' 'its version is still 1.0.0' python3 scripts/check-contracts.py --base HEAD
 contract 2.0.0 && python3 scripts/check-contracts.py --base HEAD >/dev/null || fail 'a contract changed with its version'
@@ -1442,6 +1446,7 @@ case "$*" in
     'api repos/ana/crew/pulls/'*' --jq "\(.draft) \(.created_at)"') echo "${CREW_DRAFT:-false} 2026-12-01T09:00:00Z" ;;
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) [ ! -e "$CREW_GH/no-events" ] || exit 1
         cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
+    'api repos/ana/crew/pulls/'*' --jq .head.sha') printf 'a%.0s' {1..40}; echo ;;
     'api repos/ana/crew/pulls/'*' --jq .body // ""') printf 'Requested-by: ana\nAgent: Codex (gpt-5)\n' ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
     'api -X GET search/issues -f q=repo:ana/crew is:pr is:merged '*) cat "$CREW_GH/merged" 2>/dev/null || true ;;
@@ -1555,7 +1560,7 @@ out=$(ci_step .github/workflows/agreement.yml 'Check the agreement of the team' 
 git checkout -q bia/rules && has "$out" 'ok  rules: the leader (ana)' && has "$(cat "$WORK/crew-gh/comment-2")" '| rules |'
 has "$(cat "$WORK/crew-gh/comment-2")" '| rules |' && has "$(cat "$WORK/crew-gh/comment-2")" '- D-900:'
 # S-045: after the merge, the open pull request that changes the same files is warned, the other is not.
-pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01", "draft": false}\n' "$1" "$1"; }
+pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01", "draft": false, "sha": "%s"}\n' "$1" "$1" "$(printf 'a%.0s' {1..40})"; }
 { pr 1; pr 2; } >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
 notice() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py "$@" --repo ana/crew; }
 ci_step .github/workflows/propagation.yml 'Warn the open pull requests the change touches' \
@@ -1765,7 +1770,7 @@ sleep 1 && crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py give-back F-
 must_fail 'the local dashboard in a CI' 'runs on the computer of a person' crew ana env CI=true COOP_KIT_MEMBER=ana python3 scripts/dashboard.py --serve
 # The test itself may run in a CI, which --serve refuses: the server is started without its variable.
 crew ana env -u CI COOP_KIT_MEMBER=ana python3 - "$WORK/crew-gh" <<'PY' || fail 'the local dashboard'
-import json, signal, subprocess, sys, urllib.error, urllib.request
+import json, re, signal, subprocess, sys, urllib.error, urllib.request
 server = subprocess.Popen([sys.executable, 'scripts/dashboard.py', '--serve', '--port', '0'], stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
 url = server.stdout.readline().strip().rpartition(' ')[2]
@@ -1796,6 +1801,9 @@ try:
     code, said = act({'action': 'approve', 'id': '3@' + 'a' * 40})
     assert code == 200 and open(sys.argv[1] + '/approved-3').read().strip() == 'a' * 40, said
     assert act({'action': 'approve', 'id': '3@abc'})[0] == 400
+    assert re.search(r'data-act="approve" data-id="\d+@a{40}"', page), 'the Approve button names no commit'
+    code, said = act({'action': 'approve', 'id': '3@' + 'b' * 40})              # pushed to since the page was built
+    assert code == 409 and 'new commits' in said, said
 finally:
     server.send_signal(signal.SIGINT)
     rest = server.communicate(timeout=20)[0]
