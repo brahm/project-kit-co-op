@@ -280,6 +280,27 @@ says how, and what each way leaves out. In short:
   never in a file that is committed.
 - **Pi and OpenCode** get the state and the gate from the kit's
   extension and plugin; neither records its sessions for the dashboard.
+
+What each agent gets from the files the kit writes for it
+(`init-project.sh`). The state includes, in a team, what was agreed on
+`main` and the proposals that wait for the person or for others; the
+gate refuses a pull request whose change has no code review recorded.
+`tools/test-kit.sh` checks this table against the files, so it cannot
+drift (S-033).
+
+| Agent | Its files | State at the start | Gate | Sessions on the dashboard | Second Brain nudge |
+| --- | --- | --- | --- | --- | --- |
+| Claude Code | `.claude/settings.json` | yes | yes | yes | yes |
+| Codex | `.codex/hooks.json` | yes | yes | yes | no |
+| Gemini CLI | `.gemini/settings.json` | yes | yes | no | no |
+| Cursor | `.cursor/hooks.json` | yes | yes | no | no |
+| Copilot | `.github/hooks/` | yes | yes | no | no |
+| Pi | `.pi/extensions/project-kit.js` | yes | yes | no | no |
+| OpenCode | `.opencode/plugins/project-kit.js` | yes | yes | no | no |
+
+A chat with no terminal (`desktop/project-instructions.md`) gets the
+rules only: it proposes in text, and the person gives the agreement on
+the service.
 - **What does not change:** the automatic review in CI runs on Claude
   with the maker's token, and the cross review asks Claude or Codex on
   their own plans, never the provider the agent points to (when the agent
