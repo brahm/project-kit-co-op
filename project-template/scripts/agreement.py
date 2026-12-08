@@ -62,7 +62,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RULES = tuple(p.casefold() for p in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/', '.github/', '.opencode/',
                                      '.pi/', '.opencodereview/', 'scripts/', 'docs/team.toml', 'docs/review.toml',
                                      'docs/review.md', 'docs/working-agreements.md'))
-PLAN = ('docs/roadmap.md', 'docs/dashboard/phases.tsv', 'docs/dashboard/forecast.tsv')
+PLAN = ('docs/roadmap.md', 'docs/dashboard/forecast.tsv')
 ARCHITECTURE = ('docs/architecture.md', 'docs/contracts/')
 MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'Cargo.toml', 'go.mod', 'Gemfile',
              'pom.xml', 'build.gradle', 'build.gradle.kts', 'composer.json', 'pubspec.yaml', 'mix.exs'}
@@ -135,6 +135,12 @@ def classes(base, head):
         elif path == 'docs/dashboard/scope.tsv':
             if rows(new(path)).keys() - rows(old(path)).keys():
                 found.add('scope')
+        elif path == 'docs/dashboard/phases.tsv':
+            # A phase that enters, leaves or changes track is the plan; its status and dates, which
+            # each set of tasks moves (close-task-set), wait for nobody (B-041).
+            a, b = rows(old(path)), rows(new(path))
+            if a.keys() != b.keys() or any(a[k].get('track') != b[k].get('track') for k in a):
+                found.add('plan')
         elif path == 'docs/goals.md':
             found.add('scope')
         elif path.startswith('docs/decisions/'):
@@ -170,17 +176,22 @@ def working_days(since, today):
     return sum((since + datetime.timedelta(d)).weekday() < 5 for d in range(1, (today - since).days + 1))
 
 
+def walk(*args):
+    """(sha, day, subject, classes) of each first-parent commit `git log ARGS` lists that holds a
+    class; the history stops where a commit shows no parent, as in a shallow clone (B-039)."""
+    for line in git('log', '--first-parent', '--format=%H%x09%P%x09%cs%x09%s', *args).splitlines():
+        sha, parents, day, subject = line.split('\t', 3)
+        kinds = classes(f'{sha}^', sha) if parents else []
+        if kinds:
+            yield sha, day, subject, kinds
+
+
 def agreed(since, head):
     """[(commit, subject, classes, paths)] of the first-parent commits after SINCE up to HEAD that
     hold a class, newest first: what was agreed on a branch such as main."""
-    found = []
     # The 50 newest at most: a session has to start fast.
-    for line in git('log', '--first-parent', '-n', '50', '--format=%H%x09%s', f'{since}..{head}').splitlines():
-        sha, _, subject = line.partition('\t')
-        kinds = classes(f'{sha}^', sha)
-        if kinds:
-            found.append((sha[:7], subject, kinds, changed(f'{sha}^', sha)[1]))
-    return found
+    return [(sha[:7], subject, kinds, changed(f'{sha}^', sha)[1])
+            for sha, _, subject, kinds in walk('-n', '50', f'{since}..{head}')]
 
 
 def movers(team, missing, author, approved, late=False):
@@ -208,6 +219,7 @@ def waits(repo, team, today, branch='main'):
             continue
         approved = [teams.canon(team, h) for h in state[1].split(',') if h and h != '-']
         pr['author'] = teams.canon(team, pr['author'])
+        pr['opened'] = forge.opened(repo, pr['number'])    # reopened or out of draft later (B-036)
         days = working_days(datetime.date.fromisoformat(pr['opened']), today)
         late = days > team['agreement'].get('response_days', 1)
         found.append({**pr, 'days': days, 'missing': missing,
@@ -219,11 +231,9 @@ def waited(repo, since, head='HEAD'):
     """The pull requests merged into HEAD's first-parent history since the date SINCE that held a
     class: number, classes and the working days from their opening to their merge."""
     found = []
-    for line in git('log', '--first-parent', f'--since={since}', '--format=%H%x09%cs%x09%s', head).splitlines():
-        sha, day, subject = line.split('\t', 2)
+    for _, day, subject, kinds in walk(f'--since={since}', head):
         number = re.search(r'#(\d+)', subject)
-        kinds = classes(f'{sha}^', sha) if number else []
-        if kinds:
+        if number:
             opened = datetime.date.fromisoformat(forge.opened(repo, number[1]))
             found.append({'number': int(number[1]), 'classes': kinds,
                           'days': working_days(opened, datetime.date.fromisoformat(day))})
@@ -266,41 +276,9 @@ def notice(base, head, repo, branch):
         print(f'warned #{pr}: {len(common)} file(s)')
 
 
-def main(argv):
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest='cmd', required=True)
-    for name in ('classes', 'check', 'notice', 'synced'):
-        s = sub.add_parser(name)
-        s.add_argument('--base', required=True)
-        s.add_argument('--head', default='HEAD')
-        s.add_argument('--repo', required=name in ('notice', 'synced'))
-        if name == 'check':
-            s.add_argument('--author', required=True)
-            s.add_argument('--pr', type=int)
-            s.add_argument('--approved')
-            s.add_argument('--comment', action='store_true')
-        if name == 'notice':
-            s.add_argument('--branch', required=True)
-        if name == 'synced':
-            s.add_argument('--pr', type=int, required=True)
-    args = p.parse_args(argv)
-    if args.cmd == 'classes':
-        print('\n'.join(classes(args.base, args.head)))
-        return 0
-    try:
-        team = teams.load()
-    except ValueError as e:
-        sys.exit(f'agreement.py: docs/team.toml: {e}')
-    alone = len(teams.handles(team)) < 2
-    try:
-        if args.cmd == 'notice' and not alone:
-            notice(args.base, args.head, args.repo, args.branch)
-        elif args.cmd == 'synced' and git('merge-base', args.base, args.head) == git('rev-parse', args.base):
-            forge.label(args.repo, args.pr, SYNC_LABEL, on=False)          # the base is in its history
-    except forge.ForgeError as e:
-        sys.exit(f'agreement.py {args.cmd}: {e}')
-    if args.cmd in ('notice', 'synced'):
-        return 0
+def check(args, team, alone):
+    """The Agreement check of the change from ARGS.base to ARGS.head: prints each class with who
+    must agree, posts the comment with --comment, and returns 1 while a class waits."""
     found = classes(args.base, args.head)
     if not found and not args.comment:
         print('No class of this change needs agreement.')
@@ -358,6 +336,45 @@ def main(argv):
     if advice:
         print(advice)
     return 1 if missing else 0
+
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest='cmd', required=True)
+    for name in ('classes', 'check', 'notice', 'synced'):
+        s = sub.add_parser(name)
+        s.add_argument('--base', required=True)
+        s.add_argument('--head', default='HEAD')
+        s.add_argument('--repo', required=name in ('notice', 'synced'))
+        if name == 'check':
+            s.add_argument('--author', required=True)
+            s.add_argument('--pr', type=int)
+            s.add_argument('--approved')
+            s.add_argument('--comment', action='store_true')
+        if name == 'notice':
+            s.add_argument('--branch', required=True)
+        if name == 'synced':
+            s.add_argument('--pr', type=int, required=True)
+    args = p.parse_args(argv)
+    if args.cmd == 'classes':
+        print('\n'.join(classes(args.base, args.head)))
+        return 0
+    try:
+        team = teams.load()
+    except ValueError as e:
+        sys.exit(f'agreement.py: docs/team.toml: {e}')
+    alone = len(teams.handles(team)) < 2
+    try:
+        if args.cmd == 'notice' and not alone:
+            notice(args.base, args.head, args.repo, args.branch)
+        elif args.cmd == 'synced' and git('merge-base', args.base, args.head) == git('rev-parse', args.base):
+            forge.label(args.repo, args.pr, SYNC_LABEL, on=False)          # the base is in its history
+    except forge.ForgeError as e:
+        sys.exit(f'agreement.py {args.cmd}: {e}')
+    if args.cmd in ('notice', 'synced'):
+        return 0
+    return check(args, team, alone)
 
 
 if __name__ == '__main__':

@@ -220,7 +220,10 @@ def counts(data, commit, engine):
             'files': len(cov['reviewed']) + len(cov['skipped']), 'reviewed': len(cov['reviewed']),
             'skipped': len(cov['skipped']), **{s: sum(f['severity'] == s for f in findings) for s in SEVERITIES},
             'open': len(findings), 'behavior_changes': len(data['behavior_changes']),
-            'categories': ','.join(f'{k}:{v}' for k, v in sorted(cats.items()))}
+            'categories': ','.join(f'{k}:{v}' for k, v in sorted(cats.items())),
+            # The fingerprint of the change that was reviewed (review.py prepare): the workflow skips the
+            # model while a push leaves it as it was, a merge of main for one (B-021).
+            'fingerprint': re.sub(r'[^0-9a-f]', '', os.environ.get('REVIEW_FINGERPRINT', ''))[:64]}
 
 
 def render(data, t, repo, commit, engine='ocr'):

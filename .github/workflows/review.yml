@@ -50,7 +50,7 @@ jobs:
             echo '::notice::Automatic review skipped: the secret CLAUDE_CODE_OAUTH_TOKEN is not set (claude setup-token), or this pull request comes from a fork (docs/kit.md).'
           fi
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         if: steps.key.outputs.present == 'true'
         with:
           fetch-depth: 0               # the review compares with the base branch
@@ -90,11 +90,34 @@ jobs:
           git diff --no-ext-diff --no-textconv --no-color "origin/$BASE...HEAD" >.review/change.diff
           git log --format='%h %s%n%n%b' "origin/$BASE..HEAD" >.review/commits.txt
           echo "engine=$(python3 -c 'import json; print(json.load(open(".review/plan.json"))["engine"])')" >>"$GITHUB_OUTPUT"
+          echo "fingerprint=$(python3 -c 'import json; print(json.load(open(".review/plan.json"))["fingerprint"])')" >>"$GITHUB_OUTPUT"
+
+      # A push that leaves the change as it was, a merge of main for one,
+      # keeps its last review: the model does not run again (B-021).
+      - name: Look for a review of the same change
+        id: same
+        if: steps.key.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          FINGERPRINT: ${{ steps.plan.outputs.fingerprint }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+              --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- automatic-review -->"))) | .body' \
+              >"$RUNNER_TEMP/last.md" || : >"$RUNNER_TEMP/last.md"
+          python3 - "$RUNNER_TEMP/last.md" >>"$GITHUB_OUTPUT" <<'PY'
+          import json, os, re, sys
+          found = re.findall(r'<!-- review-data (\{[^<>]*\}) -->', open(sys.argv[1], encoding='utf-8').read())
+          last = json.loads(found[-1]) if found else {}
+          same = bool(os.environ['FINGERPRINT']) and last.get('fingerprint') == os.environ['FINGERPRINT']
+          print(f'skip={str(same).lower()}')
+          print(f'blocked={str(bool(last.get("critical") or last.get("high"))).lower()}')
+          PY
 
       - name: Review the change
         id: review
-        if: steps.key.outputs.present == 'true'
-        uses: anthropics/claude-code-action@v1
+        if: steps.key.outputs.present == 'true' && steps.same.outputs.skip != 'true'
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f   # v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -152,9 +175,10 @@ jobs:
 
       - name: Write the comment
         id: report
-        if: always() && steps.key.outputs.present == 'true' && steps.review.outcome != 'cancelled'
+        if: always() && steps.key.outputs.present == 'true' && steps.same.outputs.skip != 'true' && steps.review.outcome != 'cancelled'
         env:
           RESULT: ${{ steps.review.outputs.structured_output }}
+          REVIEW_FINGERPRINT: ${{ steps.plan.outputs.fingerprint }}
           COMMIT: ${{ github.event.pull_request.head.sha }}
           BASE: ${{ github.base_ref }}
           ENGINE: ${{ steps.plan.outputs.engine }}
@@ -201,3 +225,14 @@ jobs:
         run: |
           echo '::error::The automatic review blocks this pull request: see its comment.'
           exit 1
+
+      - name: Keep the last review of the same change
+        if: steps.same.outputs.skip == 'true'
+        env:
+          BLOCKED: ${{ steps.same.outputs.blocked }}
+        run: |
+          echo '::notice::The change is the one the last review saw (the same fingerprint): that review stands.'
+          if [ "$BLOCKED" = true ]; then
+            echo '::error::The last review of this change blocks it: see its comment.'
+            exit 1
+          fi

@@ -133,7 +133,7 @@ def renumber(old, new):
     changed = []
     for name in sorted(tracked):
         path = ROOT / name
-        if not path.is_file():
+        if not path.is_file() or path.is_symlink():     # a link may lead out of the repository (B-032)
             continue
         try:
             text = path.read_text(encoding='utf-8')

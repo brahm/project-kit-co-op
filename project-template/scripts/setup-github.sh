@@ -161,9 +161,13 @@ print(len(team.load(pathlib.Path(sys.argv[2]))["member"]))' "$HERE" "$PWD/docs/t
     local out action
     out=$("${FORGE[@]}" --repo "$REPO" protect "$RULESET_NAME" "${args[@]}" 2>&1) && action=$out || rules_failed "$out"
     [ -n "${RULES_FAILED:-}" ] && return
-    say "Ruleset \"$RULESET_NAME\": $action. Changes to the default branch need a pull request"
+    say "Ruleset \"$RULESET_NAME\": ${action%%; kit-data not protected*}. Changes to the default branch need a pull request"
     say "  whose checks pass (${CHECKS//$'\n'/; })${team:-; a change to the files of CODEOWNERS waits for the owner}."
-    say '  The branch kit-data, the history of the dashboard, cannot be deleted or rewritten.'
+    case $action in
+        *'kit-data not protected'*) say "  The branch kit-data, the history of the dashboard, is not protected: GitHub refused${action#*kit-data not protected}."
+                                    say '  Run this script again to try once more.' ;;
+        *) say '  The branch kit-data, the history of the dashboard, cannot be deleted or rewritten.' ;;
+    esac
 }
 rules_failed() {
     RULES_FAILED=1

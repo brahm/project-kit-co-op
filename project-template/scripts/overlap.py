@@ -56,6 +56,12 @@ def changes(ref, main):
     return files - joined, rows
 
 
+def stacked(a, b):
+    """Whether one of A and B holds the other: work built on work, not two people in parallel."""
+    return any(subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', x, y]).returncode == 0
+               for x, y in ((a, b), (b, a)))
+
+
 def overlaps(main='origin/main', every=False):
     """[(a, b, files, rows)] of the pairs of branches that touch the same files or inventory rows;
     without EVERY, only the pairs with HEAD."""
@@ -67,6 +73,8 @@ def overlaps(main='origin/main', every=False):
     work['HEAD'] = changes('HEAD', main)
     out = []
     for a, b in pairs:
+        if stacked(a, b):
+            continue
         files, rows = work[a][0] & work[b][0], work[a][1] & work[b][1]
         if files or rows:
             out.append((a, b, sorted(files), sorted(rows)))

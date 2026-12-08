@@ -102,8 +102,12 @@ def draft(repo, head, base, title, body):
 
 
 def opened(repo, pr):
-    """The date pull request PR was opened, YYYY-MM-DD."""
-    return _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.created_at']).strip()[:10]
+    """The date pull request PR was last opened for review, YYYY-MM-DD: created, or later reopened or
+    taken out of draft, so that an old draft is not late on the day it asks (B-036)."""
+    created = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.created_at']).strip()
+    events = _run(['api', f'repos/{repo}/issues/{int(pr)}/events', '--paginate', '--jq',
+                   '.[] | select(.event == "ready_for_review" or .event == "reopened") | .created_at']).split()
+    return max([created, *events])[:10]
 
 
 def open_prs(repo, base):
@@ -221,9 +225,12 @@ def save(repo, body):
 
 def protect(repo, name, checks, approvals_needed=0, team=False):
     """Writes the protection NAME of the default branch and the one of kit-data; what happened
-    to the first ('created' or 'updated')."""
+    to the first ('created' or 'updated'), and a note when only the second was refused (B-041)."""
     action = save(repo, ruleset(name, checks, approvals_needed, team))
-    save(repo, data_ruleset(_run(['api', f'repos/{repo}', '--jq', '.owner.type']).strip() == 'Organization'))
+    try:
+        save(repo, data_ruleset(_run(['api', f'repos/{repo}', '--jq', '.owner.type']).strip() == 'Organization'))
+    except ForgeError as e:
+        return f'{action}; kit-data not protected: {e}'
     return action
 
 
