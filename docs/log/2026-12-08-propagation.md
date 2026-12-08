@@ -16,3 +16,7 @@
   pull request's commits only as data.
 - Left undone: nothing of these rows. The check at the sync, which fails
   on a row that left the scope or a replaced decision, is S-017 (S3).
+- The check failed on this pull request: the base's `agreement.py` did not
+  know `--comment`. The workflow now passes the flag only when the base's
+  script lists it, and lesson L-003 records the skew, which had already
+  failed #34.

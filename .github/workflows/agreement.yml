@@ -49,5 +49,8 @@ jobs:
             exit 0
           fi
           git fetch -q origin "refs/pull/$PR/head"
+          # This file comes from the pull request and the script from the base:
+          # a flag the base's script may not know yet is passed only if it lists it.
+          comment=$(python3 -I scripts/agreement.py check --help | grep -q -e --comment && echo --comment || true)
           python3 -I scripts/agreement.py check --base "origin/$BASE" --head "$HEAD" \
-              --pr "$PR" --repo "$GITHUB_REPOSITORY" --author "$AUTHOR" --comment
+              --pr "$PR" --repo "$GITHUB_REPOSITORY" --author "$AUTHOR" $comment
