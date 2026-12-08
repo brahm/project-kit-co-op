@@ -8,7 +8,7 @@ project, and how the project and the template stay in step.
 | | |
 | --- | --- |
 | Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
-| Kit version | 0.1.0 |
+| Kit version | 0.2.0 |
 | Original | Project Kit 1.23.1 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit

@@ -7,6 +7,11 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.2.0 (unreleased)
+
+* Changed: The kit that runs this repository is updated to the template
+  of 0.1.0 (#9).
+
 ## Changes in 0.1.0 (2026-12-07)
 
 * Changed: Project Kit Co-op is a fork of the original at 1.23.1: its

@@ -33,6 +33,24 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: phase S0 started, the installed kit updated (B-003)
+
+- Phase S0 started after pull request 8 closed K0. HISTORY.md opens
+  0.2.0 (unreleased) and the template's `docs/kit.md` takes it (D-041).
+- The kit that runs this repository went from the template of 1.22.0
+  to the template of 0.1.0: the changes the template had since 1.22.0
+  were applied to the root files with a three-way merge, keeping what
+  was fitted here. In: `.gitattributes` with the records joined by
+  `merge=union`, `scripts/dashboard.py` and `scripts/check-docs.py`,
+  the skill `close-task-set`, the ruleset name `coop-kit: main` of
+  `scripts/setup-github.sh`, and the dashboard README. `docs/kit.md`
+  now names this repository as its template, version 0.1.0.
+- `scope.tsv` was rewritten by the next `--record` to the format of
+  1.23.0, which stores the items each change adds or cuts instead of
+  the total; the totals stayed the same (76 items).
+- Left out: nothing of the template's changes. The template's own
+  `scope.tsv` header is not taken, since that file is the project's.
+
 ### 2026-12-07: phase K0 closed
 
 - Pull requests 3 to 7 entered `main` at Brahm's request, in order, as
