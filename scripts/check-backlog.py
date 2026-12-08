@@ -32,7 +32,11 @@ MARKER = re.compile(r'\b(TODO|FIXME|XXX|HACK)\b(?:\((B-\d{3,})\))?')
 # Paths whose markers are not checked: prose, which names the markers
 # without being one, and this script. Add the code of others kept in the
 # repository (a vendored library, generated files) as glob patterns.
-NOT_SCANNED = ['*.md', '*.mdc', 'graphify-out/*', 'scripts/check-backlog.py']
+# The product names the markers without being one: the template's copy of
+# this script and of ponytail.py, the landing page, and the kit's test
+# suite, which writes wrong markers on purpose (docs/upstream.md).
+NOT_SCANNED = ['*.md', '*.mdc', 'graphify-out/*', 'scripts/check-backlog.py', 'tools/test-kit.sh',
+               'project-template/scripts/check-backlog.py', 'project-template/scripts/ponytail.py', 'site/*']
 
 
 def check(rows, phase=None):

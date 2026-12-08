@@ -46,7 +46,7 @@ SPDX-License-Identifier = "MIT"
 
 # The source of the kit, imported from the original Project Kit 1.22.0
 # (brahm/project-kit, MIT, LICENSE) on the branch upstream/project-kit.
-# The template's own files carry placeholders ({{LICENSE}}) that a
+# The template's own files carry placeholders for the licence that a
 # project fills in when it is made, so here they are overridden with
 # the licence of the original; the skills adapted from other projects
 # keep their authors and licences, as the template's REUSE.toml says.
