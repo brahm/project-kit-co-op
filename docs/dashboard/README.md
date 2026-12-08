@@ -176,6 +176,15 @@ at each row of the ledger.
 
 ## Cost and trust
 
+**In a team**, the view opens with **Pace of the team**: items done a
+week (the mean of the last four weeks, with bars for the last eight),
+and the medians of the last 30 days of the working days from claim to
+done (the claim commit on `main`), from ready to merge, and of the wait
+for agreement. **Load per person** gives each member's claims, open
+items, days a week and sessions in seven days, never as a ranking
+(D-028). **Findings per agent** sums the findings of the reviews of the
+last 30 days by the `Agent:` line of their pull request.
+
 Tokens come from `sessions/`, every member's file added up: the total,
 per week, per item done, and by the task (the git branch) that cost the
 most. "Where the tokens went"

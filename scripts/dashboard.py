@@ -161,6 +161,16 @@ LABELS = {
         'tm-free-say': 'Claim item {id} for me.', 'tm-lead': 'leads',
         'who-label': 'Who is looking', 'who-all': 'Everyone',
         'v-board': 'Distribution', 'tn-open': 'Open #{n} to approve it',
+        'pc-title': 'Pace of the team', 'pc-k': 'what the team delivers, beside what it waits for',
+        'pc-lede': 'Dividing pays when the team delivers more than one person would, without the waits eating it. Medians of the last 30 days.',
+        'pc-week': 'Items done a week', 'pc-week-note': 'the mean of the last 4 weeks; the bars are the last 8',
+        'pc-claim': 'From claim to done', 'pc-ready': 'From ready to merge', 'pc-agree': 'Waiting for agreement',
+        'pc-days': ('{n} working day', '{n} working days'), 'pc-of': ('median of {n} item', 'median of {n} items'),
+        'pc-of-pr': ('median of {n} pull request', 'median of {n} pull requests'), 'pc-none': 'Nothing measured yet.',
+        'ld-title': 'Load per person', 'ld-k': 'never a ranking: D-028',
+        'ld-who': 'Member', 'ld-held': 'Claimed', 'ld-open': 'Open items', 'ld-days': 'Days a week', 'ld-sessions': 'Sessions in 7 days',
+        'ag-title': 'Findings per agent', 'ag-k': 'reviews of the last 30 days, by the Agent line of the pull request',
+        'ag-agent': 'Agent', 'ag-reviews': 'Reviews', 'ag-none': 'No review names an agent yet.', 'ag-unknown': 'not named',
         'bd-h': ('{n} ready item has no owner.', '{n} ready items have no owner.'), 'bd-h-none': 'Every ready item has an owner.',
         'bd-h-over': ' {who} has more work than days to do it.', 'bd-k': 'phase {phase}',
         'sg-title': "The agent's suggestion", 'sg-k': 'team.py suggest, by area, load and capacity',
@@ -472,6 +482,16 @@ LABELS = {
         'tm-free-say': 'Reserve o item {id} para mim.', 'tm-lead': 'lidera',
         'who-label': 'Quem está olhando', 'who-all': 'Todos',
         'v-board': 'Distribuição', 'tn-open': 'Abrir o #{n} para aprovar',
+        'pc-title': 'Ritmo da equipe', 'pc-k': 'o que a equipe entrega, ao lado do que ela espera',
+        'pc-lede': 'Dividir compensa quando a equipe entrega mais do que uma pessoa sozinha, sem que as esperas comam o ganho. Medianas dos últimos 30 dias.',
+        'pc-week': 'Itens prontos por semana', 'pc-week-note': 'a média das últimas 4 semanas; as barras são as últimas 8',
+        'pc-claim': 'Da reserva ao pronto', 'pc-ready': 'Do pronto para revisão ao merge', 'pc-agree': 'Esperando o de acordo',
+        'pc-days': ('{n} dia útil', '{n} dias úteis'), 'pc-of': ('mediana de {n} item', 'mediana de {n} itens'),
+        'pc-of-pr': ('mediana de {n} pull request', 'mediana de {n} pull requests'), 'pc-none': 'Nada medido ainda.',
+        'ld-title': 'Carga por pessoa', 'ld-k': 'nunca um ranking: D-028',
+        'ld-who': 'Pessoa', 'ld-held': 'Reservados', 'ld-open': 'Itens abertos', 'ld-days': 'Dias por semana', 'ld-sessions': 'Sessões em 7 dias',
+        'ag-title': 'Apontamentos por agente', 'ag-k': 'revisões dos últimos 30 dias, pela linha Agent do pull request',
+        'ag-agent': 'Agente', 'ag-reviews': 'Revisões', 'ag-none': 'Nenhuma revisão nomeia um agente ainda.', 'ag-unknown': 'sem nome',
         'bd-h': ('{n} item pronto está sem dono.', '{n} itens prontos estão sem dono.'), 'bd-h-none': 'Todo item pronto tem dono.',
         'bd-h-over': ' {who} tem mais trabalho do que dias para fazê-lo.', 'bd-k': 'fase {phase}',
         'sg-title': 'Sugestão do agente', 'sg-k': 'team.py suggest, por área, carga e capacidade',
@@ -974,6 +994,15 @@ def load_waits(repo, use_github, today, days=30):
     return found[0], found[1], team['agreement'].get('stale_days', 2)
 
 
+def team_handles():
+    """The handles of docs/team.toml, or none when it does not load."""
+    try:
+        import team as teams
+        return teams.handles(teams.load())
+    except (ImportError, ValueError):
+        return []
+
+
 def load_team(today, items, stale_days, repo='', use_github=False):
     """In a team of two or more (S-066): each member with the items they claim, the date they return,
     their last session and their next ready item, and the ready items nobody owns; for the
@@ -1020,6 +1049,36 @@ def load_team(today, items, stale_days, repo='', use_github=False):
         m['days'] = next(x.get('days_per_week', 5) for x in team['member'] if x['handle'] == m['handle'])
     return {'members': members, 'free': free, 'leader': team['leader'], 'phase': phase, 'held': held,
             'open': [r for r in teams.open_items(owned) if r['phase'] == phase], 'plan': plan, 'drafts': drafts}
+
+
+def load_pace(repo, use_github, today, reviews, days=30):
+    """In a team (S-069): the day each item was first claimed (its claim commit on main), the working
+    days from ready to merge of the pull requests merged in the last DAYS, and the agent of each pull
+    request reviewed in them. The service answers the last two; without it they are empty."""
+    claimed = {}
+    for line in (git('log', '-E', '--grep=^Claim [A-Z]+-[0-9]+ for ', '--format=%cs%x09%s') or '').splitlines():
+        day, subject = line.split('\t', 1)
+        found = re.match(r'Claim ([A-Z]+-\d+) for ', subject)
+        if found:
+            claimed[found[1]] = day            # newest first: the last one written is the first claim
+    since = (today - datetime.timedelta(days=days)).isoformat()
+    merged, agents = [], {}
+    if repo and use_github:
+        try:
+            import agreement
+            import forge
+            for line in (git('log', '--first-parent', f'--since={since}', '--format=%cs%x09%s') or '').splitlines():
+                day, subject = line.split('\t', 1)
+                number = re.search(r'#(\d+)', subject)
+                if number:
+                    opened = datetime.date.fromisoformat(forge.opened(repo, number[1]))
+                    merged.append(agreement.working_days(opened, datetime.date.fromisoformat(day)))
+            for r in reviews:
+                if (r.get('date') or '') >= since and str(r.get('pr', '')).isdigit() and r['pr'] not in agents:
+                    agents[r['pr']] = forge.agent(repo, r['pr'])
+        except (ImportError, RuntimeError, ValueError) as e:
+            print(f'warning: the pace of the team is incomplete ({e})', file=sys.stderr)
+    return {'claimed': claimed, 'merged': merged, 'agents': agents}
 
 
 def load_prs(repo, use_github):
@@ -2152,6 +2211,78 @@ def fig(label, big, note, tone=''):
     return f'<div class="fig">{k(label, tone)}<span class="big">{big}</span><span class="fsub">{note}</span></div>'
 
 
+def pace_block(c, days=30, weeks=8):
+    """The pace of the team (S-069): what it delivers beside what it waits for, the load of each member
+    and the findings of each agent; no figure ranks a person (D-028)."""
+    t, o = c.t, []
+    w = o.append
+    first = c.today - datetime.timedelta(days=days)
+    done = {}
+    for ch in c.changes:
+        if ch['kind'] == 'item' and ch['to'] == 'done' and to_day(ch['date']):
+            done[ch['id']] = to_day(ch['date'])
+    monday = c.today - datetime.timedelta(days=c.today.weekday())
+    starts = [monday - datetime.timedelta(weeks=n) for n in range(weeks - 1, -1, -1)]
+    per_week = [sum(1 for d in done.values() if s <= d < s + datetime.timedelta(days=7)) for s in starts]
+    import agreement   # beside this script; c.team exists only when it loaded
+    spans = [agreement.working_days(to_day(c.pace['claimed'][i]), d) for i, d in done.items()
+             if d >= first and to_day(c.pace['claimed'].get(i))]
+    waits = [x['days'] for x in c.waited]
+
+    def median(values, label):
+        if not values:
+            return '–', t['pc-none']
+        return t.pl('pc-days', round(statistics.median(values))), t.pl(label, len(values))
+
+    top = max(per_week) or 1
+    bars = ''.join(f'<span class="wk" title="{t.short(s)}: {n}" style="height:{4 + 40 * n // top}px"></span>'
+                   for s, n in zip(starts, per_week))
+    w('<section class="blk wrap" id="dk-pace">' + head(t, t['pc-title'], t['pc-k'], t['pc-lede']) + '<div class="figs">')
+    w(fig(t['pc-week'], t.num(sum(per_week[-4:]) / 4),
+          f'<span class="weeks" aria-hidden="true">{bars}</span>{t["pc-week-note"]}'))
+    for label, values, of in (('pc-claim', spans, 'pc-of'), ('pc-ready', c.pace['merged'], 'pc-of-pr'),
+                              ('pc-agree', waits, 'pc-of-pr')):
+        big, note = median(values, of)
+        w(fig(t[label], big, note))
+    w('</div></section>')
+
+    held = collections.Counter(x['by'] for x in c.team['held'].values())
+    load, over = over_capacity(c)
+    week = (c.today - datetime.timedelta(days=7)).isoformat()
+    import sessions
+    w('<section class="blk wrap" id="dk-load">' + head(t, t['ld-title'], t['ld-k'])
+      + f'<div class="scroll"><table><thead><tr><th>{t["ld-who"]}</th><th class="n">{t["ld-held"]}</th>'
+      f'<th class="n">{t["ld-open"]}</th><th class="n">{t["ld-days"]}</th><th class="n">{t["ld-sessions"]}</th></tr></thead><tbody>')
+    for m in c.team['members']:
+        h = m['handle']
+        recent = sum(1 for r in sessions.read_rows(sessions.FOLDER / f'{h}.tsv') if r.get('started', '') >= week)
+        w(f'<tr><td>{esc(h)}' + (' ' + chip(t['tm-away'].format(date=esc(m['away'])), 'warn') if m['away'] else '')
+          + f'</td><td class="n">{held[h]}</td><td class="n">{load[h]}'
+          + (' ' + chip(t['bo-over'], 'warn') if h in over else '')
+          + f'</td><td class="n">{m["days"]}</td><td class="n">{recent}</td></tr>')
+    w('</tbody></table></div></section>')
+
+    by_agent = {}
+    for r in c.reviews:
+        if (r.get('date') or '') >= first.isoformat() and str(r.get('pr', '')) in c.pace['agents']:
+            name = c.pace['agents'][str(r['pr'])] or t['ag-unknown']
+            row = by_agent.setdefault(name, collections.Counter())
+            row['reviews'] += 1
+            for sev in SEVERITIES[:4]:
+                row[sev] += round(to_num(r.get(sev)))
+    w('<section class="blk wrap" id="dk-agents">' + head(t, t['ag-title'], t['ag-k']))
+    if by_agent:
+        w(f'<div class="scroll"><table><thead><tr><th>{t["ag-agent"]}</th><th class="n">{t["ag-reviews"]}</th>'
+          + ''.join(f'<th class="n">{esc(t["sev-word"][s])}</th>' for s in SEVERITIES[:4]) + '</tr></thead><tbody>'
+          + ''.join(f'<tr><td>{esc(a)}</td><td class="n">{r["reviews"]}</td>'
+                    + ''.join(f'<td class="n">{r[s]}</td>' for s in SEVERITIES[:4]) + '</tr>'
+                    for a, r in sorted(by_agent.items())) + '</tbody></table></div>')
+    else:
+        w(f'<p class="empty">{t["ag-none"]}</p>')
+    w('</section>')
+    return '\n'.join(o)
+
+
 def cost_block(c, weeks=12):
     """Tokens and what they would cost: the totals, each week, and what the agent spent them on."""
     t, S, o = c.t, c.sessions, []
@@ -2627,8 +2758,10 @@ def view_cost(c):
         line, caption = t['ch-none'], t['v-cost']
     return (f'<section class="view" id="dk-cost"><div class="hero"><div class="wrap hero-in"><div class="hero-main">'
             f'{k(caption)}<h1>{line}</h1></div></div></div>'
-            + jumps(t, ('tokens', 'ct-title'), ('left', 'lf-title'), ('trust', 'tr-title'), ('risks', 'rk-title'),
+            + jumps(t, *([('pace', 'pc-title')] if c.team else []), ('tokens', 'ct-title'), ('left', 'lf-title'),
+                    ('trust', 'tr-title'), ('risks', 'rk-title'),
                     ('sessions', 'w-title'), ('rev', 'r-title'), ('sec', 's-title'), ('words', 'wd-title'))
+            + (pace_block(c) if c.team else '')
             + cost_block(c) + left_block(c) + trust_block(c) + risks_block(c) + sessions_block(c) + review_block(c)
             + security_block(c) + shortcuts_block(c) + words_block(c) + '</section>')
 
@@ -2809,6 +2942,8 @@ body { margin: 0; background: var(--bg); }
 .col-h { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex;
         flex-direction: column; gap: 8px; }
+.weeks { display: flex; gap: 3px; align-items: flex-end; height: 44px; margin-bottom: 6px; }
+.wk { width: 10px; background: var(--accent, currentColor); border-radius: 2px; opacity: .7; }
 .turns { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
 .turn { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; display: flex;
   flex-direction: column; gap: 10px; }
@@ -3167,6 +3302,7 @@ def main():
         history=recorded + [row],           # the page always shows today as the last point, recorded or not
         assumed=[d for d in decisions if 'assumed' in d['status'].lower()],
         team=load_team(today, items, stale_days, cfg.get('repo', ''), not args.no_prs),
+        pace=load_pace(cfg.get('repo', ''), not args.no_prs, today, reviews) if len(team_handles()) > 1 else None,
         sessions=load_sessions(tz, today), marks=ponytail.shortcuts(ROOT), security=security_data(today),
         show_cost=cfg.get('show_cost', True),
         # A critical or high finding left open in the last review holds the merge.

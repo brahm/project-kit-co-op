@@ -69,9 +69,10 @@ applies only when `team.py size` is 2 or more.
 
 ### Cost and trust (S-069)
 
-- AC-11. The pace of the team: items merged per week for the last 8
-  weeks, the median time from claim to merge, and the median wait for a
-  review and for an agreement (`load_waits`).
+- AC-11. The pace of the team: items done per week for the last 8
+  weeks, and the medians of the last 30 days of the working days from
+  claim to done (the claim commit on main), from ready to merge (the
+  wait for review) and of the wait for agreement (`load_waits`).
 - AC-12. The load per person: items in hand, open work against capacity
   to the end of the phase, sessions in 7 days. No ranking and no cost
   per person (D-028).

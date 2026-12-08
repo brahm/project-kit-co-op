@@ -9,6 +9,8 @@ skill).
 
 ## Changes in 0.6.0 (unreleased)
 
+* Added: In a team, Cost and trust shows the pace of the team, the load
+  per person and the findings per agent (S-069) (#50).
 * Changed: The leader's `response_days` count again from the push that
   brings a new class to a pull request (D-052, B-042) (#49).
 * Added: In a team, the dashboard has a Distribution view: the agent's
