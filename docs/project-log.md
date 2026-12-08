@@ -37,9 +37,17 @@ project kit on the same repository.
 
 - Pull requests #9 to #18 were merged into `main` in order, with
   Brahm's approval. The ruleset of `main` (B-005) could not be written
-  from the agent's environment, whose proxy refuses that call; Brahm
-  runs `scripts/setup-github.sh` with the three required checks on his
-  machine, and B-005 closes when the API shows the ruleset.
+  from the agent's environment, whose proxy refuses that call; Brahm ran
+  `scripts/setup-github.sh` with the three required checks on his
+  machine. The API shows "coop-kit: main" active on the default branch:
+  changes by pull request only, the review, records and kit-test checks
+  required, the code owner's review for the files that judge a change,
+  and the admins' bypass through a pull request. B-005 is done and S0
+  closes with its backlog at zero.
+- The estimate: S0 took 2 days of its 7, because its items were scripts
+  and checks the plan had already specified. The total goes from about
+  70 days to about 65 (49 to 94), again without extrapolating the saving
+  to the other phases.
 - The two audits of the close ran: `ponytail-audit`
   ([audits/2026-12-08.md](audits/2026-12-08.md): one high, seven
   medium, four low) and `security-audit`, quick, on the changes since
