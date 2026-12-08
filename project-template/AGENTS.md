@@ -7,17 +7,16 @@ tests and the documentation. The rules point to the full pages in
 [docs](docs/README.md).
 
 This file is the single source of the rules. `CLAUDE.md` and the files of
-other agents only point here.
+other agents only point here. Also read `AGENTS.local.md` if it exists:
+personal, ignored by git, never against this file.
 
 <!-- kit:not-started begin -->
 ## This project has not been started
 
 This repository was just made from the template. Before any other work,
-and without waiting to be asked, follow
-[the start-project skill](.claude/skills/start-project/SKILL.md), taking
-what the owner wrote as the brief. It fills the placeholders, plans the
-project, fits the rules, the skills and the checks to it, and deletes this
-section.
+unasked, follow [start-project](.claude/skills/start-project/SKILL.md)
+with the owner's words as the brief: it plans the project, fits the
+rules and checks, and deletes this section.
 <!-- kit:not-started end -->
 
 ## How the work is run

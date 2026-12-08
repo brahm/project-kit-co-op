@@ -1,0 +1,9 @@
+# The versions of the tools the scripts and the CI use (S-030). With mise
+# (https://mise.jdx.dev), `mise install` in the project puts them on this
+# machine. The workflows and .devcontainer pin the same versions: change
+# them together.
+[tools]
+python = "3.12"
+gh = "2.89.0"
+node = "22"
+"npm:@alibaba-group/open-code-review" = "1.14.6"

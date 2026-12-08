@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: `mise.toml` pins Python, `gh` and `ocr` at the versions the CI
+  uses, with an optional `.devcontainer/` that has the same (S-030)
+  (#58).
+* Added: A personal `AGENTS.local.md`, ignored by git, adds to the rules
+  and never goes against them; `check-records.py` refuses a commit of it
+  or of `.claude/settings.local.json` (S-031) (#58).
 * Fixed: The review fingerprint also holds where each hunk stands in its
   function, so a reviewed line moved within one function is reviewed
   again, and the CI takes it from the base branch's `review.py print`

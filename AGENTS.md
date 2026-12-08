@@ -6,7 +6,8 @@ the tests and the documentation. Read these rules before changing anything.
 They are short on purpose and point to the full pages in [docs](docs/README.md).
 
 This file is the single source of the rules. `CLAUDE.md` and the files of
-other agents only point here.
+other agents only point here. Also read `AGENTS.local.md` if it exists:
+personal, ignored by git, never against this file.
 
 ## Two kits in one repository
 

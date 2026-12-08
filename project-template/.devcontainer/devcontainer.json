@@ -1,0 +1,12 @@
+// An optional container with the tools of mise.toml, at the same versions,
+// for a machine that should not install them (S-030). Delete it if no one
+// uses it.
+{
+  "name": "project",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": { "version": "2.89.0" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "postCreateCommand": "npm install --global @alibaba-group/open-code-review@1.14.6 && python3 scripts/records.py install"
+}

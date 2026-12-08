@@ -45,6 +45,8 @@ project, and how the project and the template stay in step.
 | `scripts/forge.py` | The one place where the scripts talk to the repository service: the repository, its recent pull requests, who approves one, the comments of the CI, a secret, and the protection of `main`. GitHub is its only backend so far | Called by `dashboard.py`, `review.py record --ci` and `setup-github.sh` |
 | `scripts/setup-github.sh` | Turns the automatic review on for the GitHub repository: the secret of the owner's Claude plan and the rules of `main` ([below](#the-automatic-review)) | Once, by the owner on their computer; again when the token expires |
 | `.github/workflows/review.yml` and `scripts/review-report.py` | A model reviews every file of the change by its rules, posts the coverage, the findings and the behaviour changes on the pull request, and fails the check on a critical or high finding ([below](#the-automatic-review)) | On every push to a pull request |
+| `mise.toml` and `.devcontainer/` | The versions of Python, `gh` and `ocr` the scripts and the CI use, for [mise](https://mise.jdx.dev); the optional container has the same. The workflows pin the same Python and `ocr`: change them together | `mise install` once per machine; the container when someone opens it |
+| `AGENTS.local.md`, `.claude/settings.local.json` | A person's own instructions and permissions on their machine: git ignores them, they add to `AGENTS.md` and never go against it, and `check-records.py` refuses a commit of one | Read by the agent after `AGENTS.md`, when it exists |
 | `docs/` | The goals, decisions, plan, standards and records | Opened when a task touches them |
 
 What a rule can say, a check says better: when something keeps being
@@ -82,7 +84,7 @@ notes of `docs/brain`, the other pages of `docs` and
 `HISTORY.md` hold the project's own content and are never replaced by the
 template's. `.opencodereview/rule.json`, `docs/review.toml`, `docs/team.toml` (with the
 leader's login in place of its placeholder),
-`docs/dashboard/reviews.tsv` and `docs/dashboard/scope.tsv` come once, when the project has none, and then
+`docs/dashboard/reviews.tsv`, `docs/dashboard/scope.tsv`, `mise.toml` and `.devcontainer/` come once, when the project has none, and then
 are the project's.
 
 ## The automatic review
