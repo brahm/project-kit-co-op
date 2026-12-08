@@ -67,7 +67,11 @@ file from the file itself, and never say what the code already says.
 ## Commits and pull requests
 
 A commit message says what changed and why, in the imperative, with a
-subject of at most 72 characters. A pull request names the inventory rows
+subject of at most 72 characters. A branch name is lower case letters,
+digits, `.`, `_`, `-` and `/`. A pull request starts with the lines
+`Requested-by: LOGIN` (who asked, a member of `docs/team.toml`) and
+`Agent: NAME` (the agent and model that wrote it, or `none`), and the CI
+checks all four (`scripts/check-pr.py`). It names the inventory rows
 it covers, says how it was tested and whether a revert can undo it, and
 lists what it left undone (the
 [template](.github/pull_request_template.md) asks for each).
