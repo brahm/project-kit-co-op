@@ -19,6 +19,9 @@
 #                                      to do in the project DIR
 #   install.sh github [DIR]            only the GitHub part: the secret of the
 #                                      review and the rules of main
+#   install.sh gitlab [DIR]            the same on GitLab: the CI's token, the
+#                                      secret of the review, the protection
+#                                      of main (scripts/setup-gitlab.sh)
 #   install.sh user [options]          only the rules and skills for your user
 #                                      (user-level/install-user.sh)
 #   install.sh join [DIR]              prepares you and this machine to work in
@@ -154,10 +157,10 @@ KIT=$here
 TEMPLATE=$KIT/project-template
 KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/kit.md")
 
-usage() { sed -n '2,60p' "$KIT/install.sh"; }
+usage() { awk 'NR > 1 { if (!/^#/) exit; print }' "$KIT/install.sh"; }   # the header, whole
 COMMAND=auto
 case "${1:-}" in
-    new|existing|update|migrate|github|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
+    new|existing|update|migrate|github|gitlab|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
     member)
         COMMAND=member
         case "${2:-}" in add|remove|leader|payer) ;; *) printf 'install.sh: member needs add, remove, leader or payer\n' >&2; exit 2 ;; esac
@@ -268,7 +271,7 @@ team_step() {  # team_step DIR: the members given with --member, and a warning w
     [ "$GITHUB" = 0 ] || return 0
     say ''
     say "WARNING: the team has $size members, and nothing here stops a merge into main without"
-    say '  the approval of another person: the kit protects main on GitHub only (install.sh github).'
+    say '  the approval of another person: the kit protects main with install.sh github or install.sh gitlab.'
     say '  On another service, protect main there by hand, as docs/kit.md says.'
     say ''
 }
@@ -805,6 +808,14 @@ cmd_github() {
     github_step "$dir" "$repo"
 }
 
+cmd_gitlab() {
+    local dir=${TARGET:-.}
+    dir=$(cd "$dir" && pwd)
+    refuse_original "$dir"
+    step 'GitLab: the CI, the automatic review and the protection of main'
+    "$TEMPLATE/scripts/setup-gitlab.sh" --dir "$dir"
+}
+
 # Without git the files are the project. A Claude Project's cloud threads
 # read the CLAUDE.md of a repository, not of its files, so they learn of the
 # kit from the Project instructions.
@@ -909,7 +920,10 @@ detect() {
         [ "$GIT" = none ] || NOTES+=("the GitHub part needs your own terminal: later, at the root of the project, install.sh github")
     elif [ "$GIT" = repository ] && [ -n "$HOST" ] && [ "$HOST" != github ]; then
         PLAN+=(--no-github)
-        NOTES+=("the remote is on $HOST: the automatic review and the rules of main are made for GitHub; the rest of the kit works as it is")
+        case $HOST in
+            gitlab.*) NOTES+=("the remote is on $HOST: later, at the root of the project, install.sh gitlab turns on its CI and the rules of main") ;;
+            *) NOTES+=("the remote is on $HOST: the automatic review and the rules of main are made for GitHub and GitLab (docs/kit.md); the rest of the kit works as it is") ;;
+        esac
     elif [ "$GH" != 'signed in' ] && { [ "$HOST" = github ] || [ "${PLAN[0]}" = new ]; }; then
         PLAN+=(--no-github)
         NOTES+=("gh is $GH: the GitHub part is skipped (gh auth login -h github.com -s workflow, then install.sh github)")
@@ -1002,6 +1016,7 @@ case "$COMMAND" in
     update) cmd_update ;;
     migrate) cmd_migrate ;;
     github) cmd_github ;;
+    gitlab) cmd_gitlab ;;
     member) cmd_member ;;
     join) cmd_join ;;
     auto) cmd_auto ;;

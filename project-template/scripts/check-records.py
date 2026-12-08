@@ -54,7 +54,7 @@ HISTORY = 'HISTORY.md'
 KIT_FOLDERS = ('.claude/', '.github/', '.pi/', '.opencode/', '.codex/', '.gemini/', '.cursor/', '.agents/',
                '.opencodereview/', '.devcontainer/', 'scripts/', 'docs/', 'changes/', 'LICENSES/')
 KIT_ROOT = {'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CONTRIBUTING.md', HISTORY, 'REUSE.toml', '.gitignore',
-            '.gitattributes', 'mise.toml'}
+            '.gitattributes', 'mise.toml', '.gitlab-ci.yml'}
 LOG = 'docs/project-log.md'
 # A change limited to these files is the records being brought up to date.
 RECORDS = {HISTORY, LOG, 'docs/dashboard/history.tsv', 'docs/dashboard/changes.tsv',

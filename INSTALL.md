@@ -353,6 +353,25 @@ says so and goes on: the review still comments on every pull request, but
 cannot stop a merge. Make the repository public, or move to GitHub Pro,
 and run it again.
 
+## The GitLab part
+
+On GitLab, `.gitlab-ci.yml` runs the same checks, the agreement, the
+automatic review and the dashboard. At the root of the project, with
+`glab` signed in as a maintainer:
+
+```sh
+coop-kit gitlab                                   # the CI's token, the review's, main protected
+scripts/setup-gitlab.sh --ci-project GROUP/NAME   # a team on the Free plan: the CI file kept apart
+```
+
+It saves the CI's token (a project access token where the plan has
+them, else one you paste) and the review's as masked variables that only
+the jobs running the target branch's scripts see, protects `main`, and
+schedules the dashboard. On Free, GitLab requires no approval: the
+`Agreement` job holds the merge, and a merge request could edit its own
+CI file unless it is kept in a project only the leader changes. The
+details are in `docs/kit.md`, "GitLab".
+
 ## A team
 
 The leader adds each person, in a pull request, and each person prepares

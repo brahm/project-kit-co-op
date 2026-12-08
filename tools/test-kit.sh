@@ -769,7 +769,7 @@ has "$(cat "$WORK/site/index.html")" '#7</a> Squash the plan'
 
 step 'The automatic review posts what it found, and blocks what must be fixed'
 # L-006: a workflow that is not valid YAML never runs, and its required check never reports.
-for f in "$KIT"/.github/workflows/*.yml "$KIT"/project-template/.github/workflows/*.yml; do
+for f in "$KIT"/.github/workflows/*.yml "$KIT"/project-template/.github/workflows/*.yml "$KIT"/project-template/.gitlab-ci.yml; do
     ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$f" 2>/dev/null || python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$f" \
         || fail "$f is not valid YAML"
 done
@@ -777,8 +777,12 @@ done
 python3 - <<'PY'
 import json, pathlib, re, runpy
 wf = pathlib.Path('.github/workflows/review.yml').read_text(encoding='utf-8')
-assert 'Write the summary, every finding and every behaviour change in Brazilian Portuguese' in wf, 'the language of the review'
-schema = json.loads(re.search(r"--json-schema '(.+)'", wf).group(1))
+prompt = pathlib.Path('.opencodereview/prompt.md').read_text(encoding='utf-8')
+assert 'Write the summary, every finding and every behaviour change in Brazilian Portuguese' in prompt, 'the language of the review'
+schema = json.loads(pathlib.Path('.opencodereview/schema.json').read_text(encoding='utf-8'))
+# The prompt and the schema are the base branch's, as the rules are (S-054).
+assert "--json-schema '${{ steps.plan.outputs.schema }}'" in wf and 'prompt: ${{ steps.plan.outputs.prompt }}' in wf
+assert 'git show "origin/$BASE:.opencodereview/$f"' in wf, 'the pull request writes its own prompt'
 item = schema['properties']['findings']['items']['properties']
 script = runpy.run_path('scripts/review-report.py')
 assert item['severity']['enum'] == script['SEVERITIES'], 'the severities of the workflow and the script differ'
@@ -828,6 +832,25 @@ assert box['image'].endswith(':' + tools['python']), 'the Python of the devconta
 assert box['features']['ghcr.io/devcontainers/features/github-cli:1']['version'] == tools['gh'], 'the gh of the devcontainer'
 assert box['features']['ghcr.io/devcontainers/features/node:1']['version'] == tools['node'], 'the node of the devcontainer'
 assert f'open-code-review@{ocr} ' in box['postCreateCommand'], 'the ocr of the devcontainer'
+gl = open('.gitlab-ci.yml').read()
+assert f'OCR_VERSION: "{ocr}"' in gl and f'GLAB_VERSION: "{tools["glab"]}"' in gl, 'the versions of .gitlab-ci.yml'
+PY
+# S-054: on GitLab a secret reaches only the jobs of the environment coop-kit, and each runs the
+# target branch's scripts; the job that runs the merge request's own scripts has none.
+python3 - <<'PY' || fail 'a GitLab job runs the code of a merge request beside a secret'
+import json, re, subprocess
+try:
+    import yaml
+    ci = yaml.safe_load(open('.gitlab-ci.yml'))
+except ImportError:                     # the runner's Ruby reads YAML too, as for L-006
+    ci = json.loads(subprocess.run(['ruby', '-ryaml', '-rjson', '-e', 'puts JSON.dump(YAML.load_file(ARGV[0]))',
+                                    '.gitlab-ci.yml'], capture_output=True, text=True, check=True).stdout)
+assert ci['.coop-kit']['environment']['name'] == 'coop-kit' and 'sha256sum -c' in ci['.coop-kit']['before_script'][0]
+assert 'extends' not in ci['Checks'] and 'environment' not in ci['Checks']
+assert ci['Agreement']['script'][0].startswith('cd /tmp/base') and 'python3 -I scripts/agreement.py' in ci['Agreement']['script'][0]
+review = ci['Review']['script'][0]
+assert 'cp "/tmp/base/$f"' in review and "--allowedTools 'Read(./**),Grep,Glob'" in review and 'env -u GITLAB_TOKEN' in review
+assert not re.search(r'python3 (?!-I)', review), 'the review runs Python that imports from the checkout'
 PY
 # S-031: the files of one person are ignored, and a commit of one is refused.
 { git check-ignore -q AGENTS.local.md && git check-ignore -q .claude/settings.local.json; } || fail 'a personal file is not ignored'

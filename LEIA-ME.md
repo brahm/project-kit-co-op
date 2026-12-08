@@ -88,8 +88,10 @@ não consegue descobrir:
   sem sobrescrever nada.
 - **Projeto que já tem o kit**: atualiza.
 
-Um remoto no GitLab, no Gitea ou em outro host recebe tudo menos a parte
-do GitHub (a revisão automática e as regras da `main`). Da próxima vez,
+Um remoto no GitLab recebe o mesmo pela CI dele: rode `coop-kit gitlab`
+no projeto depois ([INSTALACAO.md](INSTALACAO.md#a-parte-do-gitlab)). Um
+remoto em outro host recebe tudo menos essa parte (a revisão automática
+e as regras da `main`). Da próxima vez,
 digite `coop-kit` (ou `coop-kit detect`, que só diz o que faria),
 `coop-kit new meu-projeto`, `coop-kit existing` ou `coop-kit update`;
 com `--no-git`, só os arquivos, sem repositório. Depois:

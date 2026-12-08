@@ -361,6 +361,25 @@ script avisa e segue: a revisão continua comentando em cada pull request,
 mas não consegue impedir um merge. Torne o repositório público, ou passe
 para o GitHub Pro, e rode de novo.
 
+## A parte do GitLab
+
+No GitLab, o `.gitlab-ci.yml` roda as mesmas verificações, o acordo, a
+revisão automática e o painel. Na raiz do projeto, com o `glab` logado
+como maintainer:
+
+```sh
+coop-kit gitlab                                   # o token da CI, o da revisão, a main protegida
+scripts/setup-gitlab.sh --ci-project GRUPO/NOME   # um time no plano Free: o arquivo da CI à parte
+```
+
+Ele salva o token da CI (um project access token onde o plano tem, ou
+um que você cola) e o da revisão como variáveis mascaradas que só os
+jobs que rodam os scripts do branch de destino veem, protege a `main` e
+agenda o painel. No Free, o GitLab não exige aprovação: o job
+`Agreement` segura o merge, e um merge request poderia editar o próprio
+arquivo da CI se ele não ficar num projeto que só o líder muda. Os
+detalhes estão em `docs/kit.md`, "GitLab".
+
 ## Um time
 
 O líder acrescenta cada pessoa, num pull request, e cada pessoa prepara

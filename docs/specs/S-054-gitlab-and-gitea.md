@@ -38,7 +38,9 @@ decides whether Gitea stays (D-020).
   the Agreement, the automatic review on each merge request, the record
   on `kit-data` after each merge, and the dashboard on GitLab Pages.
 - AC-5. `setup-gitlab.sh` (and `coop-kit gitlab`) makes a project
-  access token for the CI and saves it and the review's token as masked
+  access token for the CI, or on a plan without them takes the token of
+  an account the leader names in `ci_account` of `docs/team.toml`
+  (D-055), and saves it and the review's token as masked
   CI variables of the environment `coop-kit`, which only the jobs that
   run the base branch's scripts declare: a job that runs a merge
   request's code never sees them. It protects `main` (no push, merged by

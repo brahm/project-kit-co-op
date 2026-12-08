@@ -112,15 +112,28 @@ GITLAB = {
     f'DELETE {P}/protected_branches/main': None,
     f'POST {P}/protected_branches': {},
     f'GET {P}/approval_rules': '403 Forbidden',
+    # setup-gitlab.sh on the Free plan: no project access token, the token of an account instead.
+    f'POST {P}/access_tokens': '403 Forbidden - project access tokens need a paid plan',
+    'GET user?as=glpa': {'username': 'demo-ci'},
+    f'GET {P}/variables/COOP_KIT_TOKEN?filter[environment_scope]=coop-kit': '404 Not Found',
+    'GET projects/team%2Fci': {'id': 8, 'default_branch': 'main'},
+    'GET projects/team%2Fci/repository/files/.gitlab-ci.yml?ref=main': '404 Not Found',
+    'POST projects/team%2Fci/repository/files/.gitlab-ci.yml': {},
+    f'GET {P}/pipeline_schedules': [],
+    f'POST {P}/pipeline_schedules': {},
 }
 fake = WORK / 'glab'
 fake.mkdir()
 (fake / 'answers.json').write_text(json.dumps(GITLAB))
 (fake / 'glab').write_text(f'''#!{sys.executable}
 # A fake glab: `api -X METHOD PATH`, answered from answers.json; each call and its body are logged.
-import json, re, sys
+import json, os, re, sys
 args = sys.argv[1:]
-assert args[:2] == ['api', '-X'], args
+if args[:2] == ['auth', 'status']:
+    sys.exit(0)
+assert args[:2] == ['api', '-X'] or args == ['api', 'user'], args
+if args == ['api', 'user']:
+    args = ['api', '-X', 'GET', 'user' + ('?as=' + os.environ['GITLAB_TOKEN'][:4] if 'GITLAB_TOKEN' in os.environ else '')]
 method, path = args[2], re.sub(r'[?&]per_page=100&page=1$', '', args[3])
 body = sys.stdin.read() if '--input' in args else ''
 with open({str(fake / 'calls.log')!r}, 'a') as log:
@@ -192,7 +205,31 @@ pushed = [json.loads(c[2]) for c in calls(fake) if c[:2] == ['POST', f'{P}/prote
 same([(b['name'], b['push_access_level']) for b in pushed], [('main', 0), ('kit-data', 40)], 'GitLab: protected branches')
 same(json.loads(next(c[2] for c in calls(fake) if c[:2] == ['PUT', P]))['merge_method'], 'rebase_merge',
      'GitLab: a team merges only up to date')
+# ci_account of team.toml names the CI's account where the plan gives no project bot.
+(pathlib.Path('docs') / 'team.toml').write_text('leader = "ana"\nci_account = "project_7_bot_fake"\n')
+forge = load()
+same(forge.ci_comments(repo, 5, '<!-- mark -->'), '<!-- mark -->\nold\n<!-- mark -->\nreal\n', 'GitLab: ci_account is the CI')
 print('ok: every operation on GitLab')
+
+# setup-gitlab.sh, on the Free plan, with the team of the project the kit's test made.
+(pathlib.Path('docs') / 'team.toml').write_text((SCRIPTS.parent / 'docs' / 'team.toml').read_text())
+pathlib.Path('.gitlab-ci.yml').write_text('# the CI\n')
+done = subprocess.run([str(SCRIPTS / 'setup-gitlab.sh'), '--dir', '.', '--ci-project', 'team/ci'], capture_output=True, text=True,
+                      stdin=subprocess.DEVNULL, env={**os.environ, 'COOP_KIT_TOKEN': 'glpat-secret-token'})
+said = done.stdout + done.stderr
+for words in ['Project: team/sub/demo', 'Secret COOP_KIT_TOKEN: saved, as demo-ci', 'ci_account = "demo-ci"',
+              'Secret CLAUDE_CODE_OAUTH_TOKEN: already set, kept', 'Protection of main: updated',
+              'CI: read from .gitlab-ci.yml@team/ci (created there)', 'Schedule of the dashboard, weekdays at 09:17 UTC: created',
+              'Done.']:
+    same(words in said, True, f'setup-gitlab.sh says "{words}": {said}')
+same(any('glpat' in c[3] for c in calls(fake)), False, 'GitLab: the CI token on a command line')
+saved = [json.loads(c[2]) for c in calls(fake) if c[:2] == ['POST', f'{P}/variables']]
+same(saved[-1]['key'], 'COOP_KIT_TOKEN', 'setup-gitlab.sh saves the CI token')
+same(json.loads(next(c[2] for c in calls(fake) if c[1] == 'projects/team%2Fci/repository/files/.gitlab-ci.yml'
+                     and c[0] == 'POST'))['content'], '# the CI\n', 'setup-gitlab.sh copies the CI file')
+same(json.loads([c[2] for c in calls(fake) if c[:2] == ['PUT', P]][-1]), {'ci_config_path': '.gitlab-ci.yml@team/ci'},
+     'setup-gitlab.sh points the CI at the copy')
+print('ok: setup-gitlab.sh')
 
 # --- Gitea, through a fake server --------------------------------------------
 
