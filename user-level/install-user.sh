@@ -16,6 +16,12 @@
 # for you to edit. A default not given is asked for at a terminal, and
 # otherwise written as "ask me". After the kit changes, --replace-skills
 # replaces the skills that carry the kit's names with their new version.
+#
+# Beside the original Project Kit, whose rules and skills are nearly the
+# same, they are written once: where the original's rules are in a file,
+# the Co-op kit's are taken out of it and its skills are not added (the
+# original's installer keeps its own), and the defaults of either kit
+# count as yours.
 
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
@@ -36,16 +42,20 @@ while [ $# -gt 0 ]; do
         --license) LICENSE=$2; shift 2 ;;
         --github) GITHUB=$2; shift 2 ;;
         --replace-skills) REPLACE=1; shift ;;
-        -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
 want() { [ "$TOOLS" = all ] || [[ ",$TOOLS," == *",$1,"* ]]; }
 run() { if [ "$DRY" = 1 ]; then echo "would: $*"; else "$@"; fi; }
 
+# The original Project Kit's rules in FILE: then they are the ones kept.
+original() { grep -qs 'agent-project-kit: working rules, begin' "$1"; }
+
 add_rules() {  # add_rules FILE
     local file=$1
-    echo "rules  -> $file"
+    if original "$file"; then echo "rules  -> $file (the original Project Kit's are there: kept once)"
+    else echo "rules  -> $file"; fi
     [ "$DRY" = 1 ] && return
     mkdir -p "$(dirname "$file")"
     touch "$file"
@@ -53,8 +63,13 @@ add_rules() {  # add_rules FILE
 import re, sys
 path, rules = sys.argv[1], open(sys.argv[2], encoding='utf-8').read()
 text = open(path, encoding='utf-8').read()
-block = re.compile(r'<!-- agent-project-kit: working rules, begin -->.*?<!-- agent-project-kit: working rules, end -->\n?', re.S)
-text = block.sub(lambda m: rules, text) if block.search(text) else (text.rstrip() + '\n\n' + rules if text.strip() else rules)
+block = re.compile(r'<!-- project-kit-co-op: working rules, begin -->.*?<!-- project-kit-co-op: working rules, end -->\n?', re.S)
+if 'agent-project-kit: working rules, begin' in text:
+    rules = ''  # the original's block holds nearly the same rules; one copy is read
+if block.search(text):
+    text = block.sub(lambda m: rules, text)
+elif rules:
+    text = text.rstrip() + '\n\n' + rules if text.strip() else rules
 open(path, 'w', encoding='utf-8').write(text)
 PY
 }
@@ -80,7 +95,7 @@ ask_defaults() {  # asks once for the defaults that were not given as options
 }
 add_defaults() {  # add_defaults FILE
     local file=$1
-    if grep -q 'agent-project-kit: owner defaults, begin' "$file" 2>/dev/null; then
+    if grep -qE '(project-kit-co-op|agent-project-kit): owner defaults, begin' "$file" 2>/dev/null; then
         echo "defaults -> $file (kept yours)"
         return
     fi
@@ -116,7 +131,7 @@ add_skills() {  # add_skills DIR
 install_for() {  # install_for INSTRUCTIONS_FILE SKILLS_DIR
     add_rules "$1"
     add_defaults "$1"
-    add_skills "$2"
+    if original "$1"; then echo "skills -> $2 (the original Project Kit's: kept)"; else add_skills "$2"; fi
 }
 
 if want claude; then install_for "$HOME/.claude/CLAUDE.md" "$HOME/.claude/skills"; fi
@@ -132,7 +147,7 @@ if want opencode && { [ "$TOOLS" != all ] || command -v opencode >/dev/null || [
     else
         add_rules "$OPENCODE_DIR/AGENTS.md"
         add_defaults "$OPENCODE_DIR/AGENTS.md"
-        want claude || add_skills "$OPENCODE_DIR/skills"
+        want claude || original "$OPENCODE_DIR/AGENTS.md" || add_skills "$OPENCODE_DIR/skills"
     fi
 fi
 echo 'Done. Restart the agents so they read the new files.'

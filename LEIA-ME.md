@@ -7,10 +7,10 @@
 
 # Project Kit
 
-[Site](https://brahm.github.io/project-kit/) ·
+[Site](https://brahm.github.io/project-kit-co-op/) ·
 [English](README.md) ·
 [Manual de instalação](INSTALACAO.md) ·
-[Guias](https://brahm.github.io/project-kit/guias/) ·
+[Guias](https://brahm.github.io/project-kit-co-op/guias/) ·
 [Histórico](HISTORY.md)
 
 O Project Kit é um modelo de projeto e um conjunto de regras para
@@ -23,7 +23,7 @@ os apps desktop do Claude e do ChatGPT. Também roda em outros modelos:
 OpenRouter, DeepSeek, GLM, Kimi, MiniMax ou um modelo no seu próprio
 computador ([Outros modelos](#outros-modelos-e-ia-local)). Os guias passo
 a passo, com os comandos para copiar e uma ilustração de cada tela, estão
-na página [Guias](https://brahm.github.io/project-kit/guias/). Nos termos usados para agentes, o
+na página [Guias](https://brahm.github.io/project-kit-co-op/guias/). Nos termos usados para agentes, o
 kit é um harness, e boa parte dele faz o grounding do agente nos
 registros do próprio projeto ([Harness e grounding](#harness-e-grounding)).
 
@@ -46,10 +46,10 @@ Num terminal, no Linux, no macOS ou no Windows (no WSL), na pasta onde
 você guarda os seus projetos, ou no projeto que você já tem:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh
 ```
 
-Ele guarda o kit em `~/.agent-kit`, cria o comando `agent-kit` e instala
+Ele guarda o kit em `~/.coop-kit`, cria o comando `coop-kit` e instala
 onde você rodou. Antes de mudar qualquer coisa, descobre o caso da pasta
 (vazia, projeto em andamento ou já com o kit; com ou sem git, em qual
 host, com o `gh` logado ou não), diz o que vai fazer e pergunta só o que
@@ -59,14 +59,14 @@ não consegue descobrir:
   padrões, cria um repositório privado no GitHub, envia o primeiro
   commit, salva o token do seu plano Claude Pro ou Max para a revisão
   automática e protege a `main`.
-- **Projeto em andamento**: coloca o kit nele, num branch `agent-kit`,
+- **Projeto em andamento**: coloca o kit nele, num branch `coop-kit`,
   sem sobrescrever nada.
 - **Projeto que já tem o kit**: atualiza.
 
 Um remoto no GitLab, no Gitea ou em outro host recebe tudo menos a parte
 do GitHub (a revisão automática e as regras da `main`). Da próxima vez,
-digite `agent-kit` (ou `agent-kit detect`, que só diz o que faria),
-`agent-kit new meu-projeto`, `agent-kit existing` ou `agent-kit update`;
+digite `coop-kit` (ou `coop-kit detect`, que só diz o que faria),
+`coop-kit new meu-projeto`, `coop-kit existing` ou `coop-kit update`;
 com `--no-git`, só os arquivos, sem repositório. Depois:
 
 ```sh
@@ -81,8 +81,8 @@ Code, Codex, Gemini CLI, Copilot, Cursor, OpenCode ou Pi, no terminal ou
 num app desktop, ou uma thread de um Projeto do Claude) e cole
 
 ```text
-Instale o Project Kit (https://github.com/brahm/project-kit) nesta pasta:
-leia https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md
+Instale o Project Kit (https://github.com/brahm/project-kit-co-op) nesta pasta:
+leia https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 e siga o procedimento. O que eu quero construir: ...
 ```
 
@@ -101,7 +101,7 @@ Você precisa de `bash`, `git`, Python 3.11 ou mais novo, do `gh` e do
 Claude Code num plano Pro ou Max; opcionalmente do `uv`, para o grafo do
 código. O manual, [INSTALACAO.md](INSTALACAO.md), tem todos os casos, as
 opções, o Windows e como atualizar. A página
-[Guias](https://brahm.github.io/project-kit/guias/) mostra cada caso com
+[Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso com
 os comandos para copiar e uma ilustração de cada tela, e o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md) cobre outros modelos e IA local.
 
@@ -114,7 +114,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
 | `tools/`, `AGENTS.md`, `HISTORY.md` | Para trabalhar no próprio kit: as regras, o script que refaz os .zip, o teste que cria um projeto a partir do modelo e as versões do kit | Quem altera o kit |
-| `site/` | A página do kit, [brahm.github.io/project-kit](https://brahm.github.io/project-kit/), em português do Brasil e em inglês, com tema claro e escuro | O GitHub Pages do kit |
+| `site/` | A página do kit, [brahm.github.io/project-kit](https://brahm.github.io/project-kit-co-op/), em português do Brasil e em inglês, com tema claro e escuro | O GitHub Pages do kit |
 
 ## Como ele funciona
 
@@ -361,10 +361,10 @@ resumo:
 
 | Comando | O que faz |
 | --- | --- |
-| `install.sh [PASTA]` | Descobre o agente, se roda no seu computador ou na nuvem, a pasta, o git, o host do remoto e o login no GitHub, diz o plano e faz depois que você concordar; pergunta só o que não consegue descobrir. É o que o `agent-kit` faz sem nenhum comando |
+| `install.sh [PASTA]` | Descobre o agente, se roda no seu computador ou na nuvem, a pasta, o git, o host do remoto e o login no GitHub, diz o plano e faz depois que você concordar; pergunta só o que não consegue descobrir. É o que o `coop-kit` faz sem nenhum comando |
 | `install.sh detect [PASTA]` | Só diz o que encontrou e o comando que rodaria |
 | `install.sh new NOME` | Um projeto novo na pasta `NOME`: o modelo preenchido com os seus padrões, um repositório privado no GitHub (`--public`, `--no-github`), o primeiro commit enviado, a revisão automática ligada |
-| `install.sh existing [PASTA]` | O kit num projeto em andamento, num branch `agent-kit`, sem sobrescrever nenhum arquivo: o seu `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `.gitignore` e `CODEOWNERS` recebem a parte do kit; um workflow de mesmo nome chega como `kit-NOME.yml`; depois o agente adota o kit (`start-project`) |
+| `install.sh existing [PASTA]` | O kit num projeto em andamento, num branch `coop-kit`, sem sobrescrever nenhum arquivo: o seu `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `.gitignore` e `CODEOWNERS` recebem a parte do kit; um workflow de mesmo nome chega como `kit-NOME.yml`; depois o agente adota o kit (`start-project`) |
 | `install.sh update [PASTA]` | O kit mais novo (`git pull`), as regras e skills dele para todos os seus projetos, e a versão do kit do projeto `PASTA` comparada com a mais nova |
 | `install.sh github [PASTA]` | Só a parte do GitHub, `scripts/setup-github.sh`: o segredo `CLAUDE_CODE_OAUTH_TOKEN` e o ruleset da `main` |
 | `install.sh user` | Só as regras e skills para todos os seus projetos, `user-level/install-user.sh` |
@@ -376,11 +376,11 @@ Projeto do Claude sem repositório. Com `--cross-review on` (também no
 ou Claude Code) também revisa a mudança; sem a opção, o instalador
 pergunta só num computador que tenha as duas.
 
-Rode com a linha do começo rápido, que guarda o kit em `~/.agent-kit` e
-cria o comando `agent-kit` (`curl ... | sh -s -- new meu-projeto` já dá o
+Rode com a linha do começo rápido, que guarda o kit em `~/.coop-kit` e
+cria o comando `coop-kit` (`curl ... | sh -s -- new meu-projeto` já dá o
 comando direto), ou a partir de uma cópia do kit (`git clone
-https://github.com/brahm/project-kit agent-kit`, depois
-`agent-kit/install.sh ...`). Todo comando pode ser rodado de novo: o que
+https://github.com/brahm/project-kit-co-op coop-kit`, depois
+`coop-kit/install.sh ...`). Todo comando pode ser rodado de novo: o que
 já foi feito é mantido e o que falta é feito.
 
 ### O que o instalador prepara para cada agente

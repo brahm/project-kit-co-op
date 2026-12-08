@@ -10,7 +10,7 @@ agent; underneath, everything is done by one script, `install.sh`, on your
 own computer. Everything runs on your Claude Pro or Max plan, with no API
 key. To run it on another provider's models or on a model on your
 computer, see [OTHER-MODELS.md](OTHER-MODELS.md). The
-[Guides](https://brahm.github.io/project-kit/en/guides/) page shows every
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page shows every
 case step by step, with the commands to copy and a picture of each
 screen where you act.
 
@@ -63,13 +63,13 @@ app, Cursor, VS Code), and so will a thread of a Claude Project. You name
 no folder and no repository. Paste:
 
 ```text
-Install Project Kit (https://github.com/brahm/project-kit) in this folder:
-read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md
+Install Project Kit (https://github.com/brahm/project-kit-co-op) in this folder:
+read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 and follow it. What I want to build: ...
 ```
 
 (For a project under way, leave out the last sentence.) The agent fetches
-the kit into `~/.agent-kit` and runs `install.sh detect`, which finds the
+the kit into `~/.coop-kit` and runs `install.sh detect`, which finds the
 agent, whether it runs on your computer or in the cloud, the folder or
 repository it was opened in (in a Claude Project with no repository, the
 Project's files), git and its remote, and your GitHub sign-in. It asks
@@ -154,12 +154,12 @@ terminal where your agent runs (in WSL on Windows):
    refuses a Codex signed in with a key, because a key bills each review
    by use. It also ignores `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and
    `CODEX_API_KEY` in your shell for the same reason.
-4. **Check.** In the project's folder, `agent-kit detect` prints
+4. **Check.** In the project's folder, `coop-kit detect` prints
    `Cross review: ready` once both are signed in. Otherwise it says what
    is missing, such as `codex not signed in with ChatGPT (codex login)`.
 5. **Turn it on.** The installer asks when it finds both ready
-   (`agent-kit`, `agent-kit new NAME`, `agent-kit existing`). For a
-   project that already has the kit, `agent-kit update --cross-review on`
+   (`coop-kit`, `coop-kit new NAME`, `coop-kit existing`). For a
+   project that already has the kit, `coop-kit update --cross-review on`
    in its folder, or `cross_review = true` in its `docs/review.toml`.
    `--cross-review off` turns it off.
 
@@ -172,26 +172,26 @@ in again with the command of step 3.
 One line, in a terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh
 ```
 
 It checks `git`, `bash` and `python3` (and says how to install what is
-missing), keeps the kit in `~/.agent-kit` (or `AGENT_KIT_HOME`), updating
-it when it is already there, adds the command `agent-kit` to
+missing), keeps the kit in `~/.coop-kit` (or `COOP_KIT_HOME`), updating
+it when it is already there, adds the command `coop-kit` to
 `~/.local/bin`, and installs in the current folder (`install.sh auto`):
 it says what it found (an empty folder, a project under way, a project
 with the kit; git, the remote, the GitHub sign-in) and what it will do,
 asks only what it cannot find out, and does it after you agree.
-`agent-kit detect` only says it. To choose the command yourself, add it
+`coop-kit detect` only says it. To choose the command yourself, add it
 after `sh -s --`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh -s -- new my-project
+curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh -s -- new my-project
 ```
 
-Below, `install.sh` stands for the command `agent-kit`, or for
+Below, `install.sh` stands for the command `coop-kit`, or for
 `install.sh` in a clone of the kit (`git clone
-https://github.com/brahm/project-kit agent-kit`) if you prefer one.
+https://github.com/brahm/project-kit-co-op coop-kit`) if you prefer one.
 
 ## What the installer finds
 
@@ -200,7 +200,7 @@ the same). `install.sh detect` prints what it found and the command it
 would run, and changes nothing. An illustrative output:
 
 ```console
-$ agent-kit detect
+$ coop-kit detect
 Agent:        you, at a terminal
 Where:        on this computer
 Folder:       /home/ana/projects/my-site (has files)
@@ -307,7 +307,7 @@ It never overwrites a file of yours:
 A folder without git gets the files only with `--no-git`; otherwise
 `install.sh auto` offers to make it a repository first.
 When your working tree is clean, the kit goes on a new branch,
-`agent-kit`; nothing is committed. If the repository is on GitHub, the
+`coop-kit`; nothing is committed. If the repository is on GitHub, the
 GitHub part runs too; it asks before protecting `main`, because from then
 on `main` changes only through pull requests.
 
@@ -334,7 +334,7 @@ What it sets on the repository:
   terminal to `gh secret set` through a pipe: never to a file, never on a
   command line. A secret that exists is kept unless you pass
   `--replace-token`.
-- The ruleset `agent-kit: main` on the default branch: changes arrive by
+- The ruleset `coop-kit: main` on the default branch: changes arrive by
   pull request; the checks `Review` and those of `checks.yml` must pass;
   a change to `.github/` or to the review's script waits for the maker,
   as Code Owner. No approval count is asked for, because a personal
@@ -369,10 +369,10 @@ options. OpenCode reads Claude Code's files while it has no
 install.sh update                       # in a project, or: install.sh update path/to/project
 ```
 
-`agent-kit` with no command, in a project that has the kit, does the
+`coop-kit` with no command, in a project that has the kit, does the
 same.
 
-1. Updates your copy of the kit (`git pull` in `~/.agent-kit`, or in your
+1. Updates your copy of the kit (`git pull` in `~/.coop-kit`, or in your
    clone).
 2. If the kit's rules are installed on your computer, replaces its rules and its
    skills with the new version, keeping your defaults.
@@ -389,7 +389,7 @@ skill), runs the checks and opens a pull request.
 If you prefer the button, make a repository of the template folder once:
 
 ```sh
-cp -R agent-kit/project-template my-template && cd my-template
+cp -R coop-kit/project-template my-template && cd my-template
 git init -b main && git add -A && git commit -m "Agent project template"
 gh repo create my-template --private --source . --push
 ```

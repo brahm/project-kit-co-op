@@ -32,8 +32,8 @@ import sys
 
 KIT = pathlib.Path(__file__).resolve().parent.parent
 SITE = KIT / 'site'
-REPO_URL = 'https://github.com/brahm/project-kit'
-SITE_URL = 'https://brahm.github.io/project-kit/'
+REPO_URL = 'https://github.com/brahm/project-kit-co-op'
+SITE_URL = 'https://brahm.github.io/project-kit-co-op/'
 
 # The README's skill groups, in Portuguese for the page. A group the README
 # adds later keeps its English name until it gets a line here.

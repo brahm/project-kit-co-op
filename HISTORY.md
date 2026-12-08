@@ -7,16 +7,23 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes since 1.22.0 of the original (unreleased)
+## Changes in 0.1.0 (unreleased)
 
+* Changed: The kit is named Project Kit Co-op and starts at version
+  0.1.0, and `docs/kit.md` of a project says which version of the
+  original it stands on. It installs beside the original with its own
+  command (`coop-kit`), folder (`~/.coop-kit`), variables (`COOP_KIT_*`)
+  and markers; next to the original's, the rules for the user are
+  written once, and the installer leaves a project of the original as
+  it is (#3).
 * Changed: The licence of the project's own files is MIT, the same as
   the original's (D-037); they said Apache-2.0, the template's default.
-  The skills adapted from other projects keep their licences.
+  The skills adapted from other projects keep their licences (#2).
 * Added: The source of Project Kit 1.22.0, imported on the branch
   `upstream/project-kit` in the form of the original: the template,
   the installer, the user-level rules, the desktop files, the tools,
   the site and the manuals. The text of the manuals still describes the
-  original until phase K0 ends.
+  original until phase K0 ends (#1).
 * Changed: The project became Project Kit Co-op, a kit of its own made
   from Project Kit 1.22.0 and no longer a team mode of the original. The
   plan (docs/plan.md) gained the base of the kit, both kits on one

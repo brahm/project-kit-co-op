@@ -1,14 +1,15 @@
 # The agent kit of this project
 
-{{PROJECT_NAME}} was made from the agent project kit: the rules of
+{{PROJECT_NAME}} was made from Project Kit Co-op: the rules of
 [AGENTS.md](../AGENTS.md), the skills, the scripts and the records they
 keep. This page says how the pieces fit, how they are fitted to the
 project, and how the project and the template stay in step.
 
 | | |
 | --- | --- |
-| Template | <https://github.com/brahm/project-kit>, folder `project-template` |
-| Kit version | 1.22.0 |
+| Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
+| Kit version | 0.1.0 |
+| Original | Project Kit 1.22.0 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit
 
@@ -110,7 +111,7 @@ owner's computer with the GitHub CLI (`gh`) signed in, and can be run
 again at any time (the kit's `install.sh` runs it for a new project):
 it offers to run `claude setup-token`, reads the token without showing
 it or writing it anywhere, saves it as the secret, and writes the
-ruleset `agent-kit: main` of steps 2 and 3. By hand, the steps are:
+ruleset `coop-kit: main` of steps 2 and 3. By hand, the steps are:
 
 1. Give the workflow the subscription's token. On a computer where
    Claude Code is installed, run `claude setup-token`, sign in with the
@@ -200,9 +201,9 @@ The agent checks each one in the code like its own, fixes or dismisses
 it, and the record names it (`engine` `ocr+codex` in `reviews.tsv`).
 
 - **Turning it on.** Prepare the computer once, as the kit's
-  [INSTALL.md](https://github.com/brahm/project-kit/blob/main/INSTALL.md#preparing-for-the-cross-review)
+  [INSTALL.md](https://github.com/brahm/project-kit-co-op/blob/main/INSTALL.md#preparing-for-the-cross-review)
   says: install `claude` and `codex` and sign each in with its plan;
-  `agent-kit detect` then says `Cross review: ready`. Then
+  `coop-kit detect` then says `Cross review: ready`. Then
   `cross_review = true` in `docs/review.toml`; the installer asks when
   both are ready, and takes `--cross-review on|off` (also with
   `update`).
@@ -238,7 +239,7 @@ it, and the record names it (`engine` `ocr+codex` in `reviews.tsv`).
 
 The kit runs on other providers' models and on a model served on the
 maker's computer; the kit's
-[OTHER-MODELS.md](https://github.com/brahm/project-kit/blob/main/OTHER-MODELS.md)
+[OTHER-MODELS.md](https://github.com/brahm/project-kit-co-op/blob/main/OTHER-MODELS.md)
 says how, and what each way leaves out. In short:
 
 - **Claude Code pointed to another provider** (`ANTHROPIC_BASE_URL`:
