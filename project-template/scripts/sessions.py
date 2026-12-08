@@ -331,8 +331,8 @@ def read_all():
     return [r for p in paths for r in read_rows(p)]
 
 
-def member():
-    """The handle whose file the session is written to, or None when the team turned the record off."""
+def member(session=''):
+    """The handle whose file SESSION is written to, or None when the team turned the record off."""
     sys.path.insert(0, str(ROOT / 'scripts'))
     import team as tm
     try:
@@ -344,7 +344,13 @@ def member():
     handles = tm.handles(team)
     # One member needs no question to the service at every turn.
     # A team of two or more asks the service once a turn (team.py who).
-    return (handles[0] if len(handles) == 1 else tm.who(team)) or 'unknown'
+    if len(handles) == 1:
+        return handles[0]
+    # A session keeps the member of its first turn: one question to the service a session, and a
+    # turn where the service fails does not count the session again in unknown.tsv (B-028).
+    held = next((p.stem for p in sorted(FOLDER.glob('*.tsv')) if p.stem in handles
+                 and any(r['session'] == session for r in read_rows(p))), None) if session and FOLDER.is_dir() else None
+    return held or tm.who(team) or 'unknown'
 
 
 def read_rows(path):
@@ -374,6 +380,11 @@ def write_rows(rows, path):
     os.replace(tmp, path)
 
 
+def session_of(hook):
+    """The id of the session the hook names, as its rows keep it."""
+    return str(hook.get('session_id') or pathlib.Path(str(hook.get('transcript_path') or '')).stem)[-12:]
+
+
 def row_for(hook):
     """The row of the session the hook names, or None."""
     transcript = pathlib.Path(str(hook.get('transcript_path') or ''))
@@ -392,7 +403,7 @@ def row_for(hook):
     if not session.started or not session.tokens:
         return None
     reused, new = session.reuse(known_defs())
-    sid = str(hook.get('session_id') or transcript.stem)[-12:]
+    sid = session_of(hook)
     task = re.sub(r'[\t\n\\]', ' ', git_branch())[:60]
     return {
         'session': sid, 'agent': agent,
@@ -412,7 +423,7 @@ def record(stdin):
         return
     if not (ROOT / 'docs' / 'dashboard').is_dir():
         return
-    handle = member()
+    handle = member(session_of(hook))
     if handle is None:
         return
     row = row_for(hook)
@@ -421,6 +432,11 @@ def record(stdin):
     path = FOLDER / f'{handle}.tsv'
     rows = [r for r in read_rows(path) if (r['session'], r['agent']) != (row['session'], row['agent'])]
     write_rows(sorted(rows + [row], key=lambda r: str(r.get('started'))), path)
+    lost = FOLDER / 'unknown.tsv'
+    if handle != 'unknown' and lost.exists():
+        rest = [r for r in read_rows(lost) if (r['session'], r['agent']) != (row['session'], row['agent'])]
+        if len(rest) < len(read_rows(lost)):
+            write_rows(rest, lost)
 
 
 def main(argv):

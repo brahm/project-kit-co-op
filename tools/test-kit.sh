@@ -266,6 +266,9 @@ must_fail 'removing the payer' 'pays the automatic review' python3 scripts/team.
 must_fail 'a payer outside the team' "paid_by 'zed' is not a member" python3 scripts/team.py payer zed
 python3 scripts/team.py payer ana >/dev/null && python3 scripts/team.py remove caio >/dev/null \
     && ! grep -q caio docs/team.toml && has "$(cat .github/CODEOWNERS)" '/.github/ @ana @bia' || fail 'a member who leaves'
+# B-043: a member written another way, indented and in single quotes, valid TOML, leaves too.
+printf "\n[[member]]\n  handle = 'dani'\n  language = 'en'\n  timezone = 'UTC'\n" >>docs/team.toml && python3 scripts/team.py remove dani >/dev/null \
+    && ! grep -q dani docs/team.toml || fail 'a member written another way'
 python3 scripts/team.py leader bia >/dev/null && has "$(cat .github/CODEOWNERS)" '/.github/ @bia @ana' \
     && python3 scripts/team.py check >/dev/null || fail 'another leader'
 python3 scripts/team.py leader ana >/dev/null
@@ -755,9 +758,11 @@ pathlib.Path('.same.py').write_text(
     '\n'.join(l[10:] for l in step[step.index("<<'PY'\n") + 7:step.index('\n          PY\n')].splitlines()), encoding='utf-8')
 PY
 same() { printf '%s' "$2" >"$WORK/last.md" && FINGERPRINT=$1 python3 .same.py "$WORK/last.md" | paste -sd, -; }
-[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 1} -->')" = skip=true,blocked=true ] || fail 'the same change kept its review'
-[ "$(same ab12 '<!-- review-data {"fingerprint": "cd34", "high": 0} -->')" = skip=false,blocked=false ] || fail 'another change reviewed again'
-[ "$(same '' '')" = skip=false,blocked=false ] || fail 'a first review'
+[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 0} -->')" = skip=true ] || fail 'the same change kept its review'
+# B-043: a review that blocked runs again on the same change, so that a re-run can clear a false finding.
+[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 1} -->')" = skip=false ] || fail 'a blocking review held without a new look'
+[ "$(same ab12 '<!-- review-data {"fingerprint": "cd34", "high": 0} -->')" = skip=false ] || fail 'another change reviewed again'
+[ "$(same '' '')" = skip=false ] || fail 'a first review'
 rm .same.py
 # The workflow runs a copy of the script from elsewhere, at the root.
 cp scripts/review-report.py "$WORK/review-report.py"
@@ -1462,6 +1467,13 @@ cd "$WORK/bia"
 # S-014: in a team of two, a session goes to the file of its member.
 echo "{\"session_id\": \"bia-1\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=bia python3 scripts/sessions.py record
 [ "$(ls docs/dashboard/sessions/*.tsv)" = docs/dashboard/sessions/bia.tsv ] || fail 'the session of a member went to another file'
+# B-028: a turn whose member is not found keeps the session where it was; a session found later leaves unknown.tsv.
+echo "{\"session_id\": \"bia-1\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=zed python3 scripts/sessions.py record
+[ "$(ls docs/dashboard/sessions/*.tsv)" = docs/dashboard/sessions/bia.tsv ] || fail 'a turn without its member counted the session twice'
+echo "{\"session_id\": \"bia-2\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=zed python3 scripts/sessions.py record
+echo "{\"session_id\": \"bia-2\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=bia python3 scripts/sessions.py record
+grep -q bia-2 docs/dashboard/sessions/bia.tsv && ! grep -q bia-2 docs/dashboard/sessions/unknown.tsv || fail 'a session left in unknown.tsv'
+rm docs/dashboard/sessions/unknown.tsv
 rm docs/dashboard/sessions/bia.tsv
 ! python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'a change agreed by nobody'
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
@@ -1518,7 +1530,7 @@ out=$(ci_step .github/workflows/agreement.yml 'Check the agreement of the team' 
 git checkout -q bia/rules && has "$out" 'ok  rules: the leader (ana)' && has "$(cat "$WORK/crew-gh/comment-2")" '| rules |'
 has "$(cat "$WORK/crew-gh/comment-2")" '| rules |' && has "$(cat "$WORK/crew-gh/comment-2")" '- D-900:'
 # S-045: after the merge, the open pull request that changes the same files is warned, the other is not.
-pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01"}\n' "$1" "$1"; }
+pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01", "draft": false}\n' "$1" "$1"; }
 { pr 1; pr 2; } >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
 notice() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py "$@" --repo ana/crew; }
 ci_step .github/workflows/propagation.yml 'Warn the open pull requests the change touches' \
@@ -1722,6 +1734,10 @@ has "$(sed -n '/^## Decisions, with/,/^## What changed/p' docs/project-log.md)" 
 ! grep -q '^### D-001' docs/project-log.md || fail 'a section moved to its pages stayed in the log'
 [ -f docs/dashboard/sessions/ana.tsv ] && [ ! -e docs/dashboard/sessions.tsv ] || fail 'the sessions file was not moved'
 has "$(git show kit-data:history.tsv)" '2026-11-01'
+# B-025: a copy of a record the CI keeps on kit-data, committed again, would hide it.
+git show kit-data:history.tsv >docs/dashboard/history.tsv && git add docs/dashboard/history.tsv
+must_fail 'a copy of a record kept on kit-data' 'the CI keeps it on kit-data' python3 scripts/check-records.py
+git rm -q --cached docs/dashboard/history.tsv && rm docs/dashboard/history.tsv
 [ ! -e docs/dashboard/history.tsv ] || fail 'the history stayed in docs/dashboard'
 python3 scripts/decisions.py index --check >/dev/null && python3 scripts/check-backlog.py >/dev/null \
     && python3 scripts/dashboard.py --check >/dev/null 2>&1 || fail 'the converted records do not pass their checks'

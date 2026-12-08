@@ -93,7 +93,8 @@ jobs:
           echo "fingerprint=$(git patch-id --verbatim <.review/change.diff | cut -c1-40)" >>"$GITHUB_OUTPUT"
 
       # A push that leaves the change as it was, a merge of main for one,
-      # keeps its last review: the model does not run again (B-021).
+      # keeps its last review: the model does not run again (B-021). A review
+      # that blocked runs again, so that a re-run can clear a false finding (B-043).
       - name: Look for a review of the same change
         id: same
         if: steps.key.outputs.present == 'true'
@@ -110,8 +111,7 @@ jobs:
           found = re.findall(r'<!-- review-data (\{[^<>]*\}) -->', open(sys.argv[1], encoding='utf-8').read())
           last = json.loads(found[-1]) if found else {}
           same = bool(os.environ['FINGERPRINT']) and last.get('fingerprint') == os.environ['FINGERPRINT']
-          print(f'skip={str(same).lower()}')
-          print(f'blocked={str(bool(last.get("critical") or last.get("high"))).lower()}')
+          print(f'skip={str(same and not (last.get("critical") or last.get("high"))).lower()}')
           PY
 
       - name: Review the change
@@ -228,11 +228,4 @@ jobs:
 
       - name: Keep the last review of the same change
         if: steps.same.outputs.skip == 'true'
-        env:
-          BLOCKED: ${{ steps.same.outputs.blocked }}
-        run: |
-          echo '::notice::The change is the one the last review saw (the same fingerprint): that review stands.'
-          if [ "$BLOCKED" = true ]; then
-            echo '::error::The last review of this change blocks it: see its comment.'
-            exit 1
-          fi
+        run: echo '::notice::The change is the one the last review saw (the same fingerprint): that review stands.'

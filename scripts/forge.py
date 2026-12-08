@@ -113,11 +113,15 @@ def draft(repo, head, base, title, body):
     return _run(['api', '-X', 'POST', f'repos/{repo}/pulls', '--input', '-', '--jq', '.html_url'], stdin=text).strip()
 
 
-def opened(repo, pr):
+def opened(repo, pr, known=None):
     """The date pull request PR was last opened for review, YYYY-MM-DD: created, or later reopened or
     taken out of draft, so that an old draft is not late on the day it asks (B-036); today while it is
-    a draft, which waits for nobody (S3 audit)."""
-    draft, created = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', r'"\(.draft) \(.created_at)"']).split()
+    a draft, which waits for nobody (S3 audit). KNOWN, a row of open_prs, saves asking for the pull
+    request itself."""
+    if known:
+        draft, created = str(known['draft']).lower(), known['opened']
+    else:
+        draft, created = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', r'"\(.draft) \(.created_at)"']).split()
     if draft == 'true':
         return datetime.date.today().isoformat()
     events = _run(['api', f'repos/{repo}/issues/{int(pr)}/events', '--paginate', '--jq',

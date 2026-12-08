@@ -9,6 +9,16 @@ skill).
 
 ## Changes in 0.6.0 (unreleased)
 
+* Fixed: `check-records.py` refuses a copy of history.tsv, snapshot.tsv
+  or changes.tsv committed in `docs/dashboard` while the CI keeps them on
+  kit-data (B-025) (#52).
+* Fixed: A session keeps the member of its first turn: one question to
+  the service a session, and a turn where it fails no longer counts the
+  session twice (B-028) (#52).
+* Fixed: The automatic review runs again on the same change when its last
+  review blocked; `team.py remove` takes out a member written indented or
+  in single quotes; the wait for agreement asks the service once less per
+  pull request (B-043) (#52).
 * Added: In a team, Cost and trust shows the pace of the team, the load
   per person and the findings per agent (S-069) (#50).
 * Changed: The leader's `response_days` count again from the push that

@@ -222,7 +222,7 @@ def waits(repo, team, today, branch='main'):
             continue
         approved = [teams.canon(team, h) for h in state[1].split(',') if h and h != '-']
         pr['author'] = teams.canon(team, pr['author'])
-        pr['opened'] = forge.opened(repo, pr['number'])    # reopened or out of draft later (B-036)
+        pr['opened'] = forge.opened(repo, pr['number'], pr)    # reopened or out of draft later (B-036)
         if state[3] and state[3] > pr['opened']:
             pr['opened'] = state[3]                         # a class came later: the clock started again (D-052)
         days = working_days(datetime.date.fromisoformat(pr['opened']), today)
