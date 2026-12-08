@@ -1150,4 +1150,47 @@ code=0; PATH=/usr/bin:/bin scripts/code-graph.sh query anything 2>"$WORK/graph.e
 has "$(cat "$KIT/project-template/.gitignore")" 'graphify-out/'
 echo 'ok'
 
+step 'A team of two on one remote: the records join, and the other person agrees'
+# S-080: two clones of a local remote and a fake service, with no network. Later phases add the
+# claim of an item and the sync with main to this scenario.
+cp -R "$KIT/project-template" "$WORK/crew-src"
+(cd "$WORK/crew-src" && git init -q -b main \
+    && ./init-project.sh --name Crew --summary 'a team test' --owner Ana --leader ana --repo ana/crew </dev/null >/dev/null \
+    && python3 scripts/team.py add bia >/dev/null && git add -A && git commit -qm 'Start Crew') || fail 'the team project'
+git clone -q --bare "$WORK/crew-src" "$WORK/crew.git"
+git clone -q "$WORK/crew.git" "$WORK/ana" && git clone -q "$WORK/crew.git" "$WORK/bia"
+# The service: the reviews of each pull request are a file the test writes.
+mkdir -p "$WORK/crew-gh/bin"
+cat >"$WORK/crew-gh/bin/gh" <<'SH'
+#!/usr/bin/env bash
+case "$*" in
+    'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') n=${2#repos/ana/crew/pulls/}; cat "$CREW_GH/reviews-${n%%/*}" 2>/dev/null || true ;;
+    *) echo "fake gh: unexpected: $*" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$WORK/crew-gh/bin/gh"
+work() {  # work PERSON: a branch of PERSON that adds a line to HISTORY.md and an entry to the project log
+    (cd "$WORK/$1" && git checkout -qb "$1/notes" \
+        && sed -i "s/^## Changes since 0.0.0 (unreleased)\$/&\n\n* Added: Notes of $1 (#1)./" HISTORY.md \
+        && sed -i "s/^## Timeline\$/&\n\n### 2026-12-08: notes of $1\n\n- What $1 wrote./" docs/project-log.md \
+        && git commit -qam "Add the notes of $1" && git push -q origin "$1/notes")
+}
+work ana && work bia
+# Bia's pull request asks for Ana, the leader: no approval yet, then hers.
+approvals() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/forge.py --repo ana/crew approvals "$1" | paste -sd, -; }
+cd "$WORK/bia"
+! python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'a change agreed by nobody'
+echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
+python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'the approval of the leader'
+printf 'Requested-by: bia\nAgent: none\n' | PR_BODY=$(cat) python3 scripts/check-pr.py --branch bia/notes --base origin/main --head HEAD >/dev/null \
+    || fail 'the conventions of a member'
+# Ana's pull request is merged first; Bia takes main into hers, and the records keep both.
+(cd "$WORK/ana" && git checkout -q main && git merge -q --no-ff --no-edit ana/notes && git push -q origin main)
+git fetch -q origin && git merge -q --no-edit origin/main || fail 'the records of two people conflict'
+has "$(cat HISTORY.md)" 'Notes of ana' && has "$(cat HISTORY.md)" 'Notes of bia'
+has "$(cat docs/project-log.md)" 'notes of ana' && has "$(cat docs/project-log.md)" 'notes of bia'
+python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the joined records'
+cd "$WORK"
+echo 'ok'
+
 printf '\nThe kit works.\n'

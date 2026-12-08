@@ -33,6 +33,20 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the team scenario of the test suite (S-080)
+
+- `tools/test-kit.sh` makes a project of two members, ana (the leader)
+  and bia, on a local bare remote with a clone for each. Both branches
+  add a HISTORY line and a project log entry at the same place. Ana's is
+  merged first, and Bia's takes `main` in without a conflict, keeping
+  both, so the `merge=union` of the records is tested across clones.
+- A fake GitHub CLI answers the reviews of each pull request from a file.
+  `team.py agreement` refuses Bia's change of scope with no approval and
+  accepts it with Ana's, read through `forge.py approvals`. `check-pr.py`
+  passes on Bia's branch.
+- The claim of an item (S-016) and the sync with `main` (S-017) add
+  their tests to this scenario in S3.
+
 ### 2026-12-08: the conventions of a pull request (S-008)
 
 - The template's pull request form starts with `Requested-by: LOGIN`
