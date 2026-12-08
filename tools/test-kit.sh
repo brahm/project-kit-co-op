@@ -1629,6 +1629,12 @@ crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 
     || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
 has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'
 has "$(cat "$WORK/crew.html")" '3 proposals waited for agreement longer than stale_days'
+# S-066: Today in a team: one line per member, the Team sign, the team's sentence, and "Who is looking".
+page=$(cat "$WORK/crew.html")
+has "$page" '<h2 class="h2">Now in the team</h2>' && has "$page" '<article class="mate" data-who="bia">'
+has "$page" 'Away until Jan 31 2099' && has "$page" '<b class="m">F-002</b>' && has "$page" '1 away</span>'
+has "$page" 'The team closed' && has "$page" 'id="dk-who"' && has "$page" '<article class="turn" data-who="ana">'
+! grep -q '<span class="k">Cost</span>' <<<"$page" || fail 'a team still has the Cost sign on Today'
 # B-039: where the history stops, as in a shallow clone, the past waits end there instead of failing.
 (mkdir "$WORK/one" && cd "$WORK/one" && git init -q && cp -R "$WORK/ana/scripts" "$WORK/ana/docs" . && git add -A \
     && git commit -qm 'Start (#3)' && python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement

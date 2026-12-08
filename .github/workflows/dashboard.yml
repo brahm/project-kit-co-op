@@ -45,6 +45,8 @@ jobs:
       - name: Build the page
         run: |
           git fetch -q origin kit-data:refs/remotes/origin/kit-data || true   # the history the CI records
+          # The claims and the absences of a team, for "Now in the team" (S-066).
+          git fetch -q origin '+refs/heads/item/*:refs/remotes/origin/item/*' '+refs/heads/away/*:refs/remotes/origin/away/*' || true
           python3 scripts/dashboard.py --out _site/dashboard/index.html
         env:
           GH_TOKEN: ${{ github.token }}

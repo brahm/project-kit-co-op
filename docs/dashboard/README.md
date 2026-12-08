@@ -104,6 +104,21 @@ team it also lists each open pull request that waits for agreement, with
 whom it waits for and its age in working days, as the comment of its
 `Agreement` check left them (`scripts/agreement.py`).
 
+**In a team** of two or more members (`docs/team.toml`), Today speaks of
+the team. The sentence counts the items the team closed in seven days,
+and the Team sign takes the place of Cost: members active, members away,
+stalled claims and ready items with no owner. **Now in the team** has one
+card per member, read from the branches `item/ID` and `away/HANDLE/DATE`
+(`scripts/team.py`) and from their file in `sessions/`: what they claim
+and since when, the date they return, their next ready item and their
+last session, then the ready items nobody owns, each with the sentence
+that claims it. **Who is looking** filters "Your turn" to what waits for
+one person: the leader gets the review, the security findings and the
+assumed decisions, and each proposal goes to whom it waits for. It is a
+filter of the page, not a login, and the browser remembers it. The page
+is as fresh as its last build, after a merge or the weekday run of the
+workflow, which fetches those branches first.
+
 **The work** has three columns: what is done (by the day `--record` saw
 it done, with the latest pull requests), the phases in progress with
 their open items, and the queue of what comes next, in the order of the

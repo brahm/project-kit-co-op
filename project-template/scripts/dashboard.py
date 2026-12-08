@@ -148,6 +148,18 @@ LABELS = {
         'sg-cost': 'Cost', 'sg-cost-api': 'They would cost about {v} at API prices.',
         'sg-cost-per': '{v} per item done.', 'sg-cost-early': 'No item is done yet to divide them by.',
         'sg-cost-none': 'No session recorded yet.', 'sg-cost-l': 'See where the tokens went',
+        'h-team': ('The team closed {n} item in 7 days', 'The team closed {n} items in 7 days'),
+        'sg-team': 'Team', 'sg-team-ok': 'Everyone at work', 'sg-team-active': '{a} of {b} active',
+        'sg-team-away': ('{n} away', '{n} away'), 'sg-team-stale': ('{n} claim stalled', '{n} claims stalled'),
+        'sg-team-free': ('{n} ready item has no owner.', '{n} ready items have no owner.'),
+        'sg-team-none-free': 'Every ready item has an owner.', 'sg-team-l': 'See who is on what',
+        'tm-title': 'Now in the team', 'tm-k': 'read from the branches, the pull requests and the sessions',
+        'tm-lede': 'Who is on what, since when, and what each one takes next. Nobody fills anything in.',
+        'tm-on': 'On', 'tm-since': 'last commit {date}', 'tm-stale': 'stalled', 'tm-nothing': 'No item claimed.',
+        'tm-next': 'Next', 'tm-next-none': 'Nothing of theirs is ready.', 'tm-away': 'Away until {date}',
+        'tm-session': 'Last session', 'tm-session-none': 'none recorded', 'tm-free': 'Ready without an owner',
+        'tm-free-say': 'Claim item {id} for me.', 'tm-lead': 'leads',
+        'who-label': 'Who is looking', 'who-all': 'Everyone',
         'sg-trust': 'Trust', 'sg-toreview': 'Something to review', 'sg-good': 'Good',
         'sg-trust-text': 'Items done with nothing left to review.', 'sg-tests': 'Last tests: {v}.',
         'sg-tests-none': 'No test run recorded yet.', 'sg-trust-l': 'See what backs the quality',
@@ -434,6 +446,18 @@ LABELS = {
         'sg-cost': 'Custo', 'sg-cost-api': 'Valeriam cerca de {v} a preço de API.',
         'sg-cost-per': '{v} por item pronto.', 'sg-cost-early': 'Ainda não há item pronto para dividir.',
         'sg-cost-none': 'Nenhuma sessão registrada ainda.', 'sg-cost-l': 'Ver para onde os tokens foram',
+        'h-team': ('A equipe fechou {n} item em 7 dias', 'A equipe fechou {n} itens em 7 dias'),
+        'sg-team': 'Equipe', 'sg-team-ok': 'Todos trabalhando', 'sg-team-active': '{a} de {b} ativos',
+        'sg-team-away': ('{n} ausente', '{n} ausentes'), 'sg-team-stale': ('{n} item parado', '{n} itens parados'),
+        'sg-team-free': ('{n} item pronto está sem dono.', '{n} itens prontos estão sem dono.'),
+        'sg-team-none-free': 'Todo item pronto tem dono.', 'sg-team-l': 'Ver quem está em quê',
+        'tm-title': 'Agora na equipe', 'tm-k': 'lido dos ramos, dos PRs e das sessões',
+        'tm-lede': 'Quem está em quê, desde quando, e o que cada um pega em seguida. Ninguém preenche nada.',
+        'tm-on': 'Em', 'tm-since': 'último commit {date}', 'tm-stale': 'parado', 'tm-nothing': 'Nenhum item reservado.',
+        'tm-next': 'Próximo', 'tm-next-none': 'Nada dessa pessoa está pronto.', 'tm-away': 'Ausente até {date}',
+        'tm-session': 'Última sessão', 'tm-session-none': 'nenhuma registrada', 'tm-free': 'Prontos sem dono',
+        'tm-free-say': 'Reserve o item {id} para mim.', 'tm-lead': 'lidera',
+        'who-label': 'Quem está olhando', 'who-all': 'Todos',
         'sg-trust': 'Confiança', 'sg-toreview': 'Há o que rever', 'sg-good': 'Boa',
         'sg-trust-text': 'Itens prontos sem nada a rever.', 'sg-tests': 'Últimos testes: {v}.',
         'sg-tests-none': 'Nenhum teste registrado ainda.', 'sg-trust-l': 'Ver o que garante a qualidade',
@@ -924,6 +948,37 @@ def load_waits(repo, use_github, today, days=30):
     return found[0], found[1], team['agreement'].get('stale_days', 2)
 
 
+def load_team(today, items, stale_days):
+    """In a team of two or more (S-066): each member with the items they claim, the date they return,
+    their last session and their next ready item, and the ready items nobody owns; None for one."""
+    try:
+        import agreement
+        import sessions
+        import team as teams
+        team = teams.load()
+    except (ImportError, ValueError) as e:
+        print(f'warning: the team is unknown ({e})', file=sys.stderr)
+        return None
+    if len(teams.handles(team)) < 2:
+        return None
+    # As the last fetch saw them (D-011); the workflow of the page fetches the branches first.
+    held = teams.claims()
+    away = {h: u for h, u in teams.aways().items() if u >= today.isoformat()}
+    names = {i['id']: i['item'] for i in items}
+    members = []
+    for m in team['member']:
+        h = m['handle']
+        mine = [{'id': i, 'item': names.get(i, ''), 'last': c['last'],
+                 'stale': agreement.working_days(datetime.date.fromisoformat(c['last']), today) > stale_days}
+                for i, c in sorted(held.items()) if c['by'] == h]
+        nxt = next((r for r in teams.due(teams.ready(items, h)) if r['owner'] == h and r['id'] not in held), None)
+        started = max((r.get('started', '') for r in sessions.read_rows(sessions.FOLDER / f'{h}.tsv')), default='')
+        members.append({'handle': h, 'claims': mine, 'away': away.get(h, ''), 'next': nxt,
+                        'session': to_day(started[:10]), 'leads': h == team['leader']})
+    free = [r for r in teams.due(teams.ready(items)) if r['owner'] in ('-', '') and r['id'] not in held]
+    return {'members': members, 'free': free, 'leader': team['leader']}
+
+
 def load_prs(repo, use_github):
     """The pull requests changed most recently, newest first, and where they came from."""
     if repo and use_github:
@@ -1305,12 +1360,17 @@ def prepare(c):
     # What only the maker can move: a merge held by the review, a severe
     # finding, and each decision the agent assumed.
     c.turn = []
+    # In a team, what the leader alone can move goes to the leader; "Who is looking" filters by it.
+    lead = [c.team['leader']] if c.team else []
+    week = (c.today - datetime.timedelta(days=7)).isoformat()
+    c.closed_week = len({ch['id'] for ch in c.changes if ch['kind'] == 'item' and ch['to'] == 'done'
+                         and ch['date'] >= week})
     if c.review_open:
         c.turn.append({'kind': t['tn-fix'], 'tone': 'bad', 'title': t.pl('need-review', c.review_open),
-                       'text': t['tn-fix-text'], 'phrase': t['tn-fix-say']})
+                       'text': t['tn-fix-text'], 'phrase': t['tn-fix-say'], 'who': lead})
     if c.urgent:
         c.turn.append({'kind': t['tn-sec'], 'tone': 'bad', 'title': t.pl('need-security', c.urgent),
-                       'text': t['tn-sec-text'], 'phrase': t['tn-sec-say']})
+                       'text': t['tn-sec-text'], 'phrase': t['tn-sec-say'], 'who': lead})
     for d in c.assumed:
         first, dot, rest = d['decision'].partition('. ')
         title, text = (first.rstrip('.'), rest) if len(first) <= 110 else (d['id'], d['decision'])
@@ -1318,13 +1378,13 @@ def prepare(c):
         c.turn.append({'kind': t['tn-confirm'].format(id=esc(d['id']), date=t.short(day) if day else esc(d['date'])),
                        'tone': 'info',
                        'title': md(title), 'text': md(text) if text else t['tn-confirm-text'],
-                       'phrase': t['tn-confirm-say'].format(id=d['id'])})
+                       'phrase': t['tn-confirm-say'].format(id=d['id']), 'who': lead})
     # In a team, each proposal waiting for agreement, with who can move it and since when (S-046).
     for w in c.waits:
         c.turn.append({'kind': t['tn-agree'].format(n=w['number'], who=esc(', '.join(w['who']))), 'tone': 'warn',
                        'title': esc(w['title']),
                        'text': t['tn-agree-text'].format(classes=esc(', '.join(w['missing'])), days=w['days']),
-                       'phrase': t['tn-agree-say'].format(n=w['number'])})
+                       'phrase': t['tn-agree-say'].format(n=w['number']), 'who': list(w['who'])})
 
 
 # ---------------------------------------------------------- the view "Today"
@@ -1386,7 +1446,9 @@ def signs(c):
             t['sg-scope-same'].format(date=t.short(began) if began else '–'))
     out.append(sign(t['sg-scope'], status, t.pl('n-items', c.n_scope), text, '#dk-ledger', t['sg-scope-l']))
 
-    if c.sessions:
+    if c.team:
+        out.append(team_sign(c, sign))
+    elif c.sessions:
         text = ' '.join(x for x in (
             t['sg-cost-api'].format(v=t.usd(c.cost)) if c.cost is not None else '',
             t['sg-cost-per'].format(v=t.tokens(c.tokens / c.n_done)) if c.n_done else t['sg-cost-early']) if x)
@@ -1407,6 +1469,54 @@ def signs(c):
     out.append(sign(t['sg-trust'], status, t['of'].format(a=c.n_done, b=ready) if ready else '–', text,
                     '#dk-trust', t['sg-trust-l']))
     return '<div class="signs">' + ''.join(out) + '</div>'
+
+
+def team_sign(c, sign):
+    """The Team sign, in the place of Cost (S-066): who is active, who is away, what stalls, what has no owner."""
+    t, people = c.t, c.team['members']
+    away = sum(1 for m in people if m['away'])
+    stale = sum(1 for m in people for x in m['claims'] if x['stale'])
+    status = (chip(t.pl('sg-team-away', away), 'warn') if away else
+              chip(t.pl('sg-team-stale', stale), 'warn') if stale else chip(t['sg-team-ok'], 'ok'))
+    free = len(c.team['free'])
+    text = t.pl('sg-team-free', free) if free else t['sg-team-none-free']
+    return sign(t['sg-team'], status, t['sg-team-active'].format(a=len(people) - away, b=len(people)), text,
+                '#dk-now', t['sg-team-l'])
+
+
+def team_now_block(c):
+    """Now in the team (S-066): one line per member, read from the branches, the pull requests and the sessions."""
+    t, o = c.t, []
+    w = o.append
+    w('<section class="blk wrap" id="dk-now">' + head(t, t['tm-title'], t['tm-k'], t['tm-lede']) + '<div class="team">')
+    for m in c.team['members']:
+        w(f'<article class="mate" data-who="{esc(m["handle"])}"><h3>{esc(m["handle"])}'
+          + (f' <span class="mut small">· {t["tm-lead"]}</span>' if m['leads'] else '') + '</h3>')
+        if m['away']:
+            day = to_day(m['away'])
+            w(chip(t['tm-away'].format(date=t.short(day) if day else esc(m['away'])), 'warn'))
+        w(f'<div>{k(t["tm-on"])}')
+        if m['claims']:
+            for x in m['claims']:
+                day = to_day(x['last'])
+                w(f'<p><b class="m">{esc(x["id"])}</b> {esc(x["item"])} <span class="mut small">'
+                  + t['tm-since'].format(date=t.short(day) if day else esc(x['last'])) + '</span>'
+                  + (' ' + chip(t['tm-stale'], 'warn') if x['stale'] else '') + '</p>')
+        else:
+            w(f'<p class="mut">{t["tm-nothing"]}</p>')
+        w('</div>')
+        nxt = m['next']
+        w(f'<div>{k(t["tm-next"])}' + (f'<p><b class="m">{esc(nxt["id"])}</b> {esc(nxt["item"])}</p>' if nxt
+                                       else f'<p class="mut">{t["tm-next-none"]}</p>') + '</div>')
+        w(f'<p class="mut small">{t["tm-session"]}: '
+          + (t.short(m['session']) if m['session'] else t['tm-session-none']) + '</p></article>')
+    w('</div>')
+    if c.team['free']:
+        w(f'<div class="panel">{k(t["tm-free"])}<ul class="free">' + ''.join(
+            f'<li><b class="m">{esc(r["id"])}</b> {esc(r["item"])} ' + say(t, t['tm-free-say'].format(id=r['id'])) + '</li>'
+            for r in c.team['free'][:8]) + '</ul></div>')
+    w('</section>')
+    return '\n'.join(o)
 
 
 def since_band(c):
@@ -1520,11 +1630,17 @@ def turn_block(c):
     t = c.t
     o = ['<section class="blk wrap" id="dk-turn">'
          + head(t, t['tn-title'], t.pl('tn-count', len(c.turn)), t['tn-lede'] if c.turn else '')]
+    if c.team:
+        # A filter of the page, not a login: the browser remembers the choice (S-066).
+        o.append(f'<label class="who">{t["who-label"]} <select id="dk-who"><option value="">{t["who-all"]}</option>'
+                 + ''.join(f'<option>{esc(m["handle"])}</option>' for m in c.team['members']) + '</select></label>')
+        o.append(f'<p class="empty" id="dk-who-none" hidden>{t["need-none"]}</p>')
     if not c.turn:
         o.append(f'<p class="empty">{t["need-none"]}</p>')
     else:
         o.append('<div class="turns">' + ''.join(
-            f'<article class="turn">{k(x["kind"], x["tone"])}<h3>{x["title"]}</h3><p class="mut">{x["text"]}</p>'
+            f'<article class="turn" data-who="{esc(" ".join(x["who"]))}">{k(x["kind"], x["tone"])}<h3>{x["title"]}</h3>'
+            f'<p class="mut">{x["text"]}</p>'
             + say(t, x['phrase']) + '</article>' for x in c.turn) + '</div>')
     o.append('</section>')
     return '\n'.join(o)
@@ -1615,14 +1731,15 @@ def view_today(c):
     else:
         tone = ('h-attention' if c.review_open or c.urgent or late else
                 'h-starting' if not c.n_done and not any(p['status'] == 'done' for p in c.phases) else 'h-well')
-        line = (t[tone] + ' ' + t.pl('h-count', c.n_scope, done=c.n_done)
+        line = (t[tone] + ' ' + (t.pl('h-team', c.closed_week) if c.team else t.pl('h-count', c.n_scope, done=c.n_done))
                 + t['h-forecast'].format(date=t.day(c.fc['now']['likely']), slip=c.slip_text))
     side = (f'<p>{t.pl("hero-need", len(c.turn))}</p><a class="cta" href="#dk-turn">{t["hero-cta"]}</a>'
             if c.turn else f'<p>{t["hero-free"]}</p>')
     stamp = t['stamp'].format(date=t.day(c.today), commit=f'<span class="lc">{esc(c.commit)}</span>')
     return (f'<section class="view" id="dk-today"><div class="hero"><div class="wrap hero-in"><div class="hero-top">'
             f'<div class="hero-main">{k(where + " · " + stamp)}<h1>{line}</h1></div><div class="hero-side">{side}</div></div>'
-            + progress(c) + signs(c) + '</div></div>' + since_band(c) + now_block(c) + turn_block(c) + work_block(c)
+            + progress(c) + signs(c) + '</div></div>' + since_band(c) + (team_now_block(c) if c.team else now_block(c))
+            + turn_block(c) + work_block(c)
             + '</section>')
 
 
@@ -2572,6 +2689,12 @@ body { margin: 0; background: var(--bg); }
 .focus-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; }
 .focus-h .st { font-size: 14.5px; font-weight: 700; }
 .dk .steps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .steps .st { font-size: 15px; }
+.team { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; }
+.mate { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex;
+        flex-direction: column; gap: 10px; }
+.free { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.dk [hidden] { display: none !important; }
+.who { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; }
 .turns { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
 .turn { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; display: flex;
   flex-direction: column; gap: 10px; }
@@ -2777,6 +2900,22 @@ JS = """
     else byHand();
   }
 
+  // Who is looking, in a team: "Your turn" shows what waits for that person; the browser remembers it.
+  var who = document.getElementById('dk-who');
+  if (who) {
+    var whoKey = 'dk-who:' + location.pathname;
+    var mark = function () {
+      dk.querySelectorAll('.turn[data-who]').forEach(function (card) {
+        card.hidden = !!who.value && card.dataset.who.split(' ').indexOf(who.value) < 0;
+      });
+      var none = document.getElementById('dk-who-none'), cards = dk.querySelectorAll('.turn[data-who]');
+      if (none) none.hidden = !cards.length || [].some.call(cards, function (card) { return !card.hidden; });
+    };
+    try { var saved = localStorage.getItem(whoKey); if (saved && [].some.call(who.options, function (o) { return o.value === saved; })) who.value = saved; } catch (e) {}
+    who.addEventListener('change', function () { try { localStorage.setItem(whoKey, who.value); } catch (e) {} mark(); });
+    mark();
+  }
+
   // "Since your last visit": the browser keeps the day of the visit before this one.
   var since = document.getElementById('dk-since');
   if (since) try {
@@ -2913,6 +3052,7 @@ def main():
         prs=prs, prs_source=prs_source, waits=waits, waited=waited, stale_days=stale_days, changes=changes, decisions=decisions, goals=load_goals(), reviews=reviews,
         history=recorded + [row],           # the page always shows today as the last point, recorded or not
         assumed=[d for d in decisions if 'assumed' in d['status'].lower()],
+        team=load_team(today, items, stale_days),
         sessions=load_sessions(tz, today), marks=ponytail.shortcuts(ROOT), security=security_data(today),
         show_cost=cfg.get('show_cost', True),
         # A critical or high finding left open in the last review holds the merge.
