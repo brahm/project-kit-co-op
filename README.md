@@ -606,7 +606,7 @@ asks what the project is and fills in the instructions for you to paste.
   trust boundary and a concrete result; critical and high are fixed
   before the merge.
 - **At the end of each set of tasks**, update the inventory, the
-  dashboard (`scripts/dashboard.py --record`), the project log (what,
+  dashboard's sources (the CI records it after the merge), the project log (what,
   why, what followed, consequences) and `HISTORY.md` (one line per
   change, in the style of Textpattern's HISTORY file).
 - **Decisions belong to the maker**, logged with an id, never erased.

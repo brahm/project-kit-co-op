@@ -39,7 +39,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build the page
-        run: python3 scripts/dashboard.py --out _site/dashboard/index.html
+        run: |
+          git fetch -q origin kit-data:refs/remotes/origin/kit-data || true   # the history the CI records
+          python3 scripts/dashboard.py --out _site/dashboard/index.html
         env:
           GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v4

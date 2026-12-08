@@ -186,9 +186,8 @@ them lags.
 
 19. **Inventory and phases.** Update the status of the rows you touched in
     `docs/inventory/` and of the phase in `docs/dashboard/phases.tsv`.
-20. **Dashboard.** Run `python3 scripts/dashboard.py --record` and commit
-    what it writes in `docs/dashboard/`. If the project publishes the
-    dashboard elsewhere, republish it at the same address, as
+20. **Dashboard.** The CI records it after the merge. If the project
+    publishes it elsewhere, republish it at the same address, as
     [docs/dashboard/README.md](docs/dashboard/README.md) says.
 21. **Project log.** Add an entry to [docs/project-log.md](docs/project-log.md):
     what was done and changed, each decision with its reason and

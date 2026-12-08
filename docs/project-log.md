@@ -33,6 +33,25 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the dashboard recorded by the CI (S-013, #22)
+
+- A pull request no longer runs `dashboard.py --record`. After each
+  merge into `main`, a job of `checks.yml` runs it and commits
+  `history.tsv`, `snapshot.tsv` and `changes.tsv` to the branch
+  `kit-data` with git's plumbing, so the working tree of the CI is never
+  committed. `dashboard.py` reads the three from `docs/dashboard/` when
+  they are there (a project without the CI) and from `origin/kit-data`
+  otherwise; the Pages workflow fetches that branch before building.
+- `check-records.py` lost its first check, `status.py` its line on
+  changes not recorded, and rule 20 of the template's `AGENTS.md` now
+  says that the CI records the dashboard.
+- The start of the scope ledger was written by the first `--record` of
+  `start-project`; it is now written by the first `--scope` of a project
+  whose ledger is empty.
+- Assumed: the branch is `kit-data`, written only by the CI with the
+  workflow's token and not under a ruleset (D-047). Brahm confirms or
+  replaces it.
+
 ### 2026-12-08: one page per decision (S-009, #21)
 
 - A decision of the template is a page, `docs/decisions/D-nnn.md`, with

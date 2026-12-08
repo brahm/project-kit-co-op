@@ -18,6 +18,7 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
+| D-047 | 2026-12-08 | The dashboard history that the CI records after each merge (`history.tsv`, `snapshot.tsv`, `changes.tsv`) lives on a branch named `kit-data`, at its root, written only by the `record` job of `checks.yml` with the workflow's token; no ruleset guards it, since a person who can push there can already change the workflow | Current (assumed, not contested) |
 | D-046 | 2026-12-08 | `docs/team.toml` holds no contact information of a person: a member is a handle, a language and a time zone, `team.py check` refuses any other field, and the collaborator of a session is known by `COOP_KIT_MEMBER` or the login of the service's CLI | Current |
 | D-045 | 2026-12-08 | The name of a branch is free inside lower case letters, digits, `.`, `_`, `-` and `/`, and not `main`; a prefix per person or per item is the team's choice, not a check | Current |
 | D-044 | 2026-12-08 | The local hooks keep refusing a pull request whose code has no review recorded; the required check in the CI is the guarantee (D-012), and the refusal stays because, in Claude Code, a hook that lets the command through shows the agent nothing | Current |

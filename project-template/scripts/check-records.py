@@ -10,12 +10,11 @@ inventory and phases, the dashboard, the project log and HISTORY.md. They
 are the first thing forgotten when a session is long, so this script
 fails while one of them is behind:
 
-  1. the dashboard was not recorded: an item, a phase or a backlog row
-     changed status since the last `scripts/dashboard.py --record`;
-  2. the change has no line in HISTORY.md;
-  3. the change has no entry in docs/project-log.md.
+  1. the change has no line in HISTORY.md;
+  2. the change has no entry in docs/project-log.md.
 
-Checks 2 and 3 compare the working tree with the branch the work started
+The dashboard is recorded by the CI after the merge, not by the change.
+Both checks compare the working tree with the branch the work started
 from: --base names it (the CI passes the base branch of the pull
 request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
@@ -25,11 +24,9 @@ Run it through scripts/check-all.sh once the records are written
 (the `close-task-set` skill does it in that order).
 """
 import argparse
-import datetime
 import pathlib
 import subprocess
 import sys
-import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import dashboard as dk          # the same loaders as the dashboard  # noqa: E402
@@ -49,16 +46,6 @@ def git(*args):
     except (OSError, subprocess.SubprocessError):
         return None
     return done.stdout if done.returncode == 0 else None
-
-
-def not_recorded():
-    """The changes of status since the last record of the dashboard."""
-    cfg = tomllib.loads((dk.HERE / 'config.toml').read_text(encoding='utf-8'))
-    items = dk.load_items(cfg.get('tracks', {'main': 'Main'}))
-    phases = dk.load_phases(items)
-    backlog = dk.read_tsv(ROOT / 'docs' / 'backlog' / 'deferred.tsv')
-    _, pending = dk.load_changes(dk.snapshot_now(items, phases, backlog), datetime.date.today())
-    return pending
 
 
 def base_commit(ref):
@@ -95,13 +82,6 @@ def main():
     ap.add_argument('--base')
     args = ap.parse_args()
     problems = []
-
-    pending = not_recorded()
-    if pending:
-        ids = ', '.join(c['id'] for c in pending[:8]) + (' ...' if len(pending) > 8 else '')
-        problems.append(f'{len(pending)} changes of status are not recorded ({ids}): run '
-                        '`python3 scripts/dashboard.py --record` and commit docs/dashboard/')
-
     base, note = base_commit(args.base)
     if base is None:
         print(f'(HISTORY.md and the project log were not compared: {note})')

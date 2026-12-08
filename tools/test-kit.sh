@@ -268,9 +268,24 @@ text = re.sub(r'<!-- kit:not-started begin -->.*?<!-- kit:not-started end -->\n\
 assert 'not-started' not in text
 p.write_text(text)
 PY
-python3 scripts/dashboard.py --record --no-prs --out "$WORK/site/index.html" --artifact "$WORK/site/fragment.html"
+python3 scripts/dashboard.py --scope 'The scope of the plan' >/dev/null
+python3 scripts/dashboard.py --no-prs --out "$WORK/site/index.html" --artifact "$WORK/site/fragment.html"
 git add -A && git commit -qm 'Start the project'
 git update-ref refs/remotes/origin/main HEAD
+# S-013: after a merge the CI records the dashboard on kit-data, and no change writes the history.
+ci_record() {  # the job record of checks.yml, with the push replaced by a local ref
+    python3 scripts/dashboard.py --record --no-prs >/dev/null
+    tree=$(for f in history snapshot changes; do
+        printf '100644 blob %s\t%s.tsv\n' "$(git hash-object -w "docs/dashboard/$f.tsv")" "$f"; done | git mktree)
+    parent=$(git rev-parse -q --verify refs/remotes/origin/kit-data || true)
+    git update-ref refs/remotes/origin/kit-data "$(git commit-tree "$tree" ${parent:+-p "$parent"} -m record)"
+    rm docs/dashboard/history.tsv docs/dashboard/snapshot.tsv docs/dashboard/changes.tsv
+    git checkout -q -- docs/dashboard/scope.tsv
+}
+has "$(cat .github/workflows/checks.yml)" 'git push -q origin "$commit:refs/heads/kit-data"'
+ci_record
+[ -z "$(git status --porcelain)" ] || fail "the record of the CI left files in the work tree: $(git status --porcelain)"
+has "$(git show origin/kit-data:history.tsv)" "$(date +%Y-)"
 state=$(python3 scripts/status.py)
 echo "$state"
 has "$state" 'Phase in progress: P0 Planning'
@@ -280,11 +295,9 @@ has "$state" 'Rules: AGENTS.md'
 scripts/check-all.sh >"$WORK/check.log" 2>&1 || { cat "$WORK/check.log"; fail 'check-all.sh on a project under way'; }
 
 step 'Each guard catches the mistake it exists for'
-# A status changed and nothing was recorded.
+# A status changed: the change does not record the dashboard, the CI does after the merge.
 sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inventory/main.tsv
-must_fail 'a change of status that was not recorded' 'are not recorded (F-003)' python3 scripts/check-records.py
-has "$(python3 scripts/status.py)" '1 changes of status are not recorded yet'
-python3 scripts/dashboard.py --record --no-prs >/dev/null
+! python3 scripts/check-records.py 2>&1 | grep -q 'not recorded' || fail 'a change asked to record the dashboard'
 must_fail 'a change without its HISTORY line' 'HISTORY.md has no line' python3 scripts/check-records.py
 must_fail 'a change without its project log entry' 'docs/project-log.md has no entry' python3 scripts/check-records.py
 echo '* Changed: F-003 is done.' >>HISTORY.md
@@ -390,13 +403,11 @@ git clone -q . "$WORK/parallel"
     git checkout -qb one
     printf 'F-008\tCore\tA first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'A first addition' >/dev/null 2>&1
-    python3 scripts/dashboard.py --record --no-prs >/dev/null
     git commit -qam 'One'
     git checkout -qb two "$start"
     printf 'F-009\tCore\tA second addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
     sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'A second addition' >/dev/null 2>&1
-    python3 scripts/dashboard.py --record --no-prs >/dev/null
     git commit -qam 'Two'
     git checkout -q one
     git merge -q --no-edit two || fail 'two branches that both wrote the records conflict'
