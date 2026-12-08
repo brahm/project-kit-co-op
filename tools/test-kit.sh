@@ -153,7 +153,7 @@ has "$(python3 scripts/status.py)" 'init-project.sh is still at the root'
 python3 scripts/check-docs.py
 
 step 'init-project.sh refuses a bad value before it changes anything'
-for bad in '--dashboard-lang pt' '--timezone Mars/Olympus' '--repo not-a-repo' '--license MIT;rm'; do
+for bad in '--dashboard-lang pt' '--timezone Mars/Olympus' '--repo not-a-repo' '--license MIT;rm' '--leader ana.lima'; do
     # shellcheck disable=SC2086  # each $bad is an option and its value
     must_fail "init-project.sh $bad" 'changed nothing' ./init-project.sh --name Acme $bad </dev/null
 done
@@ -180,6 +180,9 @@ has "$(cat .github/CODEOWNERS)" '/docs/review.md @ana'                 # what th
 has "$(cat .github/CODEOWNERS)" '/.claude/skills/open-code-review/ @ana'
 has "$(cat .github/CODEOWNERS)" '/.opencodereview/ @ana'                # the rules of the review
 has "$(cat .github/CODEOWNERS)" '/scripts/review.py @ana'
+has "$(cat .github/CODEOWNERS)" '/docs/team.toml @ana'                  # who is in the team
+has "$(cat docs/team.toml)" 'leader = "ana"'                            # the owner of the repository
+has "$(cat docs/team.toml)" 'timezone = "America/Sao_Paulo"'
 for f in .codex/hooks.json .gemini/settings.json .cursor/hooks.json .github/hooks/review-gate.json; do
     has "$(cat "$f")" 'scripts/review.py' && python3 -m json.tool "$f" >/dev/null || fail "the review gate of $f"
 done
@@ -198,6 +201,49 @@ has "$(cat .github/CODEOWNERS)" '/.claude/skills/security-audit/ @ana'
 has "$(python3 scripts/status.py)" 'the project has no goals, inventory or roadmap yet'
 scripts/check-all.sh >"$WORK/check.log" 2>&1 || { cat "$WORK/check.log"; fail 'check-all.sh on a new project'; }
 tail -n 1 "$WORK/check.log"
+
+step 'The team: who is in it, who the session is, and who agrees'
+has "$(python3 scripts/team.py check)" 'The team: 1 member, led by ana'
+cp docs/team.toml "$WORK/team.toml"
+# Each mistake in the file, one at a time, is named.
+for broken in 's/^leader = "ana"/leader = "bia"/|leader '"'"'bia'"'"' is not a member' \
+              's/^handle = "ana"/handle = "ana lima"/|is not a login' \
+              's/^timezone = .*/timezone = "Mars\/Olympus"/|is not a time zone' \
+              's/^rules = .*/rules = "leader and all"/|rules = '"'"'leader and all'"'"'' \
+              's/^dependency = .*/dependency = "peers:0"/|dependency = '"'"'peers:0'"'"'' \
+              's/^plan = .*/plans = "leader"/|has no policy for plan' \
+              's/^stale_days = .*/stale_days = -1/|stale_days must be a whole number' \
+              's/^\[agreement\]/[agreement/|does not parse'; do
+    sed "${broken%%|*}" "$WORK/team.toml" >docs/team.toml
+    must_fail "team.toml: ${broken%%|*}" "${broken#*|}" python3 scripts/team.py check
+done
+printf '\n[[member]]\nhandle = "ana"\nlanguage = "en"\ntimezone = "UTC"\n' | cat "$WORK/team.toml" - >docs/team.toml
+must_fail 'a handle twice' "handle 'ana' appears more than once" python3 scripts/team.py check
+rm docs/team.toml
+must_fail 'no team.toml' 'does not exist: take it from the template' python3 scripts/team.py check
+# A team of one: every policy holds, nobody else is asked.
+cp "$WORK/team.toml" docs/team.toml
+python3 scripts/team.py agreement scope --author ana --approved '' || fail 'a team of one waits for someone'
+has "$(python3 scripts/team.py agreement review_account --author ana)" 'nobody else'
+# A team of three, led by ana.
+printf '\n[[member]]\nhandle = "%s"\nlanguage = "en"\ntimezone = "UTC"\nemail = "%s@example.invalid"\n' \
+    bia bia caio Caio | cat "$WORK/team.toml" - >docs/team.toml
+python3 scripts/team.py check >/dev/null
+agrees() { python3 scripts/team.py agreement "$1" --author "$2" --approved "$3"; }
+agrees scope ana '' || fail 'the leader as author agrees to the scope'
+! agrees scope bia caio || fail 'one peer is not the leader or all'
+agrees scope bia ana && agrees scope caio ana,bia || fail 'the leader, or all the others, agree to the scope'
+! agrees rules bia caio,bia || fail 'only the leader agrees to the rules'
+agrees dependency bia caio && ! agrees dependency bia bia || fail 'one peer, never the author'
+! agrees review_account ana bia && agrees review_account ana bia,caio || fail 'all the others decide the account'
+has "$(python3 scripts/team.py agreement scope --author bia)" 'the leader (ana), or all the others (ana, caio)'
+# Who the session is: the variable, then the e-mail; a stranger is refused.
+has "$(COOP_KIT_MEMBER=bia python3 scripts/team.py who)" bia
+must_fail 'a stranger in the variable' 'no member' env COOP_KIT_MEMBER=zed python3 scripts/team.py who
+mkdir -p "$WORK/nogh" && printf '#!/bin/sh\nexit 1\n' >"$WORK/nogh/gh" && chmod +x "$WORK/nogh/gh"   # not signed in
+has "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.email GIT_CONFIG_VALUE_0=caio@Example.invalid \
+       PATH="$WORK/nogh:$PATH" python3 scripts/team.py who)" caio
+cp "$WORK/team.toml" docs/team.toml
 
 step 'A project under way: the state report and the dashboard'
 # What start-project does last: the "not started" section goes.
@@ -856,7 +902,7 @@ CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-test-token "$KIT/install.sh" new demo --no-
     || fail 'the first commit did not reach the new repository'
 [ ! -e demo/init-project.sh ] && has "$(cat demo/docs/dashboard/config.toml)" 'repo = "ana/demo"' || fail 'the project was not filled'
 has "$(cat demo/.github/CODEOWNERS)" '/.github/ @ana'
-has "$(cat demo/AGENTS.md)" "Ana owns"   # the owner, from the defaults of the user
+has "$(cat demo/AGENTS.md)" "Ana, the"   # the owner, from the defaults of the user
 [ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'the token was not saved as the secret'
 ! grep -q 'sk-ant' "$FAKE_GH/calls.log" || fail 'the token was passed on a command line'
 python3 - "$FAKE_GH/ruleset.json" <<'PY'

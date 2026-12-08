@@ -5,6 +5,7 @@
 
 Usage:
   scripts/forge.py [--repo OWNER/NAME] repo             the repository of this folder
+  scripts/forge.py login                                the login the service's CLI is signed in as
   scripts/forge.py [--repo R] prs                       the pull requests changed last, as JSON
   scripts/forge.py [--repo R] approvals PR              who approves pull request PR now
   scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
@@ -50,6 +51,11 @@ def repo_here():
     if not out:
         raise ForgeError('no repository found here; give it with --repo owner/name')
     return out
+
+
+def login():
+    """The login the service's CLI is signed in as."""
+    return _run(['api', 'user', '--jq', '.login']).strip()
 
 
 def prs(repo, count=10):
@@ -138,6 +144,7 @@ def main(argv):
     p.add_argument('--repo')
     sub = p.add_subparsers(dest='cmd', required=True)
     sub.add_parser('repo')
+    sub.add_parser('login')
     sub.add_parser('prs')
     a = sub.add_parser('approvals')
     a.add_argument('pr', type=int)
@@ -150,6 +157,9 @@ def main(argv):
     r.add_argument('--approvals', type=int, default=0)
     args = p.parse_args(argv)
     try:
+        if args.cmd == 'login':
+            print(login())
+            return 0
         repo = args.repo or repo_here()
         if args.cmd == 'repo':
             print(repo)

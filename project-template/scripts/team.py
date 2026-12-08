@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: {{YEAR}} {{PROJECT_NAME}} contributors
+# SPDX-License-Identifier: {{LICENSE}}
+"""The team of the project, docs/team.toml: who is in it, and who agrees.
+
+Usage:
+  scripts/team.py check                          the file is well formed
+  scripts/team.py who                            the handle of the collaborator of this session
+  scripts/team.py agreement CLASS --author H [--approved A,B]
+                                                 who must agree to a change of CLASS by H;
+                                                 with --approved, exit 0 when they did
+  scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader
+
+The collaborator of a session is the variable COOP_KIT_MEMBER, otherwise
+the login of the service's CLI (scripts/forge.py), otherwise the member
+whose `email` is git's user.email. A policy is `leader`, `all`,
+`majority` or `peers:N`, or two of them joined by " or ": the leader also
+counts when they are the author, and the author never counts as one of
+the others. A policy with nobody to ask, as in a team of one, holds.
+"""
+import argparse
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tomllib
+import zoneinfo
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TEAM = ROOT / 'docs/team.toml'
+CLASSES = ('scope', 'decision', 'plan', 'architecture', 'rules', 'review_account', 'dependency', 'assumed')
+DAYS = ('proposal_days', 'response_days', 'stale_days')
+HANDLE = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?')
+TERM = re.compile(r'leader|all|majority|peers:([1-9][0-9]*)')
+# The files that judge a change, and the team itself: a change to them waits for the leader.
+OWNED = ['/.github/', '/scripts/review-report.py', '/scripts/review.py', '/.claude/skills/open-code-review/',
+         '/.opencodereview/', '/.claude/skills/security-review/', '/.claude/skills/security-audit/',
+         '/docs/review.md', '/docs/team.toml']
+
+
+def problems(team):
+    """What is wrong with a parsed team.toml, as sentences; empty when nothing is."""
+    out = []
+    members = team.get('member')
+    if not isinstance(members, list) or not members:
+        return ['no [[member]]: the leader at least is one']
+    seen = []
+    for m in members:
+        h = m.get('handle') if isinstance(m, dict) else None
+        if not isinstance(h, str) or not HANDLE.fullmatch(h):
+            out.append(f'member handle {h!r} is not a login of the repository service')
+            continue
+        if h in seen:
+            out.append(f"handle '{h}' appears more than once")
+            continue
+        seen.append(h)
+        try:
+            zoneinfo.ZoneInfo(m.get('timezone', ''))
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
+            out.append(f"member '{h}': timezone {m.get('timezone')!r} is not a time zone such as America/Sao_Paulo")
+        if not isinstance(m.get('language'), str) or not m['language'].strip():
+            out.append(f"member '{h}': no language")
+    if team.get('leader') not in seen:
+        out.append(f"leader {team.get('leader')!r} is not a member")
+    policy = team.get('agreement')
+    if not isinstance(policy, dict):
+        return out + ['no [agreement] table']
+    for key in sorted(set(policy) - set(CLASSES) - set(DAYS)):
+        out.append(f'[agreement] has an unknown class: {key}')
+    for c in CLASSES:
+        if c not in policy:
+            out.append(f'[agreement] has no policy for {c}')
+        elif not isinstance(policy[c], str) or not all(TERM.fullmatch(t) for t in policy[c].split(' or ')):
+            out.append(f'[agreement] {c} = {policy[c]!r}: use leader, all, majority or peers:N, joined by " or "')
+    for d in DAYS:
+        if not isinstance(policy.get(d), int) or isinstance(policy.get(d), bool) or policy[d] < 0:
+            out.append(f'[agreement] {d} must be a whole number of days, 0 or more')
+    return out
+
+
+def load(path=TEAM):
+    """The team, checked; raises ValueError with every problem."""
+    try:
+        team = tomllib.loads(path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        raise ValueError(f'{path.relative_to(ROOT)} does not exist: take it from the template and put the '
+                         "leader's login in it (docs/kit.md, \"The files that come from the kit\")") from None
+    except tomllib.TOMLDecodeError as e:
+        raise ValueError(f'{path.relative_to(ROOT)} does not parse: {e}') from None
+    found = problems(team)
+    if found:
+        raise ValueError('\n'.join(found))
+    return team
+
+
+def handles(team):
+    return [m['handle'] for m in team['member']]
+
+
+def holds(team, policy, author, approved):
+    """Whether the approvals satisfy POLICY for a change by AUTHOR."""
+    others = [h for h in handles(team) if h != author]
+    peers = [h for h in others if h in approved]
+    for term in policy.split(' or '):
+        if term == 'leader' and team['leader'] in (author, *approved):
+            return True
+        if term == 'all' and len(peers) == len(others):
+            return True
+        if term == 'majority' and (not others or len(peers) * 2 > len(others)):
+            return True
+        if term.startswith('peers:') and len(peers) >= min(int(term[6:]), len(others)):
+            return True
+    return False
+
+
+def describe(team, policy, author):
+    """Who must agree, in words, for a change by AUTHOR."""
+    others = [h for h in handles(team) if h != author]
+    if not others:
+        return 'nobody else: the author is the whole team'
+    words = []
+    for term in policy.split(' or '):
+        if term == 'leader':
+            words.append('nobody else (the author leads)' if team['leader'] == author else f"the leader ({team['leader']})")
+        elif term == 'all':
+            words.append(f"all the others ({', '.join(others)})")
+        elif term == 'majority':
+            words.append(f"most of the others: {len(others) // 2 + 1} of {', '.join(others)}")
+        else:
+            n = min(int(term[6:]), len(others))
+            words.append(f"{n} of the others ({', '.join(others)})")
+    return ', or '.join(words)
+
+
+def who(team):
+    """The handle of the collaborator of this session, or None."""
+    member = os.environ.get('COOP_KIT_MEMBER', '').strip()
+    if member:
+        return member if member in handles(team) else None
+    try:
+        sys.path.insert(0, str(ROOT / 'scripts'))
+        import forge
+        login = forge.login()
+        if login in handles(team):
+            return login
+    except (ImportError, RuntimeError):
+        pass   # no CLI or not signed in: the e-mail decides
+    email = subprocess.run(['git', '-C', str(ROOT), 'config', 'user.email'],
+                           capture_output=True, text=True).stdout.strip().lower()
+    return next((m['handle'] for m in team['member'] if email and m.get('email', '').lower() == email), None)
+
+
+def codeowners(team):
+    return ('# Changes to the files that judge a change, and to the team, need the review of\n'
+            '# the leader (docs/team.toml), once "Require review from Code Owners" is on for main.\n'
+            '# Written by scripts/team.py codeowners.\n'
+            + ''.join(f"{path} @{team['leader']}\n" for path in OWNED))
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('check')
+    sub.add_parser('who')
+    a = sub.add_parser('agreement')
+    a.add_argument('cls', metavar='CLASS', choices=CLASSES)
+    a.add_argument('--author', required=True)
+    a.add_argument('--approved')
+    c = sub.add_parser('codeowners')
+    c.add_argument('--write', action='store_true')
+    args = p.parse_args(argv)
+    try:
+        team = load()
+    except ValueError as e:
+        print(f'team.py: docs/team.toml: {e}'.replace('\n', '\n  '), file=sys.stderr)
+        return 1
+    if args.cmd == 'check':
+        n = len(team['member'])
+        print(f"The team: {n} member{'s' if n > 1 else ''}, led by {team['leader']}")
+    elif args.cmd == 'who':
+        me = who(team)
+        if not me:
+            print('team.py: this session is no member of docs/team.toml: set COOP_KIT_MEMBER, '
+                  'sign in to the service, or add your email to your line', file=sys.stderr)
+            return 1
+        print(me)
+    elif args.cmd == 'agreement':
+        policy = team['agreement'][args.cls]
+        if args.approved is None:
+            print(describe(team, policy, args.author))
+        else:
+            return 0 if holds(team, policy, args.author, [h for h in args.approved.split(',') if h]) else 1
+    elif args.write:
+        path = ROOT / '.github/CODEOWNERS'
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(codeowners(team), encoding='utf-8')
+    else:
+        print(codeowners(team), end='')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

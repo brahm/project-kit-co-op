@@ -7,7 +7,7 @@
 #
 # Usage:
 #   ./init-project.sh --name "Acme" --summary "a tool that does X" \
-#       --owner "Ana" [--repo owner/acme] [--repo-lang English] \
+#       --owner "Ana" [--leader ana] [--repo owner/acme] [--repo-lang English] \
 #       [--owner-lang "Brazilian Portuguese"] [--dashboard-lang pt-BR] \
 #       [--timezone America/Sao_Paulo] [--license MIT] \
 #       [--dashboard-url URL] [--tools all|claude,codex,pi,opencode,gemini,copilot,cursor] \
@@ -15,18 +15,21 @@
 #
 # Values not given are asked for at a terminal, and otherwise take their
 # default: the name of the folder, the git user, the `origin` remote.
+# --leader is the owner's login on the repository service, the one member
+# of docs/team.toml: by default the owner of --repo, or the git user.
 # --copy copies the skills for each agent instead of linking them (use it
 # on Windows). Needs bash, sed and python3.
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
-NAME= SUMMARY= OWNER= REPO= REPO_LANG= OWNER_LANG= DASH_LANG= TZ_= LICENSE= DASH_URL= TOOLS=all COPY=0 KEEP=0
+NAME= SUMMARY= OWNER= LEADER= REPO= REPO_LANG= OWNER_LANG= DASH_LANG= TZ_= LICENSE= DASH_URL= TOOLS=all COPY=0 KEEP=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --name) NAME=$2; shift 2 ;;
         --summary) SUMMARY=$2; shift 2 ;;
         --owner) OWNER=$2; shift 2 ;;
+        --leader) LEADER=$2; shift 2 ;;
         --repo) REPO=$2; shift 2 ;;
         --repo-lang) REPO_LANG=$2; shift 2 ;;
         --owner-lang) OWNER_LANG=$2; shift 2 ;;
@@ -37,7 +40,7 @@ while [ $# -gt 0 ]; do
         --tools) TOOLS=$2; shift 2 ;;
         --copy) COPY=1; shift ;;
         --keep) KEEP=1; shift ;;
-        -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -61,6 +64,10 @@ ask NAME 'Project name' "$DIR_NAME"
 ask SUMMARY 'One-line summary (completes "NAME is ...")' 'a new project'
 ask OWNER 'Owner (who decides and approves)' "${GIT_USER:-the owner}"
 ask REPO 'GitHub repository owner/name (empty for none)' "$GIT_REPO"
+# A login is letters, digits and inner hyphens: the git user "Ana Lima" becomes ana-lima.
+GUESS=${REPO%%/*}
+[ -n "$GUESS" ] || GUESS=$(printf '%s' "${GIT_USER:-$OWNER}" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
+ask LEADER "Leader's login on the repository service" "$GUESS"
 ask REPO_LANG 'Language of the repository' 'English'
 ask OWNER_LANG 'Language of reports and dashboard' "$REPO_LANG"
 ask DASH_LANG 'Dashboard language code (en or pt-BR)' 'en'
@@ -74,9 +81,9 @@ YEAR=$(date +%Y)
 
 # Check the values before any file changes: a bad one found later would
 # leave the project half filled, with no placeholders left to run again on.
-python3 - "$DASH_LANG" "$TZ_" "$REPO" "$LICENSE" <<'PY'
+python3 - "$DASH_LANG" "$TZ_" "$REPO" "$LICENSE" "$LEADER" <<'PY'
 import re, runpy, sys, zoneinfo
-lang, tz, repo, licence = sys.argv[1:]
+lang, tz, repo, licence, leader = sys.argv[1:]
 labels = runpy.run_path('scripts/dashboard.py')['LABELS']
 problems = []
 if lang not in labels:
@@ -87,6 +94,8 @@ except (zoneinfo.ZoneInfoNotFoundError, ValueError):
     problems.append(f'--timezone "{tz}" is not a time zone name such as America/Sao_Paulo or UTC')
 if repo and not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?/[A-Za-z0-9._-]+', repo):
     problems.append(f'--repo "{repo}" is not owner/name')
+if not re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?', leader):
+    problems.append(f'--leader "{leader}" is not a login such as ana or ana-lima')
 if not re.fullmatch(r'[A-Za-z0-9.+-]+(?: (?:AND|OR|WITH) [A-Za-z0-9.+-]+)*', licence):
     problems.append(f'--license "{licence}" is not an SPDX identifier such as MIT or Apache-2.0')
 if problems:
@@ -94,10 +103,10 @@ if problems:
 PY
 
 # Replace the placeholders in every text file of the template.
-export NAME SUMMARY OWNER REPO REPO_LANG OWNER_LANG DASH_LANG TZ_ LICENSE DASH_URL TODAY YEAR
+export NAME SUMMARY OWNER LEADER REPO REPO_LANG OWNER_LANG DASH_LANG TZ_ LICENSE DASH_URL TODAY YEAR
 python3 - <<'PY'
 import os, pathlib
-subs = {'{{PROJECT_NAME}}': 'NAME', '{{PROJECT_SUMMARY}}': 'SUMMARY', '{{OWNER}}': 'OWNER',
+subs = {'{{PROJECT_NAME}}': 'NAME', '{{PROJECT_SUMMARY}}': 'SUMMARY', '{{OWNER}}': 'OWNER', '{{LEADER}}': 'LEADER',
         '{{REPO}}': 'REPO', '{{REPO_LANGUAGE}}': 'REPO_LANG', '{{OWNER_LANGUAGE}}': 'OWNER_LANG',
         '{{DASHBOARD_LANG}}': 'DASH_LANG', '{{TIMEZONE}}': 'TZ_', '{{LICENSE}}': 'LICENSE',
         '{{DASHBOARD_URL}}': 'DASH_URL', '{{TODAY}}': 'TODAY', '{{YEAR}}': 'YEAR'}
@@ -199,23 +208,12 @@ if want cursor; then
 fi
 
 # The automatic review decides whether a change may be merged, and a pull
-# request runs its own copy of the workflow: changes to it wait for the
-# owner's review (docs/kit.md, "The automatic review").
+# request runs its own copy of the workflow: changes to it, and to the
+# team, wait for the leader's review (docs/kit.md, "The automatic review").
 if [ -n "$REPO" ]; then
-    mkdir -p .github
-    printf '%s\n' \
-        '# Changes to the workflows and to the automatic review need the review of the' \
-        '# owner, once "Require review from Code Owners" is on for main (docs/kit.md).' \
-        "/.github/ @${REPO%%/*}" \
-        "/scripts/review-report.py @${REPO%%/*}" \
-        "/scripts/review.py @${REPO%%/*}" \
-        "/.claude/skills/open-code-review/ @${REPO%%/*}" \
-        "/.opencodereview/ @${REPO%%/*}" \
-        "/.claude/skills/security-review/ @${REPO%%/*}" \
-        "/.claude/skills/security-audit/ @${REPO%%/*}" \
-        "/docs/review.md @${REPO%%/*}" >.github/CODEOWNERS
+    python3 scripts/team.py codeowners --write
 else
-    echo 'No GitHub repository given: write .github/CODEOWNERS when there is one (docs/kit.md).'
+    echo 'No GitHub repository given: run scripts/team.py codeowners --write when there is one (docs/kit.md).'
 fi
 
 # Every agent, Pi included, and every person: a warning before a push whose

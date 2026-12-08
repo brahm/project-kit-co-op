@@ -9,6 +9,11 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: `docs/team.toml`, who is in the project, who leads it and who
+  agrees to each class of change, and `scripts/team.py`, which checks
+  it, says who the collaborator of a session is and who must agree, and
+  writes `.github/CODEOWNERS` with the leader. `init-project.sh` takes
+  `--leader`; the owner of the rules is the leader (#11).
 * Added: `scripts/forge.py`, the one place where the scripts talk to the
   repository service: the recent pull requests, who approves one, the
   comments of the CI, a secret and the protection of `main`. GitHub is
