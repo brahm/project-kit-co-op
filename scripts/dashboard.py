@@ -909,12 +909,19 @@ def load_waits(repo, use_github, today, days=30):
         team = teams.load()
         if len(teams.handles(team)) < 2:
             return [], [], 0
-        return (agreement.waits(repo, team, today),
-                agreement.waited(repo, (today - datetime.timedelta(days=days)).isoformat()),
-                team['agreement'].get('stale_days', 2))
     except (ImportError, RuntimeError, ValueError, KeyError, SystemExit) as e:
         print(f'warning: the proposals of the team are unknown ({e})', file=sys.stderr)
         return [], [], 0
+    found = []
+    # Apart, so that the history of main failing loses only what waited (B-039).
+    for name, get in (('waiting proposals', lambda: agreement.waits(repo, team, today)),
+                      ('past waits', lambda: agreement.waited(repo, (today - datetime.timedelta(days=days)).isoformat()))):
+        try:
+            found.append(get())
+        except (RuntimeError, ValueError, KeyError, SystemExit) as e:
+            print(f'warning: the {name} of the team are unknown ({e})', file=sys.stderr)
+            found.append([])
+    return found[0], found[1], team['agreement'].get('stale_days', 2)
 
 
 def load_prs(repo, use_github):

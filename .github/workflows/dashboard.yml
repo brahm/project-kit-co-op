@@ -1,6 +1,8 @@
 # Publishes the progress dashboard with GitHub Pages whenever its sources
-# change on main. Turn Pages on in the repository settings (source: GitHub
-# Actions) first, or delete this file if the project does not want it.
+# change on main, and each weekday morning, so that the proposals waiting
+# for agreement in a team are at most a day old (B-041). Turn Pages on in
+# the repository settings (source: GitHub Actions) first, or delete this
+# file if the project does not want it.
 name: Dashboard
 
 on:
@@ -16,6 +18,8 @@ on:
       - docs/dashboard/**
       - docs/security/**
       - scripts/dashboard.py
+  schedule:
+    - cron: '17 9 * * 1-5'   # 09:17 UTC on weekdays; off the hour, when GitHub is less loaded
   workflow_dispatch:
 
 permissions:

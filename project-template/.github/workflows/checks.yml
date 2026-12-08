@@ -72,7 +72,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/review.py check --strict --base "origin/$BASE" --head "$HEAD"
       - name: REUSE compliance
-        uses: fsfe/reuse-action@v5
+        uses: fsfe/reuse-action@bb774aa972c2a89ff34781233d275075cbddf542   # v5
 
   # After each merge into main, the dashboard is recorded on the branch
   # kit-data, which only this job writes: history.tsv, snapshot.tsv and

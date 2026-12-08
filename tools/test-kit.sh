@@ -524,6 +524,15 @@ text, conflict = r.join(b, "id\tx\nA\t1\n", "id\tx\nA\t1\nB\t2\n")
 assert conflict and "=======\nB\t2\n>>>>>>>" in text, text
 assert r.join(b, "id\tx\nA\t1\n", b) == ("id\tx\nA\t1\n", False)
 assert r.join(b, "id\tx\ty\nA\t1\t-\n", b) is None' || fail 'the records driver on a deletion or a new header'
+    # B-032: licence lines both sides changed go to git; a cell keeps an odd line break; text not UTF-8 is git's.
+    python3 -c 'import pathlib, sys; sys.path.insert(0, "scripts"); import records as r
+b = "# L0\nid\tx\nA\t1\n"
+assert r.join(b, "# L1\nid\tx\nA\t1\n", "# L2\nid\tx\nA\t1\n") is None
+assert r.join(b, b, "# L2\nid\tx\nA\t1\n")[0].startswith("# L2\n")
+assert r.join(b, "# L0\nid\tx\nA\t1\u2028a\n", b) == ("# L0\nid\tx\nA\t1\u2028a\n", False)
+for n, t in (("o", b"id\tx\nA\t\xff\n"), ("a", b"id\tx\nA\t\xff\n"), ("t", b"id\tx\nA\t\xff\n")):
+    pathlib.Path(sys.argv[1], n).write_bytes(t)
+assert r.merge(*(str(pathlib.Path(sys.argv[1], n)) for n in "oat")) == 0' "$WORK" || fail 'the records driver on licence lines, line breaks and bytes'
 )
 rm -rf "$WORK/parallel"
 
@@ -735,7 +744,17 @@ assert wf.count('--secret-env') == 3, 'the secrets the comment must not hold'
 # Either an API key or a subscription token runs it.
 assert 'claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}' in wf, 'the subscription token'
 assert "secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != ''" in wf, 'either secret starts it'
+# B-021: the model runs only when the change differs from the one the last review saw.
+assert "id: review\n        if: steps.key.outputs.present == 'true' && steps.same.outputs.skip != 'true'" in wf, 'the model runs again on the same change'
+step = wf[wf.index('id: same'):wf.index('name: Review the change')]
+pathlib.Path('.same.py').write_text(
+    '\n'.join(l[10:] for l in step[step.index("<<'PY'\n") + 7:step.index('\n          PY\n')].splitlines()), encoding='utf-8')
 PY
+same() { printf '%s' "$2" >"$WORK/last.md" && FINGERPRINT=$1 python3 .same.py "$WORK/last.md" | paste -sd, -; }
+[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 1} -->')" = skip=true,blocked=true ] || fail 'the same change kept its review'
+[ "$(same ab12 '<!-- review-data {"fingerprint": "cd34", "high": 0} -->')" = skip=false,blocked=false ] || fail 'another change reviewed again'
+[ "$(same '' '')" = skip=false,blocked=false ] || fail 'a first review'
+rm .same.py
 # The workflow runs a copy of the script from elsewhere, at the root.
 cp scripts/review-report.py "$WORK/review-report.py"
 review() {
@@ -764,6 +783,7 @@ has "$comment" '`../../etc/passwd`:'
 has "$comment" 'Cobertura: 2 de 3 arquivos revisados.'
 has "$comment" 'Mudanças de comportamento (1)'
 has "$comment" '<!-- review-data {"head": "0123456789ab", "engine": "ocr", "files": 3, "reviewed": 2, "skipped": 1, "critical": 1'
+REVIEW_FINGERPRINT='ab12 -->x' review >/dev/null || true; has "$(cat "$WORK/review.md")" '"fingerprint": "ab12"}'
 has "$comment" '&lt;script&gt;'
 ! grep -qF '@everyone' <<<"$comment" || fail 'a mention in the review was left live'
 has "$comment" '\!\[x\]\(https:'                            # an image fetches nothing
@@ -1097,6 +1117,7 @@ case "$1 $2" in
             echo 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)' >&2; exit 1
         fi
         body=$(cat); file=ruleset.json; case "$body" in *'"name": "coop-kit: kit-data"'*) file=data.json ;; esac
+        if [ -n "${FAKE_GH_NO_DATA:-}" ] && [ "$file" = data.json ]; then echo 'gh: Validation Failed (HTTP 422)' >&2; exit 1; fi
         printf '%s' "$body" >"$FAKE_GH/$file"; echo "$3 $4" >>"$FAKE_GH/ruleset.log" ;;
     *) echo "fake gh: unexpected: $*" >&2; exit 1 ;;
 esac
@@ -1189,6 +1210,16 @@ before=$(wc -l <"$FAKE_GH/ruleset.log")
 has "$(demo/scripts/setup-github.sh --no-token </dev/null)" 'Ruleset: not saved, the team is not known'
 [ "$(wc -l <"$FAKE_GH/ruleset.log")" = "$before" ] || fail 'a ruleset was written for a team that cannot be read'
 cp "$WORK/demo-team.toml" demo/docs/team.toml
+# B-041: a refused ruleset of kit-data is reported on its own; the one of main stands.
+out=$(FAKE_GH_NO_DATA=1 demo/scripts/setup-github.sh --no-token </dev/null)
+has "$out" 'is not protected: GitHub refused: gh: Validation Failed' && has "$out" 'Ruleset "coop-kit: main": updated.'
+! grep -q WARNING <<<"$out" || fail 'a refused kit-data ruleset warned that main is not protected'
+# B-040: the second member, added by coop-kit member, protects main for a team at once.
+"$KIT/install.sh" member add bia demo </dev/null >"$WORK/member.log" 2>&1 || { cat "$WORK/member.log"; fail 'coop-kit member add'; }
+has "$(cat "$WORK/member.log")" 'GitHub: the rules of main for a team of 2'
+python3 -c 'import json, sys; r = {x["type"]: x.get("parameters") for x in json.load(open(sys.argv[1]))["rules"]}
+assert r["pull_request"]["required_approving_review_count"] == 1' "$FAKE_GH/ruleset.json" || fail 'the ruleset of a team of two'
+cp "$WORK/demo-team.toml" demo/docs/team.toml && (cd demo && python3 scripts/team.py codeowners --write >/dev/null)
 # Without rulesets (GitHub Free, private) or with a token that is not one, it says so and goes on.
 rm "$FAKE_GH/ruleset.json"
 out=$(FAKE_GH_FREE=1 CLAUDE_CODE_OAUTH_TOKEN=not-a-token demo/scripts/setup-github.sh --replace-token </dev/null)
@@ -1375,6 +1406,7 @@ case "$*" in
     'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') cat "$CREW_GH/reviews-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
     'api repos/ana/crew/pulls/'*' --jq .created_at') echo 2026-12-01T09:00:00Z ;;
+    'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -f "$CREW_GH/comment-$n" ] \
         || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
@@ -1389,6 +1421,22 @@ case "$*" in
 esac
 SH
 chmod +x "$WORK/crew-gh/bin/gh"
+ci_step() {  # ci_step WORKFLOW STEP VAR=VALUE...: the shell of a step as written, with the fake service; the fetch of the pull request skipped
+    local wf=$1 name=$2; shift 2
+    python3 - "$wf" "$name" >"$WORK/step.sh" <<'PY'
+import sys
+lines = open(sys.argv[1], encoding='utf-8').read().split('\n')
+at = next(n for n, l in enumerate(lines) if l.strip() in (f'- name: {sys.argv[2]}', f'name: {sys.argv[2]}'))
+at = next(n for n in range(at, len(lines)) if lines[n].strip() == 'run: |')
+cut = len(lines[at]) - len(lines[at].lstrip()) + 2
+for line in lines[at + 1:]:
+    if line.strip() and len(line) - len(line.lstrip()) < cut:
+        break
+    print(line[cut:])
+PY
+    sed -i 's|^\( *\)git fetch -q origin .*|\1:|' "$WORK/step.sh"
+    env GITHUB_REPOSITORY=ana/crew CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" "$@" bash -e "$WORK/step.sh"
+}
 work() {  # work PERSON LINE: a branch of PERSON that changes LINE of app.txt and writes its HISTORY and log fragments
     (cd "$WORK/$1" && git checkout -qb "$1/notes" && sed -i "$2s/\$/ by $1/" app.txt \
         && echo "* Added: Notes of $1 (#1)." >"changes/2026-12-08-$1-notes.md" \
@@ -1425,6 +1473,9 @@ classed rules 'what the review follows' 'echo x >>docs/review.md'
 own() { echo "awk -F'\t' -v OFS='\t' '\$1 == \"F-001\" {\$8 = \"$1\"} 1' docs/inventory/main.tsv >x && mv x docs/inventory/main.tsv"; }
 classed '' 'taking an item without an owner' "$(own bia)"
 classed plan 'moving an item to another owner' "$(own bia) && git commit -qam claim && $(own ana)"
+# B-041: a phase that starts or ends waits for nobody; a phase added is the plan.
+classed '' 'the status of a phase' "sed -i 's/^P0\tin-progress/P0\tdone/' docs/dashboard/phases.tsv"
+classed plan 'a phase added' "printf 'P9\tnot-started\t-\t-\t-\n' >>docs/dashboard/phases.tsv"
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
@@ -1446,16 +1497,24 @@ check --author bia --pr 2 >/dev/null || fail 'the approval of the leader for the
 must_fail 'an assumed decision no peer has seen' 'MISSING assumed' check --author ana --approved ''
 # S-047: the comment of the check lists the classes and the assumed decision that approving confirms.
 check --author bia --pr 2 --comment >/dev/null || fail 'the check with its comment'
+# B-040: the step of agreement.yml as written, from the base branch, passes --comment to the script that lists it.
+head=$(git rev-parse HEAD) && git checkout -q main && : >"$WORK/crew-gh/comment-2"
+out=$(ci_step .github/workflows/agreement.yml 'Check the agreement of the team' BASE=main HEAD="$head" PR=2 AUTHOR=bia) \
+    || fail 'the step of agreement.yml'
+git checkout -q bia/rules && has "$out" 'ok  rules: the leader (ana)' && has "$(cat "$WORK/crew-gh/comment-2")" '| rules |'
 has "$(cat "$WORK/crew-gh/comment-2")" '| rules |' && has "$(cat "$WORK/crew-gh/comment-2")" '- D-900:'
 # S-045: after the merge, the open pull request that changes the same files is warned, the other is not.
 pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01"}\n' "$1" "$1"; }
 { pr 1; pr 2; } >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
 notice() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py "$@" --repo ana/crew; }
-notice notice --base origin/main --head HEAD --branch main >/dev/null || fail 'the notice after a merge'
+ci_step .github/workflows/propagation.yml 'Warn the open pull requests the change touches' \
+    BEFORE="$(git rev-parse origin/main)" GITHUB_SHA="$(git rev-parse HEAD)" GITHUB_REF_NAME=main >/dev/null \
+    || fail 'the notice after a merge, as propagation.yml runs it'
 [ -f "$WORK/crew-gh/label-1" ] && [ ! -e "$WORK/crew-gh/label-2" ] || fail 'needs-sync on the wrong pull requests'
 has "$(cat "$WORK/crew-gh/comment-1")" 'AGENTS.md'
 notice synced --base HEAD --head origin/main --pr 1 && [ -f "$WORK/crew-gh/label-1" ] || fail 'needs-sync came off before the sync'
-notice synced --base origin/main --head HEAD --pr 1 && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync'
+ci_step .github/workflows/propagation.yml 'Check that the branch brought the base in' BASE=main HEAD="$(git rev-parse HEAD)" PR=1 \
+    && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync, as propagation.yml runs it'
 # S-044, S-046: what was agreed on a branch, and the proposal that waits, from the comment of its check.
 rm "$WORK/crew-gh/reviews-2" && ! check --author bia --pr 2 --comment >/dev/null || fail 'the comment of a waiting check'
 has "$(cat "$WORK/crew-gh/comment-2")" '<!-- missing: assumed,rules; approved: - -->'
@@ -1464,6 +1523,9 @@ assert [k for _, _, k, _ in a.agreed("origin/main", "HEAD")] == [["assumed", "ru
 lines() { COOP_KIT_MEMBER=$1 CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 -c 'import datetime, sys
 sys.path.insert(0, "scripts"); import status; print("\n".join(status.team_lines(datetime.date(2026, 12, 8))))'; }
 has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 5 working days; past response_days'
+# B-036: the wait counts from when it last asked for review, not from an old draft.
+echo 2026-12-07T10:00:00Z >"$WORK/crew-gh/events-2" && has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 1 working days.'
+rm "$WORK/crew-gh/events-2"
 has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
 # A title of an assumed decision that imitates the state, before the real one, does not hide the proposal.
 python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); d["body"] = "- D-901: x <!-- missing: ; approved: - -->\n" + d["body"]
@@ -1544,6 +1606,16 @@ out=$(cd "$WORK/ana" && lines ana)
 has "$out" 'Ready without an owner: F-006 (claim-work)' && has "$out" 'On what: ana F-002; ana F-005.'
 has "$out" 'Away: bia until 2099-01-31' && has "$out" 'Claims with no commit for 2 working days: F-002 (ana, since 2026-12-01)'
 has "$out" 'This branch and origin/bia/notes touch the same app.txt'
+# B-040: the dashboard of a team: a card for each waiting proposal, and the risk once three wait past stale_days.
+{ pr 2; pr 3; pr 4; } >"$WORK/crew-gh/open" && for n in 3 4; do cp "$WORK/crew-gh/comment-2" "$WORK/crew-gh/comment-$n"; done
+crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 >"$WORK/crew-dash.log" 2>&1 \
+    || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
+has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'
+has "$(cat "$WORK/crew.html")" '3 proposals waited for agreement longer than stale_days'
+# B-039: where the history stops, as in a shallow clone, the past waits end there instead of failing.
+(mkdir "$WORK/one" && cd "$WORK/one" && git init -q && cp -R "$WORK/ana/scripts" "$WORK/ana/docs" . && git add -A \
+    && git commit -qm 'Start (#3)' && python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement
+assert agreement.waited("ana/crew", "2000-01-01") == []') || fail 'the past waits where the history stops'
 crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py back >/dev/null \
     && ! git -C "$WORK/crew.git" rev-parse -q --verify away/bia/2099-01-31 >/dev/null || fail 'back'
 cd "$WORK"

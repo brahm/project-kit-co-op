@@ -369,6 +369,7 @@ def write_rows(rows, path):
     w.writerows(rows)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + '.tmp')       # replaced in one step, never left half written
+    tmp.unlink(missing_ok=True)                    # a link left there is not followed (B-032)
     tmp.write_text(head + out.getvalue(), encoding='utf-8')
     os.replace(tmp, path)
 

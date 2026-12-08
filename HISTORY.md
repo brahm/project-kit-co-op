@@ -9,6 +9,23 @@ skill).
 
 ## Changes in 0.5.0 (unreleased)
 
+* Changed: The automatic review keeps its last result, without running
+  the model, while a push leaves the change as it was, as a merge of
+  `main` does (B-021) (#43).
+* Fixed: A proposal counts its wait from when it last asked for review,
+  so a draft or a reopened pull request is not late at once (B-036) (#43).
+* Fixed: The dashboard keeps the waiting proposals when the history of
+  `main` stops in a shallow clone (B-039) (#43).
+* Fixed: The records driver leaves to git licence lines both sides
+  changed and text that is not UTF-8, keeps a cell with any line break,
+  and no script writes through a link (B-032) (#43).
+* Changed: The actions of the workflows are pinned to commits (B-037) (#43).
+* Changed: Starting or ending a phase in `phases.tsv` waits for nobody;
+  a phase added or removed is still the plan (B-041) (#43).
+* Changed: The dashboard is also rebuilt each weekday morning, so the
+  waiting proposals are at most a day old (B-041) (#43).
+* Fixed: `setup-github.sh` says on its own when only the ruleset of
+  `kit-data` was refused (B-041) (#43).
 * Added: The skills `claim-work`, `handoff-work` and `sync-with-main`;
   `team.py claim ITEM` pushes the branch `item/ITEM`, so git refuses a
   second claim, and refuses an item of another owner, an open dependency

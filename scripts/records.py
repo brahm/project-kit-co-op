@@ -77,7 +77,7 @@ def install(root=None, quiet=False):
 
 def split(text):
     """(preamble, header, rows) of a TSV whose comments come before its header; None without a header."""
-    lines = text.splitlines()
+    lines = re.split(r'\r?\n', text)    # not splitlines: a cell may hold any other line break (B-032)
     for n, line in enumerate(lines):
         if line.strip() and not line.startswith('#'):
             return lines[:n], line, [x for x in lines[n + 1:] if x.strip()]
@@ -119,14 +119,19 @@ def join(base, ours, theirs):
             continue
         if row is not None:
             out.append(row)
-    # The comments above the header (the licence lines): theirs when only they changed them.
+    # The comments above the header (the licence lines): theirs when only they changed them; when
+    # both did, differently, git's merge of the text shows it (B-032).
+    if parts[0] and parts[0][0] not in (parts[1][0], parts[2][0]) and parts[1][0] != parts[2][0]:
+        return None
     preamble = parts[2][0] if parts[0] and parts[1][0] == parts[0][0] else parts[1][0]
     return '\n'.join([*preamble, parts[1][1], *out]) + '\n', conflict
 
 
 def merge(base, ours, theirs):
-    texts = [pathlib.Path(p).read_text(encoding='utf-8') for p in (base, ours, theirs)]
-    joined = join(*texts)
+    try:
+        joined = join(*(pathlib.Path(p).read_text(encoding='utf-8') for p in (base, ours, theirs)))
+    except UnicodeDecodeError:      # not text this driver reads: git's merge of the lines (B-032)
+        joined = None
     if joined is None:
         done = subprocess.run(['git', 'merge-file', '-L', 'ours', '-L', 'base', '-L', 'theirs', ours, base, theirs])
         return 1 if done.returncode else 0
@@ -235,6 +240,8 @@ def migrate():
         log_text = log.read_text(encoding='utf-8') if log.exists() else ''
         have = {p.stem for p in folder.glob('D-*.md')}
         pages, log_text = decision_pages(text, log_text, have)
+        if pages and (folder.is_symlink() or log.is_symlink()):
+            sys.exit('records.py: docs/decisions or the project log is a link; nothing is written through it')
         if pages:
             folder.mkdir(exist_ok=True)
             for did, page in pages.items():
