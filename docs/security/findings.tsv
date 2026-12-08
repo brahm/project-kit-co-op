@@ -22,3 +22,4 @@ S-018	needs_validation	-	Indirect injection through retrieved or ingested conten
 S-019	needs_validation	-	Cache, artifact, and workspace trust mixing	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #44	46b2c5ce89d8
 S-020	needs_validation	-	Untrusted code in a privileged workflow	project-template/.github/workflows	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #44	bbf5cea51d54
 S-021	needs_validation	-	Prompt role and provenance confusion	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #44	abe7448b4fce
+S-022	needs_validation	-	Local service port takeover	project-template/scripts	2026-12-08	review 2026-12-08	-	fixed	2026-12-08 #51	-

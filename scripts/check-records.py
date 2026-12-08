@@ -26,7 +26,9 @@ The first three compare the working tree with the branch the work started
 from: --base names it (the CI passes the base branch of the pull
 request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
-says so. A change that touches nothing but the records passes.
+says so. A change that touches nothing but the records passes, and so
+does one that only moves owners in the inventory (`team.py give-back`
+and `suggest --propose`, which the plan class of the agreement covers).
 
 Run it through scripts/check-all.sh once the records are written
 (the `close-task-set` skill does it in that order).
@@ -83,6 +85,30 @@ def changed_since(commit):
     return {n for n in names if n}
 
 
+def without_owner(text):
+    """TEXT of an inventory file with its column `owner` emptied."""
+    lines = text.splitlines()
+    head = next((i for i, line in enumerate(lines) if not line.startswith('#')), None)
+    if head is None or 'owner' not in lines[head].split('\t'):
+        return text
+    col = lines[head].split('\t').index('owner')
+    return '\n'.join(lines[:head + 1] + ['\t'.join(c if n != col else '' for n, c in enumerate(line.split('\t')))
+                                          for line in lines[head + 1:]])
+
+
+def owners_only(base, changed):
+    """True when CHANGED, the files changed since BASE, are inventory files whose only change is the owner."""
+    if not changed or not all(n.startswith('docs/inventory/') and n.endswith('.tsv') for n in changed):
+        return False
+    for name in changed:
+        path = ROOT / name
+        if not path.exists() or git('cat-file', '-e', f'{base}:{name}') is None:
+            return False
+        if without_owner(git('show', f'{base}:{name}') or '') != without_owner(path.read_text(encoding='utf-8')):
+            return False
+    return True
+
+
 def inventory_problems(rows, members):
     """The problems of the owner and depends columns of the inventory ROWS.
 
@@ -133,7 +159,7 @@ def main():
     else:
         changed = changed_since(base)
         fragments = {n for n in changed if n.startswith((HISTORY_FRAGMENTS, LOG_FRAGMENTS))}
-        if changed - RECORDS - fragments:
+        if changed - RECORDS - fragments and not owners_only(base, changed):
             if HISTORY not in changed and not any(n.startswith(HISTORY_FRAGMENTS) for n in fragments):
                 problems.append(f'{HISTORY} has no line for this set of tasks, nor {HISTORY_FRAGMENTS} a fragment '
                                 '(rule "History" of AGENTS.md)')
