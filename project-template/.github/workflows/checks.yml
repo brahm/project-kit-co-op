@@ -36,6 +36,7 @@ jobs:
       - name: Check the pages (links, ids, decision log)
         run: |
           python3 scripts/decisions.py index --check
+          python3 scripts/fragments.py check
           python3 scripts/check-docs.py
       - name: Check the team, the security register and the Second Brain
         run: |

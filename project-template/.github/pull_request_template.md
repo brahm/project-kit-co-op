@@ -32,7 +32,7 @@ Agent: NAME
 - [ ] Inventory rows and `docs/dashboard/phases.tsv`
 - [ ] `docs/backlog/deferred.tsv` (and `scripts/check-backlog.py` passes)
 - [ ] `python3 scripts/dashboard.py --check` passes (the CI records the dashboard after the merge)
-- [ ] `docs/project-log.md` entry (what, why, consequences)
-- [ ] `HISTORY.md` line(s)
+- [ ] Project log entry in `docs/log/` (what, why, consequences)
+- [ ] HISTORY line(s) in `changes/`
 - [ ] `docs/decisions.md`, if a decision was taken or assumed
 - [ ] `docs/lessons.md`, if the owner had to correct something

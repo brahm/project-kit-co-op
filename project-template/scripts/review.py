@@ -38,7 +38,7 @@ dashboard, pages, records and licences` while the change has no review
 recorded: that is the guarantee, the hooks only remind.
 
 The change is known by its fingerprint: a hash of its diff against the
-merge base, without `docs/` and `HISTORY.md`, so that the records written
+merge base, without `docs/`, `HISTORY.md` and `changes/`, so that the records written
 after the review do not make it stale while a fix to the code does.
 """
 import argparse
@@ -62,7 +62,7 @@ LEDGER = ROOT / 'docs/dashboard/reviews.tsv'
 COLUMNS = ['date', 'source', 'pr', 'head', 'fingerprint', 'engine', 'files', 'reviewed', 'skipped',
            'critical', 'high', 'medium', 'low', 'fixed', 'deferred', 'dismissed', 'open',
            'open_blocking', 'behavior_changes', 'categories']
-NOT_REVIEWED = [':(exclude)docs', ':(exclude)HISTORY.md']
+NOT_REVIEWED = [':(exclude)docs', ':(exclude)HISTORY.md', ':(exclude)changes']
 PR_COMMAND = re.compile(r'(^|[\s;&|(\'"`])gh(\s+(-R|--repo)\s+\S+|\s+--repo=\S+)?\s+pr\s+(create|ready)\b(?![^;&|]*--undo)')
 BLOCKING = ('critical', 'high')
 SETTINGS = ROOT / 'docs/review.toml'

@@ -608,7 +608,11 @@ asks what the project is and fills in the instructions for you to paste.
 - **At the end of each set of tasks**, update the inventory, the
   dashboard's sources (the CI records it after the merge), the project log (what,
   why, what followed, consequences) and `HISTORY.md` (one line per
-  change, in the style of Textpattern's HISTORY file).
+  change, in the style of Textpattern's HISTORY file). The last two are
+  written as fragments, one file per pull request in `docs/log/` and
+  `changes/`, so that two pull requests never conflict on them;
+  `scripts/fragments.py` folds them in when a phase closes and at a
+  release.
 - **Decisions belong to the maker**, logged with an id, never erased.
 - **Tests**: those of the change while working, all once before
   finishing; one good test for risky logic, not coverage; a bug is fixed

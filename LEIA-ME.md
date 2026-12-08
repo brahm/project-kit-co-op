@@ -299,10 +299,14 @@ valendo a cada pull request.
 - **Em segurança, `docs/security` prevalece**: um achado precisa de uma
   fronteira de confiança cruzada e de um resultado concreto; crítico e
   alto são corrigidos antes do merge.
-- **Ao fim de cada conjunto de atividades**, atualizar o inventário, o
+- **Ao fim de cada conjunto de atividades**, atualizar o inventário,
   as fontes do painel (o CI o registra depois do merge), o log do projeto (o quê, por
   quê, desdobramentos, consequências) e o `HISTORY.md` (uma linha por
-  mudança, no estilo do HISTORY do Textpattern).
+  mudança, no estilo do HISTORY do Textpattern). Os dois últimos são
+  escritos em fragmentos, um arquivo por pull request em `docs/log/` e
+  `changes/`, para que dois pull requests nunca entrem em conflito neles;
+  o `scripts/fragments.py` os junta quando uma fase fecha e numa
+  versão.
 - **As decisões são do maker**, registradas com id, nunca apagadas.
 - **Testes**: os da mudança durante o trabalho, todos uma vez no fim; um
   bom teste para a lógica arriscada, não cobertura; um bug se corrige
@@ -523,7 +527,8 @@ O que você vai olhar, além dos relatórios:
   a revisão para si mesmo (`docs/kit.md` do modelo, "The automatic
   review"). Sem o segredo, a revisão é pulada com um aviso.
 - **Os registros**: `docs/decisions.md`, `docs/backlog/deferred.tsv`,
-  `docs/project-log.md`, `docs/lessons.md` e `HISTORY.md`.
+  `docs/project-log.md` (com `docs/log/`), `docs/lessons.md` e
+  `HISTORY.md` (com `changes/`).
 - **O que o projeto sabe**: `python3 scripts/brain.py find PALAVRAS`, ou
   o índice de notas em `docs/brain/README.md`. As notas são Markdown
   puro, então também abrem como cofre no Obsidian ou em qualquer editor.

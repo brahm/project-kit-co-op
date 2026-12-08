@@ -165,6 +165,7 @@ def record_paths():
     first = [docs / 'decisions.md', docs / 'lessons.md', docs / 'backlog' / 'deferred.tsv']
     first += sorted((docs / 'inventory').glob('*.tsv')) if (docs / 'inventory').is_dir() else []
     first += [docs / 'project-log.md', ROOT / 'HISTORY.md']
+    first += sorted((ROOT / 'changes').glob('*.md')) if (ROOT / 'changes').is_dir() else []
     rest = sorted(p for p in docs.rglob('*') if p.suffix in ('.md', '.tsv') and p.is_file()
                   and BRAIN not in p.parents and p not in first)
     return [p for p in first + rest if p.exists()]

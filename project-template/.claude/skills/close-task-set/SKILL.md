@@ -35,14 +35,15 @@ whole life of the project.
    owner has a hosted page (see `docs/dashboard/README.md`), write it with
    `--artifact _site/dashboard.html` and republish it **at the same
    address**; never create a second page.
-8. **Project log** (`docs/project-log.md`): a dated timeline entry: what
+8. **Project log**: the entry in a new file of `docs/log/`
+   (`docs/log/README.md` says its name), from `### DATE: title`: what
    was done with its pull requests, what changed, each decision with its
    reason, what followed and the consequences, and what was left undone
    and where it went. Decisions also go through `record-decision`. If the
    owner keeps a translated copy of the log elsewhere, update it too.
-9. **HISTORY.md**: one line per change under "Changes since" the last
-   release: `Added:`, `Changed:`, `Fixed:` or `Removed:`, plain words for
-   a visitor, with the pull request number.
+9. **HISTORY**: one line per change in a new file of `changes/`, of the
+   same name: `* Added:`, `* Changed:`, `* Fixed:` or `* Removed:`, plain
+   words for a visitor, with the pull request number.
 10. **Checks**: run `scripts/check-all.sh` once, after the records: it
     also checks that they were updated. Report failures as they are; never
     loosen a test to pass.
@@ -57,9 +58,9 @@ whole life of the project.
 12. **Main moved?** First `python3 scripts/ids.py check --fetch`: an id
     another branch also took gets the `renumber` it prints. Then merge
     the main branch into yours with git: the records join by themselves
-    (`.gitattributes`). Read what joined in HISTORY.md and the project
-    log; an id still found twice is a row both changed: keep the right
-    one. Then run `scripts/check-all.sh` again and push.
+    (`.gitattributes`) and the fragments never conflict. An id still
+    found twice is a row both changed: keep the right one. Then run
+    `scripts/check-all.sh` again and push.
 13. **Report** with `report-to-owner`, with the verdict of both reviews.
 
 The prose of steps 6, 8 and 9, the commit messages and the pull request

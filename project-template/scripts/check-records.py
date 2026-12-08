@@ -10,8 +10,9 @@ inventory and phases, the dashboard, the project log and HISTORY.md. They
 are the first thing forgotten when a session is long, so this script
 fails while one of them is behind:
 
-  1. the change has no line in HISTORY.md;
-  2. the change has no entry in docs/project-log.md.
+  1. the change has no line in HISTORY.md or a fragment of changes/;
+  2. the change has no entry in docs/project-log.md or a fragment of
+     docs/log/ (scripts/fragments.py).
 
 The dashboard is recorded by the CI after the merge, not by the change.
 Both checks compare the working tree with the branch the work started
@@ -37,6 +38,9 @@ LOG = 'docs/project-log.md'
 # A change limited to these files is the records being brought up to date.
 RECORDS = {HISTORY, LOG, 'docs/dashboard/history.tsv', 'docs/dashboard/changes.tsv',
            'docs/dashboard/snapshot.tsv', 'docs/dashboard/scope.tsv'}
+# A fragment (scripts/fragments.py) stands for its record.
+HISTORY_FRAGMENTS = 'changes/'
+LOG_FRAGMENTS = 'docs/log/'
 
 
 def git(*args):
@@ -87,11 +91,15 @@ def main():
         print(f'(HISTORY.md and the project log were not compared: {note})')
     else:
         changed = changed_since(base)
-        if changed - RECORDS:
-            if HISTORY not in changed:
-                problems.append(f'{HISTORY} has no line for this set of tasks (rule "History" of AGENTS.md)')
-            if LOG not in changed and (ROOT / LOG).exists():
-                problems.append(f'{LOG} has no entry for this set of tasks (rule "Project log" of AGENTS.md)')
+        fragments = {n for n in changed if n.startswith((HISTORY_FRAGMENTS, LOG_FRAGMENTS))}
+        if changed - RECORDS - fragments:
+            if HISTORY not in changed and not any(n.startswith(HISTORY_FRAGMENTS) for n in fragments):
+                problems.append(f'{HISTORY} has no line for this set of tasks, nor {HISTORY_FRAGMENTS} a fragment '
+                                '(rule "History" of AGENTS.md)')
+            if LOG not in changed and not any(n.startswith(LOG_FRAGMENTS) for n in fragments) \
+                    and (ROOT / LOG).exists():
+                problems.append(f'{LOG} has no entry for this set of tasks, nor {LOG_FRAGMENTS} a fragment '
+                                '(rule "Project log" of AGENTS.md)')
 
     for p in problems:
         print(p, file=sys.stderr)
