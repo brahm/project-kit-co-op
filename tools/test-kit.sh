@@ -1709,7 +1709,8 @@ has "$out" 'Pull request: https://github.com/ana/crew/pull/9' && has "$(cat "$WO
 git -C "$WORK/crew.git" for-each-ref --format='%(refname)' 'refs/heads/plan/distribute-p2-*' | grep -q . || fail 'the branch of a distribution'
 # The local dashboard: on 127.0.0.1, a token, its own Host and Origin, the action run as the person would.
 must_fail 'the local dashboard in a CI' 'runs on the computer of a person' crew ana env CI=true COOP_KIT_MEMBER=ana python3 scripts/dashboard.py --serve
-crew ana env COOP_KIT_MEMBER=ana python3 - "$WORK/crew-gh" <<'PY' || fail 'the local dashboard'
+# The test itself may run in a CI, which --serve refuses: the server is started without its variable.
+crew ana env -u CI COOP_KIT_MEMBER=ana python3 - "$WORK/crew-gh" <<'PY' || fail 'the local dashboard'
 import json, signal, subprocess, sys, urllib.error, urllib.request
 server = subprocess.Popen([sys.executable, 'scripts/dashboard.py', '--serve', '--port', '0'], stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
