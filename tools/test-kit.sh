@@ -244,6 +244,15 @@ mkdir -p "$WORK/nogh" && printf '#!/bin/sh\nexit 1\n' >"$WORK/nogh/gh" && chmod 
 has "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.email GIT_CONFIG_VALUE_0=caio@Example.invalid \
        PATH="$WORK/nogh:$PATH" python3 scripts/team.py who)" caio
 cp "$WORK/team.toml" docs/team.toml
+# Adding a member: the leader's language and time zone, a second time refused, no way out of a TOML string.
+has "$(python3 scripts/team.py add bia)" 'bia added'
+[ "$(python3 scripts/team.py size)" = 2 ] && python3 scripts/team.py check >/dev/null || fail 'team.py add'
+has "$(sed -n '/handle = "bia"/,/^$/p' docs/team.toml)" 'timezone = "America/Sao_Paulo"'
+must_fail 'a member added twice' "appears more than once" python3 scripts/team.py add bia
+must_fail 'a language that breaks out of its string' 'not a login, a language' \
+    python3 scripts/team.py add caio --language 'en"
+leader = "caio'
+cp "$WORK/team.toml" docs/team.toml
 
 step 'A project under way: the state report and the dashboard'
 # What start-project does last: the "not started" section goes.
@@ -913,6 +922,15 @@ CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-test-token "$KIT/install.sh" new demo --no-
 [ ! -e demo/init-project.sh ] && has "$(cat demo/docs/dashboard/config.toml)" 'repo = "ana/demo"' || fail 'the project was not filled'
 has "$(cat demo/.github/CODEOWNERS)" '/.github/ @ana'
 has "$(cat demo/AGENTS.md)" "Ana, the"   # the owner, from the defaults of the user
+has "$(cat demo/docs/team.toml)" 'leader = "ana"'   # the login gh is signed in as
+# S-004: the team from the installer; without GitHub, a loud warning that nothing holds the merge.
+out=$("$KIT/install.sh" new crew --no-github --no-user --leader lia --member bia --member caio </dev/null 2>&1) \
+    || { echo "$out"; fail 'install.sh new with members'; }
+has "$out" 'WARNING: the team has 3 members'
+has "$(cat crew/docs/team.toml)" 'handle = "caio"'
+has "$("$KIT/install.sh" detect crew)" 'Team:         3 members, led by lia'
+has "$("$KIT/install.sh" detect "$WORK/elsewhere" --member bia)" 'Team:         you lead it, with bia'
+must_fail 'a member who is not a login' 'not added' "$KIT/install.sh" new crew2 --no-github --no-user --member 'bia lima' </dev/null
 [ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'the token was not saved as the secret'
 ! grep -q 'sk-ant' "$FAKE_GH/calls.log" || fail 'the token was passed on a command line'
 python3 - "$FAKE_GH/ruleset.json" <<'PY'
@@ -997,7 +1015,7 @@ for page in README.md LEIA-ME.md INSTALL.md INSTALACAO.md; do
 done
 # Every option the procedure gives the agent exists.
 for option in $(grep -oE -- '--[a-z][a-z-]+' "$KIT/INSTALL-AGENT.md" | sort -u); do
-    case "$option" in --summary|--name|--owner|--owner-lang|--dashboard-lang|--repo-lang|--timezone|--license|--tools|--copy|--install) ;;  # --install is wsl's
+    case "$option" in --summary|--name|--owner|--leader|--owner-lang|--dashboard-lang|--repo-lang|--timezone|--license|--tools|--copy|--install) ;;  # --install is wsl's
         *) grep -qF -- "$option)" "$KIT/install.sh" "$KIT/user-level/install-user.sh" \
                || fail "INSTALL-AGENT.md names $option, which no script has" ;;
     esac

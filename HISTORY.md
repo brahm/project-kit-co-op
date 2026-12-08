@@ -9,6 +9,11 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: The installer knows the team: `--leader` and `--member` write
+  `docs/team.toml`, `detect` shows a line `Team:`, and a team of two or
+  more is warned when nothing stops a merge without another person's
+  approval. The leader is the login `gh` is signed in as, not the owner
+  of the repository, which may be an organisation (#14).
 * Added: The protection of `main` follows the size of the team in
   `docs/team.toml`: alone as before; from two members on,
   `setup-github.sh` asks for the approval of another person, on a branch

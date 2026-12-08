@@ -36,6 +36,10 @@
 #                         Claude Code) before each pull request; without it,
 #                         asked only on a computer that has both CLIs
 #                         (also with update)
+#   --leader LOGIN        the leader of the team in docs/team.toml (default:
+#                         the login gh is signed in as, or the git user)
+#   --member LOGIN        another member of the team, once per person; from
+#                         two members on, main needs another person's approval
 #   --name, --summary, --owner, --repo-lang, --owner-lang, --dashboard-lang,
 #   --timezone, --license, --dashboard-url, --tools, --copy
 #                         passed to init-project.sh; a value not given comes
@@ -137,7 +141,7 @@ KIT=$here
 TEMPLATE=$KIT/project-template
 KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/kit.md")
 
-usage() { sed -n '2,56p' "$KIT/install.sh"; }
+usage() { sed -n '2,60p' "$KIT/install.sh"; }
 COMMAND=auto
 case "${1:-}" in
     new|existing|update|github|user|auto|detect|-h|--help|help) COMMAND=$1; shift ;;
@@ -148,7 +152,7 @@ case "$COMMAND" in
 esac
 
 TARGET= PUBLIC=0 GITHUB=1 RULES=1 USER_STEP=ask GH_OWNER= NO_GIT=0 CROSS=ask
-INIT_ARGS=()
+INIT_ARGS=() MEMBERS=()
 GIVEN=' '    # the options of init-project.sh given here (no associative array: macOS has bash 3.2)
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -163,7 +167,8 @@ while [ $# -gt 0 ]; do
             case "${2:-}" in on|off) CROSS=$2 ;; *) die '--cross-review needs on or off' ;; esac
             shift 2 ;;
         --copy) INIT_ARGS+=(--copy); shift ;;
-        --name|--summary|--owner|--repo-lang|--owner-lang|--dashboard-lang|--timezone|--license|--dashboard-url|--tools)
+        --member) [ $# -ge 2 ] || die "$1 needs a value"; MEMBERS+=("$2"); shift 2 ;;
+        --name|--summary|--owner|--leader|--repo-lang|--owner-lang|--dashboard-lang|--timezone|--license|--dashboard-url|--tools)
             [ $# -ge 2 ] || die "$1 needs a value"
             INIT_ARGS+=("$1" "$2"); GIVEN="$GIVEN$1 "; shift 2 ;;
         -h|--help) usage; exit 0 ;;
@@ -231,7 +236,23 @@ PY
 given() { [[ "$GIVEN" == *" $1 "* ]]; }
 init() {  # init DIR: runs its init-project.sh with the values gathered (an empty array is unbound in bash 3.2)
     [ "$NO_GIT" = 0 ] || INIT_ARGS+=(--copy)   # no links in a folder that may be a network mount
-    (cd "$1" && KIT_INSTALLER=1 ./init-project.sh ${INIT_ARGS[@]+"${INIT_ARGS[@]}"})
+    # The leader is a person: the login gh is signed in as, not the owner of
+    # the repository, which may be an organisation.
+    if [ "$GITHUB" = 1 ] && ! given --leader; then INIT_ARGS+=(--leader "$(gh api user --jq .login)"); GIVEN="$GIVEN--leader "; fi
+    (cd "$1" && KIT_INSTALLER=1 ./init-project.sh ${INIT_ARGS[@]+"${INIT_ARGS[@]}"}) || return 1
+    team_step "$1"
+}
+team_step() {  # team_step DIR: the members given with --member, and a warning where nothing holds the merge
+    local m size
+    for m in ${MEMBERS[@]+"${MEMBERS[@]}"}; do (cd "$1" && python3 scripts/team.py add "$m") || return 1; done
+    size=$(cd "$1" && python3 scripts/team.py size) || return 1
+    [ "$size" -ge 2 ] || return 0
+    [ "$GITHUB" = 0 ] || return 0
+    say ''
+    say "WARNING: the team has $size members, and nothing here stops a merge into main without"
+    say '  the approval of another person: the kit protects main on GitHub only (install.sh github).'
+    say '  On another service, protect main there by hand, as docs/kit.md says.'
+    say ''
 }
 gh_account() { if [ -n "$GH_OWNER" ]; then echo "$GH_OWNER"; else gh api user --jq .login; fi; }
 push() {  # push DIR BRANCH: through gh's credentials, without changing your git settings
@@ -765,12 +786,23 @@ report() {
     say "Folder:       $DIR ($state)"
     say "Git:          $GIT${HOST:+, remote on $HOST}${REMOTE:+ ($REMOTE)}"
     say "GitHub CLI:   $GH"
+    [ "$STATE" = original ] || say "Team:         $(team_note)"
     say "Cross review: $CROSS_NOTE"
     [ -z "$MODELS_NOTE" ] || say "Models:       $MODELS_NOTE"
     if [ "$STATE" = original ]; then say "Plan:         none, the original Project Kit stays"
     else say "Plan:         install.sh ${PLAN[*]} $DIR"; fi
     for n in ${NOTES[@]+"${NOTES[@]}"}; do say "Note:         $n"; done
     for n in ${ASK[@]+"${ASK[@]}"}; do say "To ask:       $n"; done
+}
+
+team_note() {  # the team of DIR, or the one the plan will write
+    local out
+    if [ -f "$DIR/docs/team.toml" ] && [ -f "$DIR/scripts/team.py" ]; then
+        out=$(python3 "$DIR/scripts/team.py" check 2>/dev/null) && echo "${out#The team: }" \
+            || echo 'docs/team.toml does not pass its check (python3 scripts/team.py check)'
+    elif [ "$STATE" = kit ]; then echo 'not recorded yet: docs/team.toml comes with the update of the kit'
+    elif [ ${#MEMBERS[@]} -gt 0 ]; then echo "you lead it, with ${MEMBERS[*]}"
+    else echo 'you alone, as the leader (--member LOGIN adds another person)'; fi
 }
 
 cmd_detect() { detect; report; }

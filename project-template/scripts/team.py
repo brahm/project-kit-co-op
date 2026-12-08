@@ -7,6 +7,9 @@ Usage:
   scripts/team.py check                          the file is well formed
   scripts/team.py who                            the handle of the collaborator of this session
   scripts/team.py size                           how many members the team has
+  scripts/team.py add HANDLE [--language L] [--timezone TZ]
+                                                 a new member, with the leader's language and
+                                                 time zone unless given
   scripts/team.py agreement CLASS --author H [--approved A,B]
                                                  who must agree to a change of CLASS by H;
                                                  with --approved, exit 0 when they did
@@ -152,6 +155,24 @@ def who(team):
     return next((m['handle'] for m in team['member'] if email and m.get('email', '').lower() == email), None)
 
 
+def add(team, handle, language=None, timezone=None):
+    """Writes a [[member]] line for HANDLE into team.toml, before the policies, and checks the result."""
+    leader = next(m for m in team['member'] if m['handle'] == team['leader'])
+    language, timezone = language or leader['language'], timezone or leader['timezone']
+    # The values go into the file as TOML strings: refuse what would break out of one.
+    if not HANDLE.fullmatch(handle) or any(c in v for v in (language, timezone) for c in '"\\\n'):
+        raise ValueError(f'{handle!r}, {language!r}, {timezone!r}: not a login, a language and a time zone')
+    entry = f'[[member]]\nhandle = "{handle}"\nlanguage = "{language}"\ntimezone = "{timezone}"\n\n'
+    old = TEAM.read_text(encoding='utf-8')
+    at = old.find('# Who gives the agreement')
+    at = at if at >= 0 else old.find('[agreement]')
+    new = old[:at] + entry + old[at:] if at >= 0 else old.rstrip('\n') + '\n\n' + entry
+    found = problems(tomllib.loads(new))
+    if found:
+        raise ValueError('\n'.join(found))
+    TEAM.write_text(new, encoding='utf-8')
+
+
 def codeowners(team):
     return ('# Changes to the files that judge a change, and to the team, need the review of\n'
             '# the leader (docs/team.toml), once "Require review from Code Owners" is on for main.\n'
@@ -169,6 +190,10 @@ def main(argv):
     a.add_argument('cls', metavar='CLASS', choices=CLASSES)
     a.add_argument('--author', required=True)
     a.add_argument('--approved')
+    n = sub.add_parser('add')
+    n.add_argument('handle')
+    n.add_argument('--language')
+    n.add_argument('--timezone')
     c = sub.add_parser('codeowners')
     c.add_argument('--write', action='store_true')
     args = p.parse_args(argv)
@@ -180,6 +205,13 @@ def main(argv):
     if args.cmd == 'check':
         n = len(team['member'])
         print(f"The team: {n} member{'s' if n > 1 else ''}, led by {team['leader']}")
+    elif args.cmd == 'add':
+        try:
+            add(team, args.handle, args.language, args.timezone)
+        except ValueError as e:
+            print(f'team.py: {args.handle} not added: {e}'.replace('\n', '\n  '), file=sys.stderr)
+            return 1
+        print(f'{args.handle} added to docs/team.toml')
     elif args.cmd == 'size':
         print(len(team['member']))
     elif args.cmd == 'who':
