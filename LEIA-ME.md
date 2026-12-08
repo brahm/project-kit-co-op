@@ -360,7 +360,7 @@ perguntar" ou "nenhum".
 | `propose-change` | Num time, uma mudança precisa do acordo de outros: a proposta, antes do código quando o preço passa de `proposal_days`, quem precisa concordar, e o trabalho que segue enquanto isso |
 | `split-work` | Num time, uma fase começa ou um projeto é planejado: itens que cabem numa sessão e num pull request, cada um com sua área e suas dependências, a base comum primeiro |
 | `distribute-work` | Num time, itens sem dono, alguém ausente ou um claim parado: quem pega o quê por área, capacidade e dependências (`team.py suggest`), decidido pelo líder num pull request |
-| `claim-work` | Num time, antes da primeira mudança de um item: `team.py claim` empurra o branch `item/ID`, e o git recusa quem chega depois; recusa item de outro dono, dependência aberta ou claim acima do limite |
+| `claim-work` | Num time, antes da primeira mudança de um item: `team.py claim` empurra o branch `item/id`, e o git recusa quem chega depois; recusa item de outro dono, dependência aberta ou claim acima do limite |
 | `handoff-work` | Um item em andamento muda de mãos, ou uma sessão acaba com ele pela metade: a nota de passagem no pull request dele, para o próximo seguir no mesmo branch |
 | `sync-with-main` | O main andou sob um branch em andamento (o estado, a etiqueta `needs-sync`, o `overlap.py`, ou antes da revisão): o main entra por merge, os conflitos se resolvem por regra, as verificações rodam de novo |
 | `join-project` | Num time, chega uma pessoa ou uma máquina nova, ou o time muda: `coop-kit join` sem mexer em arquivo do projeto, e `coop-kit member` num pull request |
@@ -406,7 +406,7 @@ resumo:
 | `install.sh github [PASTA]` | Só a parte do GitHub, `scripts/setup-github.sh`: o segredo `CLAUDE_CODE_OAUTH_TOKEN` e o ruleset da `main` |
 | `install.sh user` | Só as regras e skills para todos os seus projetos, `user-level/install-user.sh` |
 | `install.sh join [PASTA]` | Prepara você e esta máquina para trabalhar no projeto de um time que você clonou, como membro do `docs/team.toml`, sem mudar arquivo do projeto |
-| `install.sh member add\|remove\|leader\|payer LOGIN [PASTA]` | Muda o time no `docs/team.toml` e no `.github/CODEOWNERS`, para um pull request; protege a `main` de novo quando o time passa de um para dois |
+| `install.sh member add\|remove\|leader\|payer LOGIN [PASTA]` | Muda o time no `docs/team.toml` e no `.github/CODEOWNERS`, para um pull request; depois do merge, o `coop-kit github` protege a `main` para o time |
 
 Com `--no-git`, o `new` e o `existing` instalam só os arquivos, sem
 repositório: serve para uma pasta que você mantém sem git e para um

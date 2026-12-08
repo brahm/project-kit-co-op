@@ -9,6 +9,21 @@ skill).
 
 ## Changes in 0.5.0 (unreleased)
 
+* Fixed: A claim's branch is `item/id` in lower case, which the
+  conventions of a pull request accept, and its draft says who asked
+  (S3 audit) (#44).
+* Fixed: A claim ends when its branch or its item reaches `main`, follows
+  the owner a handover writes, is never given out again by `team.py
+  suggest`, and refuses an item of a later phase (S3 audit) (#44).
+* Fixed: `coop-kit member add` no longer saves the rules of a team before
+  the pull request that adds the member is merged, which locked `main`
+  (S3 audit) (#44).
+* Fixed: A draft is never late and waits for nobody; the check runs
+  again when it is ready for review (S3 audit) (#44).
+* Fixed: The review's fingerprint covers every file the model reads, its
+  inline Python imports nothing from the pull request, a handoff note is
+  followed only from a member, and the names of branches reach the state
+  only as handles and ids (S-018 to S-021) (#44).
 * Changed: The automatic review keeps its last result, without running
   the model, while a push leaves the change as it was, as a merge of
   `main` does (B-021) (#43).

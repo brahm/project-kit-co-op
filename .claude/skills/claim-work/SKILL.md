@@ -7,7 +7,7 @@ description: Use in a team before the first change of an item of the inventory -
 
 Who is doing what right now lives in the branches and the pull requests,
 not in the files (D-011). The claim is atomic with no server: the branch
-of an item has a fixed name, `item/S-012`, its first commit is the
+of an item has a fixed name, `item/s-012`, its first commit is the
 claim, and git refuses the second push of that name. Alone, a branch of
 any name is enough: this skill does not apply.
 
@@ -23,21 +23,22 @@ the leader to move it (`distribute-work`).
 `python3 scripts/team.py claim ID`, in a clone with nothing left to
 commit. It fetches, checks the item, your claims against the limit of
 `docs/working-agreements.md`, and the claims of others, then creates
-`item/ID` from `main` with a first commit `Claim ID for HANDLE` that
+`item/id` (the id in lower case) from `main` with a first commit that
 writes you as its `owner`, pushes it without force and opens a draft
 pull request when the service's CLI is signed in.
 
 When it refuses, it says why: another claim (it names whose), an open
-dependency, the limit, another owner. Take another ready item; never
+dependency, the limit, another owner, an item of a later phase. Take
+another ready item; never
 push the same name by force, and never claim for someone else.
 
 ## 3. Work on it
 
-The work goes on in `item/ID` and its pull request, which says what is
+The work goes on in `item/id` and its pull request, which says what is
 done as it advances. `python3 scripts/overlap.py` names the other work
 under way in the same files or rows: talk to that person before you go
-deep. Mark the pull request ready when the item is done; its merge ends
-the claim.
+deep. Mark the pull request ready when the item is done; its merge, or
+the item done on `main`, ends the claim.
 
 ## Report
 

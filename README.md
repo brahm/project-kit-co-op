@@ -357,7 +357,7 @@ estimate of time and tokens.
 | `propose-change` | In a team, a change needs the agreement of others: the proposal, before the code when its price is above `proposal_days`, who must agree, and the work that goes on meanwhile |
 | `split-work` | In a team, a phase starts or a project is planned: items that fit one session and one pull request, each with its area and dependencies, the common base first |
 | `distribute-work` | In a team, items without an owner, someone away or a stalled claim: who takes what by area, capacity and dependencies (`team.py suggest`), decided by the leader in a pull request |
-| `claim-work` | In a team, before the first change of an item: `team.py claim` pushes the branch `item/ID`, so git refuses whoever comes second, and refuses an item of another owner, an open dependency or a claim above the limit |
+| `claim-work` | In a team, before the first change of an item: `team.py claim` pushes the branch `item/id`, so git refuses whoever comes second, and refuses an item of another owner, an open dependency or a claim above the limit |
 | `handoff-work` | An item in progress changes hands, or a session ends with it half done: the handoff note in its pull request, so the next one goes on in the same branch |
 | `sync-with-main` | Main moved under a branch in progress (the state, the label `needs-sync`, `overlap.py`, or before review): main merged in, conflicts solved by rule, the checks run again |
 | `join-project` | In a team, a collaborator or a machine is new, or the team changes: `coop-kit join` without touching a file of the project, and `coop-kit member` in a pull request |

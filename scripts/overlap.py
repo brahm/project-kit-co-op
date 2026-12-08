@@ -8,7 +8,7 @@ Usage:
                                             or an inventory row this branch changes too;
                                             --all: every pair of branches
 
-Each open pull request, and each claimed item (item/ID), has a branch on
+Each open pull request, and each claimed item (item/id), has a branch on
 origin, so git alone sees the work under way, in the cloud too, with no
 call to the service. A branch counts from where it left main. It reads
 the remote branches as the last fetch saw them: `git fetch` first for
