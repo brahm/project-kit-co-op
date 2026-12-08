@@ -1,9 +1,9 @@
 # Progress dashboard
 
 One page that tells the maker of {{PROJECT_NAME}} where the project
-stands and what to do about it, in three views: **Today** (how the
+stands and what to do about it, in three views, four in a team: **Today** (how the
 project is, what the agent is doing now, what waits for the maker, the
-work done and to come), **Scope and decisions** (what was agreed, every
+work done and to come), **Distribution** in a team (who does what, and the suggestion of who takes the rest), **Scope and decisions** (what was agreed, every
 item under its phase, each change of the scope with its price, the
 backlog) and **Cost and trust** (tokens and where they went, what is left
 to spend, tests, code review, security, risks). `scripts/dashboard.py`
@@ -124,6 +124,19 @@ it done, with the latest pull requests), the phases in progress with
 their open items, and the queue of what comes next, in the order of the
 roadmap. A track only offers its next phase when every phase without a
 track before it is done, so a common base comes first.
+
+## Distribution
+
+In a team, Distribution is a fourth view (D-029). On top, the
+agent's suggestion: `scripts/team.py suggest` for the phase in progress,
+a whole area to the member with the least open work per day of capacity
+(`days_per_week`), nobody away, with the sentence that asks the agent to
+write it. Below, one column per member and one for the items without an
+owner, with the open items of the phase: state, claim and the page of its
+draft, open dependencies, and a sentence for each action (claim, give
+back, redistribute). A column is marked when its open items per day pass
+half again the team's mean. The approval of a pull request that waits
+for agreement is a link to its page on the service, in "Your turn".
 
 ## The scope and its changes
 
