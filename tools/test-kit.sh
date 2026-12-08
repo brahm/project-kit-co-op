@@ -273,17 +273,18 @@ python3 scripts/dashboard.py --no-prs --out "$WORK/site/index.html" --artifact "
 git add -A && git commit -qm 'Start the project'
 git update-ref refs/remotes/origin/main HEAD
 # S-013: after a merge the CI records the dashboard on kit-data, and no change writes the history.
-ci_record() {  # the job record of checks.yml, with the push replaced by a local ref
-    python3 scripts/dashboard.py --record --no-prs >/dev/null
-    tree=$(for f in history snapshot changes; do
-        printf '100644 blob %s\t%s.tsv\n' "$(git hash-object -w "docs/dashboard/$f.tsv")" "$f"; done | git mktree)
-    parent=$(git rev-parse -q --verify refs/remotes/origin/kit-data || true)
-    git update-ref refs/remotes/origin/kit-data "$(git commit-tree "$tree" ${parent:+-p "$parent"} -m record)"
-    rm docs/dashboard/history.tsv docs/dashboard/snapshot.tsv docs/dashboard/changes.tsv
+ci_record() {  # the job record of checks.yml as written, with the fetch and the push on local refs
+    sed -n '/Record and push to kit-data/,$p' .github/workflows/checks.yml | sed '1,2d; s/^          //' \
+        | sed 's|^git fetch .*|:|; s|^git push -q origin "$commit:refs/heads/kit-data"|git update-ref refs/remotes/origin/kit-data "$commit"|' \
+        >"$WORK/record.sh"
+    grep -q 'update-ref refs/remotes/origin/kit-data' "$WORK/record.sh" || fail 'the record job of checks.yml no longer pushes kit-data'
+    bash -e "$WORK/record.sh" >/dev/null || fail 'the record job of checks.yml failed'
+    rm -f docs/dashboard/history.tsv docs/dashboard/snapshot.tsv docs/dashboard/changes.tsv
     git checkout -q -- docs/dashboard/scope.tsv
 }
-has "$(cat .github/workflows/checks.yml)" 'git push -q origin "$commit:refs/heads/kit-data"'
 ci_record
+ci_record  # the second record finds snapshot.tsv on kit-data only
+has "$(git show origin/kit-data:snapshot.tsv)" 'kind'
 [ -z "$(git status --porcelain)" ] || fail "the record of the CI left files in the work tree: $(git status --porcelain)"
 has "$(git show origin/kit-data:history.tsv)" "$(date +%Y-)"
 state=$(python3 scripts/status.py)
@@ -1017,12 +1018,14 @@ case "$1 $2" in
     'repo create') git init -q --bare "$FAKE_GH/remote/$3.git" ;;
     'secret list') cat "$FAKE_GH/secrets" 2>/dev/null || true ;;
     'secret set') cat >"$FAKE_GH/token"; printf '%s\t2026-11-24\n' "$3" >>"$FAKE_GH/secrets" ;;
-    'api repos/'*) [ -f "$FAKE_GH/ruleset.json" ] && echo 7 || true ;;
+    'api repos/'*) case "$*" in *kit-data*) f=data.json ;; *) f=ruleset.json ;; esac
+        [ -f "$FAKE_GH/$f" ] && echo 7 || true ;;
     'api -X')
         if [ -n "${FAKE_GH_FREE:-}" ]; then
             echo 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)' >&2; exit 1
         fi
-        cat >"$FAKE_GH/ruleset.json"; echo "$3 $4" >>"$FAKE_GH/ruleset.log" ;;
+        body=$(cat); file=ruleset.json; case "$body" in *'"name": "coop-kit: kit-data"'*) file=data.json ;; esac
+        printf '%s' "$body" >"$FAKE_GH/$file"; echo "$3 $4" >>"$FAKE_GH/ruleset.log" ;;
     *) echo "fake gh: unexpected: $*" >&2; exit 1 ;;
 esac
 SH
@@ -1068,6 +1071,14 @@ assert r['bypass_actors'] == [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'b
 assert r['conditions']['ref_name']['include'] == ['~DEFAULT_BRANCH']
 PY
 has "$(cat "$FAKE_GH/ruleset.log")" 'POST repos/ana/demo/rulesets'
+# Only GitHub Actions, and the admins once after a migrate, write the branch kit-data.
+python3 - "$FAKE_GH/data.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r['conditions']['ref_name']['include'] == ['refs/heads/kit-data']
+assert {x['type'] for x in r['rules']} == {'creation', 'update', 'deletion', 'non_fast_forward'}
+assert {(x['actor_type'], x['actor_id']) for x in r['bypass_actors']} == {('Integration', 15368), ('RepositoryRole', 5)}
+PY
 # Run again: the secret is kept, the ruleset updated in place.
 "$KIT/install.sh" new demo --no-user </dev/null >"$WORK/again.log" 2>&1 || { cat "$WORK/again.log"; fail 'install.sh new, again'; }
 has "$(cat "$WORK/again.log")" 'already set, kept'
@@ -1191,7 +1202,7 @@ has "$(cat .gitignore)" '.claude/settings.local.json'
 has "$(cat docs/dashboard/config.toml)" 'repo = "ana/app"'
 has "$(cat "$WORK/existing.log")" 'Kept yours'
 has "$(python3 scripts/status.py)" 'STATE: NOT STARTED'
-has "$(tail -n 1 "$FAKE_GH/ruleset.log")" 'POST repos/ana/app/rulesets'
+has "$(tail -n 2 "$FAKE_GH/ruleset.log")" 'POST repos/ana/app/rulesets'   # the main one, then kit-data
 has "$(cat "$FAKE_GH/ruleset.json")" 'Backlog, dashboard, pages, records and licences'   # found in kit-checks.yml
 "$KIT/install.sh" existing --no-user </dev/null >"$WORK/existing2.log" 2>&1 || fail 'install.sh existing, again'
 has "$(cat "$WORK/existing2.log")" 'The kit is already in'
@@ -1337,11 +1348,14 @@ cut -f1-8,10- docs/backlog/deferred.tsv >x && mv x docs/backlog/deferred.tsv
 printf 'date\tdecision\titems\tdays\ttokens\tby\twhat\n2026-11-01\t-\t6\t-\t-\tagent\tThe scope of the plan\n' >docs/dashboard/scope.tsv
 printf 'date\tin_scope\n2026-11-01\t6\n' >docs/dashboard/history.tsv
 printf 'session\tagent\n' >docs/dashboard/sessions.tsv && rm -f docs/dashboard/sessions/*.tsv
-rm docs/decisions/D-*.md
+rm docs/decisions/D-001.md docs/decisions/D-002.md   # D-003 has its page already
 sed -i '/^## Current/,$d' docs/decisions.md
-printf '## Current\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n| D-002 | 2026-11-02 | Out-of-scope items keep their row | Current |\n| D-001 | 2026-11-01 | The target is a notes app | Current |\n\n## Replaced\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n' >>docs/decisions.md
+printf '## Current\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n| D-002 | 2026-11-02 | Out-of-scope items keep their row | Current |\n| D-001 | 2026-11-01 | The target is a notes app | Current | \n\n## Replaced\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n' >>docs/decisions.md
 sed -i 's/^## What changed direction/## Decisions, with their reasons and consequences\n\n### D-001 to D-002: the start (2026-11-01)\n\n**Decision.** The target is a notes app.\n\n**Why.** Ana asked for it.\n\n### What Ana confirmed (2026-11-02)\n\n- Both.\n\n&/' docs/project-log.md
 git add -A && git commit -qm 'An older project'
+echo '| D-009 | 2026-11-03 | A row cut short' >>docs/decisions.md
+must_fail 'a decision row migrate cannot read' 'D-009 | 2026-11-03' python3 scripts/records.py migrate
+git checkout -q -- docs/decisions.md
 out=$(python3 scripts/records.py migrate)
 has "$out" 'docs/decisions/: 2 pages'
 head -n 3 docs/inventory/main.tsv | tail -n 1 | grep -q $'phase\towner\tdepends\tnote' || fail 'the inventory columns'
@@ -1349,6 +1363,7 @@ has "$(cat docs/decisions/D-001.md)" '# D-001: the start'
 has "$(cat docs/decisions/D-001.md)" '**Why.** Ana asked for it.'
 has "$(cat docs/decisions/D-002.md)" '**Decision.** Out-of-scope items keep their row'   # the row first,
 has "$(cat docs/decisions/D-002.md)" '**Why.** Ana asked for it.'                       # then the range's section
+[ -f docs/decisions/D-003.md ] && has "$(cat docs/decisions.md)" '| D-003 |' || fail 'migrate lost the page it found'
 has "$(sed -n '/^## Decisions, with/,/^## What changed/p' docs/project-log.md)" '### What Ana confirmed'
 ! grep -q '^### D-001' docs/project-log.md || fail 'a section moved to its pages stayed in the log'
 [ -f docs/dashboard/sessions/ana.tsv ] && [ ! -e docs/dashboard/sessions.tsv ] || fail 'the sessions file was not moved'

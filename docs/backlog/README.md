@@ -18,6 +18,7 @@ here, with the reason, and comes back at the end of the phase.
 | `reason` | Why it was not done |
 | `from_phase` | The phase it belonged to |
 | `to_phase` | The phase it moved to, or `end-of-phase` |
+| `owner` | The member of `../team.toml` who will do it, by handle, or `-` while nobody has taken it |
 | `status` | `open`, `done` or `dropped` (dropped only by a decision in `../decisions.md`) |
 | `closed_by` | The commit or pull request that did it, or the decision that dropped it |
 
@@ -38,7 +39,7 @@ here, with the reason, and comes back at the end of the phase.
    agent reads every note it meets and may act on it, so a note about
    finished or unrecorded work costs time and leads it astray.
 6. `scripts/check-backlog.py` checks the file: the columns, unique ids, a
-   reason on every row, and `closed_by` on every row that is not open.
+   reason on every row, an owner who is in the team, and `closed_by` on every row that is not open.
    It also reads the files in git and fails on a marker that cites no
    row, a row that does not exist, or a row that is not open. Markdown
    pages and the paths in its `NOT_SCANNED` list are left out; add there

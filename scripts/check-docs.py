@@ -179,6 +179,9 @@ def check_ids(problems):
     specs = ROOT / 'docs' / 'specs'
     if specs.is_dir():
         pages += [p for p in sorted(specs.glob('*.md')) if p.name != 'README.md']
+    for folder in (ROOT / 'changes', ROOT / 'docs' / 'log'):     # the fragments of HISTORY.md and the log
+        if folder.is_dir():
+            pages += [p for p in sorted(folder.glob('*.md')) if p.name != 'README.md']
     brain = ROOT / 'docs' / 'brain'
     if brain.is_dir():
         pages += [p for p in sorted(brain.glob('*.md')) if p.name != 'README.md']

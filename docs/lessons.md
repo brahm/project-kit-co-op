@@ -15,6 +15,7 @@ because something was not specified.
 | Id | Date | What went wrong | Cause | Guard | Status |
 | --- | --- | --- | --- | --- | --- |
 | L-001 | 2026-12-07 | Three choices about the goal (the same kit or a separate one, who pays the automatic review, the language of the repository) were recorded as assumed on 2026-12-02 and waited five days while the plan was built on them; the owner replaced the three, and the plan, the inventory and the language of every record were redone | Rule 3 gives the goal and the scope to the owner, and it was not applied: a choice the owner had not mentioned was read as left unspecified, although it shaped the target. The reports listed the assumed decisions and did not ask | A paragraph in the skill `record-decision`, in "When you settle what the owner left open": a choice that shapes the target is asked at once with a recommendation, and only what can be replaced without redoing the plan is assumed. It was applied on the same day to the licence of the kit | proposed |
+| L-002 | 2026-12-08 | The CI of pull request #29 failed because one commit subject had 73 characters; the branch was squashed again into #30 | The subject was checked only by the CI (`check-pr.py`), after the push, and a force push to fix it was refused | Step 11 of `close-task-set` runs `scripts/check-pr.py` with the branch, the commits and the description before the pull request is opened | guarded |
 
 | Column | Meaning |
 | --- | --- |

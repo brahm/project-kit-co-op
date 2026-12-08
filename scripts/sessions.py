@@ -7,7 +7,8 @@ Usage: scripts/sessions.py record      (run by the agent's Stop hook)
 
 The hook passes a JSON object on stdin with the path of the session's
 transcript. This script reads the transcript of Claude Code or Codex and
-writes one row per session in docs/dashboard/sessions.tsv, replaced at the
+writes one row per session in docs/dashboard/sessions/HANDLE.tsv, the
+file of the member of docs/team.toml who works in it, replaced at the
 end of every turn: the agent time, turns, tokens, the cost the same tokens
 would have at API prices, how much of the new code called code that
 already existed (reuse), the last test run, and where the tokens went:
@@ -16,6 +17,13 @@ tests) and fixing (the edits made while the last test run was failing);
 what is left of the total went into reading and planning. No prompt or
 reply text is kept: the task is the git branch. Any failure leaves the
 file as it was and never stops the agent.
+
+Each member writes only their own file, so two pull requests never
+change the same one. The member is the one team.py names for the
+session (`unknown` when it names nobody). `record_sessions = false` in
+docs/team.toml turns the record off for the whole team. The readers add
+up every file of the folder and the single sessions.tsv of a project
+made before kit 0.3.0.
 
 The measures follow the band of ponytail by Dietrich Gebert
 (https://github.com/DietrichGebert/ponytail, MIT licence).
@@ -31,7 +39,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PATH = ROOT / 'docs' / 'dashboard' / 'sessions.tsv'
+FOLDER = ROOT / 'docs' / 'dashboard' / 'sessions'
+LEGACY = ROOT / 'docs' / 'dashboard' / 'sessions.tsv'     # one file for everyone, before kit 0.3.0
 SPLIT = ['build', 'check', 'fix']        # tokens by kind of work; the rest of `tokens` is reading and planning
 COLUMNS = ['session', 'agent', 'started', 'task', 'model', 'turns', 'agent_minutes', 'tokens',
            'output_tokens', 'cost_usd', 'reused', 'new', 'tests'] + SPLIT
@@ -316,8 +325,30 @@ def git_branch():
         return ''
 
 
-def read_rows(path=PATH):
-    """The rows of sessions.tsv, as dicts; none when it does not exist."""
+def read_all():
+    """The rows of every member's file, and of the older single file, as dicts."""
+    paths = [LEGACY, *sorted(FOLDER.glob('*.tsv'))] if FOLDER.is_dir() else [LEGACY]
+    return [r for p in paths for r in read_rows(p)]
+
+
+def member():
+    """The handle whose file the session is written to, or None when the team turned the record off."""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import team as tm
+    try:
+        team = tm.load()
+    except ValueError:
+        return 'unknown'           # a team.toml broken or missing: team.py check says so
+    if team.get('record_sessions', True) is False:
+        return None
+    handles = tm.handles(team)
+    # One member needs no question to the service at every turn.
+    # A team of two or more asks the service once a turn (team.py who).
+    return (handles[0] if len(handles) == 1 else tm.who(team)) or 'unknown'
+
+
+def read_rows(path):
+    """The rows of one sessions file, as dicts; none when it does not exist."""
     try:
         lines = [l for l in path.read_text(encoding='utf-8').splitlines(keepends=True) if not l.startswith('#')]
     except OSError:
@@ -328,7 +359,7 @@ def read_rows(path=PATH):
 
 
 
-def write_rows(rows, path=PATH):
+def write_rows(rows, path):
     head = ''.join(l for l in path.read_text(encoding='utf-8').splitlines(keepends=True)
                    if l.startswith('#')) if path.exists() else HEADER
     out = io.StringIO()
@@ -336,13 +367,14 @@ def write_rows(rows, path=PATH):
                        lineterminator='\n', extrasaction='ignore')
     w.writeheader()
     w.writerows(rows)
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + '.tmp')       # replaced in one step, never left half written
     tmp.write_text(head + out.getvalue(), encoding='utf-8')
     os.replace(tmp, path)
 
 
 def row_for(hook):
-    """The sessions.tsv row of the session the hook names, or None."""
+    """The row of the session the hook names, or None."""
     transcript = pathlib.Path(str(hook.get('transcript_path') or ''))
     if not transcript.is_file():
         return None
@@ -379,11 +411,15 @@ def record(stdin):
         return
     if not (ROOT / 'docs' / 'dashboard').is_dir():
         return
+    handle = member()
+    if handle is None:
+        return
     row = row_for(hook)
     if row is None:
         return
-    rows = [r for r in read_rows() if (r['session'], r['agent']) != (row['session'], row['agent'])]
-    write_rows(sorted(rows + [row], key=lambda r: str(r.get('started'))))
+    path = FOLDER / f'{handle}.tsv'
+    rows = [r for r in read_rows(path) if (r['session'], r['agent']) != (row['session'], row['agent'])]
+    write_rows(sorted(rows + [row], key=lambda r: str(r.get('started'))), path)
 
 
 def main(argv):

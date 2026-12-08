@@ -33,17 +33,20 @@ have wanted something else and would notice the difference.
 
 ## When the owner decides
 
-1. **`docs/decisions.md`**: add a row at the top of "Current" with the
-   next free `D-nnn`, the date, the decision in one or two sentences, and
-   `Current`. When the owner confirms an assumed decision, change its
-   status to `Current`.
-2. **If it replaces a decision**, never erase the old one: set its status
-   to `Replaced by D-nnn` and move it to "Replaced".
-3. **`docs/project-log.md`**, section "Decisions, with their reasons and
-   consequences": a short entry with **Decision**, **Why** (the owner's
-   words where they exist), **What followed** (the work it causes or rules
-   out) and **Consequences** (cost, rework, risk). If it replaced another,
-   add a paragraph to "What changed direction, and what it cost".
+1. **Its page**, `docs/decisions/D-nnn.md`, with the next free id
+   (`python3 scripts/ids.py next D --fetch`), in the form of the pages
+   there: the title; the row of the date, the status (`Current`), who
+   proposed it (`scripts/team.py who`) and the pull request once it is
+   open; then **Decision** (one or two sentences, the line of the index),
+   **Why** (the owner's words where they exist), **What followed** (the
+   work it causes or rules out) and **Consequences** (cost, rework, risk).
+   When the owner confirms an assumed decision, its status becomes
+   `Current`.
+2. **If it replaces a decision**, never erase the old one: its status
+   becomes `Replaced by D-nnn`, and a paragraph goes to "What changed
+   direction, and what it cost" of `docs/project-log.md`.
+3. **The index**: `python3 scripts/decisions.py index` writes the tables
+   of `docs/decisions.md` from the pages; never edit a row by hand.
 4. **Ripple**: update `docs/goals.md`, `docs/roadmap.md`,
    `docs/engineering.md`, the specifications, inventory rows and backlog
    rows that the decision changes; a dropped backlog row gets `closed_by`

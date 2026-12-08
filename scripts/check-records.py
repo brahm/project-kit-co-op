@@ -10,12 +10,16 @@ inventory and phases, the dashboard, the project log and HISTORY.md. They
 are the first thing forgotten when a session is long, so this script
 fails while one of them is behind:
 
-  1. the dashboard was not recorded: an item, a phase or a backlog row
-     changed status since the last `scripts/dashboard.py --record`;
-  2. the change has no line in HISTORY.md;
-  3. the change has no entry in docs/project-log.md.
+  1. the change has no line in HISTORY.md or a fragment of changes/;
+  2. the change has no entry in docs/project-log.md or a fragment of
+     docs/log/ (scripts/fragments.py);
+  3. an item entered or left the scope and no row this change added to
+     docs/dashboard/scope.tsv names it in `change` (+ID or -ID);
+  4. an item of the inventory has an owner outside docs/team.toml, or
+     depends on an item that does not exist, on itself, or in a circle.
 
-Checks 2 and 3 compare the working tree with the branch the work started
+The dashboard is recorded by the CI after the merge, not by the change.
+The first three compare the working tree with the branch the work started
 from: --base names it (the CI passes the base branch of the pull
 request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
@@ -25,14 +29,13 @@ Run it through scripts/check-all.sh once the records are written
 (the `close-task-set` skill does it in that order).
 """
 import argparse
-import datetime
 import pathlib
-import subprocess
 import sys
 import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import dashboard as dk          # the same loaders as the dashboard  # noqa: E402
+import team                     # noqa: E402
 
 ROOT = dk.ROOT
 HISTORY = 'HISTORY.md'
@@ -40,25 +43,12 @@ LOG = 'docs/project-log.md'
 # A change limited to these files is the records being brought up to date.
 RECORDS = {HISTORY, LOG, 'docs/dashboard/history.tsv', 'docs/dashboard/changes.tsv',
            'docs/dashboard/snapshot.tsv', 'docs/dashboard/scope.tsv'}
+# A fragment (scripts/fragments.py) stands for its record.
+HISTORY_FRAGMENTS = 'changes/'
+LOG_FRAGMENTS = 'docs/log/'
 
 
-def git(*args):
-    """The output of a git command at the root, or None when it fails."""
-    try:
-        done = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return done.stdout if done.returncode == 0 else None
-
-
-def not_recorded():
-    """The changes of status since the last record of the dashboard."""
-    cfg = tomllib.loads((dk.HERE / 'config.toml').read_text(encoding='utf-8'))
-    items = dk.load_items(cfg.get('tracks', {'main': 'Main'}))
-    phases = dk.load_phases(items)
-    backlog = dk.read_tsv(ROOT / 'docs' / 'backlog' / 'deferred.tsv')
-    _, pending = dk.load_changes(dk.snapshot_now(items, phases, backlog), datetime.date.today())
-    return pending
+git = dk.git
 
 
 def base_commit(ref):
@@ -90,28 +80,76 @@ def changed_since(commit):
     return {n for n in names if n}
 
 
+def inventory_problems(rows, members):
+    """The problems of the owner and depends columns of the inventory ROWS.
+
+    MEMBERS, the handles of docs/team.toml, are the owners an item may
+    name; None leaves the owner unchecked (team.py check reports a broken
+    team). A circle of dependencies is named once.
+    """
+    if rows and not {'owner', 'depends'} <= rows[0].keys():
+        return ['the inventory has no owner and depends columns (docs/inventory/README.md)']
+    out, needs = [], {}
+    for row in rows:
+        owner = (row['owner'] or '-').strip()
+        if members is not None and owner != '-' and owner not in members:
+            out.append(f'{row["id"]}: owner {owner!r} is not a member of docs/team.toml; name one, or write -')
+        needs[row['id']] = [d.strip() for d in (row['depends'] or '-').split(',') if d.strip() not in ('', '-')]
+    for item, deps in needs.items():
+        out += [f'{item}: depends on {d}, which is not in the inventory' for d in deps if d not in needs]
+    done, stack = set(), []
+
+    def visit(item):              # depth first; an item met again on the stack closes a circle
+        if item in stack:
+            circle = stack[stack.index(item):] + [item]
+            out.append('the items depend on each other in a circle: ' + ' -> '.join(circle))
+            return
+        if item in done or item not in needs:
+            return
+        stack.append(item)
+        for d in needs[item]:
+            visit(d)
+        stack.pop()
+        done.add(item)
+
+    for item in needs:
+        visit(item)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--base')
     args = ap.parse_args()
     problems = []
-
-    pending = not_recorded()
-    if pending:
-        ids = ', '.join(c['id'] for c in pending[:8]) + (' ...' if len(pending) > 8 else '')
-        problems.append(f'{len(pending)} changes of status are not recorded ({ids}): run '
-                        '`python3 scripts/dashboard.py --record` and commit docs/dashboard/')
-
+    tracks = tomllib.loads((dk.HERE / 'config.toml').read_text(encoding='utf-8'))['tracks']
+    items = dk.load_items(tracks)
     base, note = base_commit(args.base)
     if base is None:
-        print(f'(HISTORY.md and the project log were not compared: {note})')
+        print(f'(HISTORY.md, the project log and the scope ledger were not compared: {note})')
     else:
         changed = changed_since(base)
-        if changed - RECORDS:
-            if HISTORY not in changed:
-                problems.append(f'{HISTORY} has no line for this set of tasks (rule "History" of AGENTS.md)')
-            if LOG not in changed and (ROOT / LOG).exists():
-                problems.append(f'{LOG} has no entry for this set of tasks (rule "Project log" of AGENTS.md)')
+        fragments = {n for n in changed if n.startswith((HISTORY_FRAGMENTS, LOG_FRAGMENTS))}
+        if changed - RECORDS - fragments:
+            if HISTORY not in changed and not any(n.startswith(HISTORY_FRAGMENTS) for n in fragments):
+                problems.append(f'{HISTORY} has no line for this set of tasks, nor {HISTORY_FRAGMENTS} a fragment '
+                                '(rule "History" of AGENTS.md)')
+            if LOG not in changed and not any(n.startswith(LOG_FRAGMENTS) for n in fragments) \
+                    and (ROOT / LOG).exists():
+                problems.append(f'{LOG} has no entry for this set of tasks, nor {LOG_FRAGMENTS} a fragment '
+                                '(rule "Project log" of AGENTS.md)')
+        entered, left, named = dk.scope_change(base, items, tracks)
+        missing = [f'+{i}' for i in sorted(entered)] + [f'-{i}' for i in sorted(left)]
+        missing = [m for m in missing if m not in named]
+        if missing:
+            problems.append(f'docs/dashboard/scope.tsv names no change for {" ".join(missing)}: run '
+                            '`python3 scripts/dashboard.py --scope "what changed and why"`')
+
+    try:
+        members = set(team.handles(team.load()))
+    except ValueError:
+        members = None
+    problems += inventory_problems(items, members)
 
     for p in problems:
         print(p, file=sys.stderr)

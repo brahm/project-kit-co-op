@@ -7,13 +7,22 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.3.0 (unreleased)
+## Changes in 0.3.0 (2026-12-08)
 
+* Added: `setup-github.sh` also saves the ruleset `coop-kit: kit-data`,
+  so that only GitHub Actions and the repository's admins write the
+  branch of the dashboard's history (#31).
+* Fixed: The job `record` of `checks.yml` failed from the second merge
+  on, when `snapshot.tsv` was only on `kit-data`; `records.py migrate`
+  stops on a decision row it cannot read instead of losing it, and
+  writes the pages that are missing when some exist (#31).
+* Changed: `close-task-set` runs `scripts/check-pr.py` before a pull
+  request is opened, the check the CI runs on its commits (#31).
 * Added: `python3 scripts/records.py migrate` converts, once, the
   records of a project made with an older kit or the original Project
   Kit: the new columns, one page per decision from the table and the
   log, the sessions per person and the dashboard's history on `kit-data`
-  (#29).
+  (#30).
 * Added: A note of the Second Brain can name its `Owner`;
   `team.py codeowners` gives the owner its line in `.github/CODEOWNERS`,
   so a change by someone else waits for their review, and `brain.py

@@ -4,6 +4,7 @@
 # author and every policy holds.
 
 leader = "brahm"
+record_sessions = true            # false: no session of anyone is recorded for the dashboard
 
 [[member]]
 handle = "brahm"             # the login on the repository service

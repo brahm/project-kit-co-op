@@ -8,7 +8,7 @@ person.
 | --- | --- |
 | [goals.md](goals.md) | What the project is trying to be, and the rules of its target |
 | [team.toml](team.toml) | Who is in the project, who leads it, and who gives the agreement for each class of change |
-| [decisions.md](decisions.md) | Every decision of the project, and the ones each replaced |
+| [decisions.md](decisions.md) | Every decision of the project, and the ones each replaced: the index of [decisions/](decisions/), one page per decision with its reason |
 | [architecture.md](architecture.md) | The parts of the system, their boundaries and how data flows, with diagrams |
 | [plan.md](plan.md) | The plan of the kit: a kit of its own made from the original, the team that grows, the agreement and the propagation of changes, the division of the work, the repository services and each scenario of the original kit |
 | [upstream.md](upstream.md) | How a new version of the original Project Kit comes in, and each file of the original the Co-op kit changed |
@@ -20,7 +20,7 @@ person.
 | [specs](specs/README.md) | What an item must do when no reference says it, and the questions that are usually left out |
 | [inventory](inventory/README.md) | Every item of the target, with its scope, status and phase |
 | [backlog](backlog/README.md) | What was left undone, why, and when it comes back |
-| [project-log.md](project-log.md) | The story of the project: each decision, why it was taken and what followed |
+| [project-log.md](project-log.md) | The story of the project: each decision, why it was taken and what followed; the newest entries wait in [log/](log/README.md) until a phase closes |
 | [brain](brain/README.md) | What the project knows, one note per subject, and how to find it: `python3 scripts/brain.py find WORDS` |
 | [lessons.md](lessons.md) | What went wrong, and the check or the rule that now prevents it |
 | [dashboard](dashboard/README.md) | Where the project stands, how the numbers are worked out and how to update them |
@@ -28,7 +28,7 @@ person.
 | [kit.md](kit.md) | How the rules, the skills and the scripts fit, how they are fitted to the project, and how they follow the template |
 | [`../CONTRIBUTING.md`](../CONTRIBUTING.md) | How to build, test, comment code and send a change |
 | [`../AGENTS.md`](../AGENTS.md) | The same rules, stated for a coding agent |
-| [`../HISTORY.md`](../HISTORY.md) | One line per change, for visitors |
+| [`../HISTORY.md`](../HISTORY.md) | One line per change, for visitors; the lines not yet released are in [`../changes/`](../changes/README.md) |
 
 Language: everything is in English, and `LEIA-ME.md` is the Portuguese
 version of the README (D-032). The dashboard and the reports to the

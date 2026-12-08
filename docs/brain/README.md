@@ -77,6 +77,7 @@ the roadmap and the dashboard history keep it.
 
 Tags: payments, outside-service
 Updated: 2026-11-24
+Owner: ana
 
 ## What we know
 
@@ -92,7 +93,11 @@ The decision or the cause, by id: D-007, L-003, PR #40.
 ```
 
 `Tags` are free words, separated by commas. `Updated` is the date the
-note was last made true.
+note was last made true. `Owner`, when a note has one, is the member of
+[the team](../team.toml) who answers for it: `python3 scripts/team.py
+codeowners --write` gives them its line in `.github/CODEOWNERS`, so a
+change to it by anyone else waits for their review. A note without an
+owner is the whole team's.
 
 ## Notes
 
