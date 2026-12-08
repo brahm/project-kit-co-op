@@ -6,8 +6,8 @@ S-002	People	scripts/team.py: validates team.toml, says who the collaborator of 
 S-003	GitHub	Protection of main by the size of the team: as today with one collaborator; from two on, one approval from another person, an up-to-date branch and no bypass	In	Done	-	S0	D-017; docs/specs/S-003-protection.md
 S-004	GitHub	install.sh detect, new and existing know the team: a Team line, the options --leader and --member, and a prominent warning where the service does not hold the merge	In	Done	-	S0	D-015, D-020; the warning where nothing holds the merge comes from install.sh (no GitHub) and setup-github.sh (no ruleset)
 S-005	Guarantee	Review gate as a required check in the CI (review-recorded); local hooks become a warning	In	Done	-	S0	D-012, D-044; the check is a step of checks.yml
-S-006	Machines	.gitattributes with eol=lf for text and scripts	In	Missing	-	S0	Lower priority: the kit only runs in WSL, but a clone made outside it still breaks the scripts
-S-007	Machines	Skills of .agents and .pi without depending on a symlink on Windows (fixed in join, or a copy checked in the CI)	In	Missing	-	S0	Lower priority: in WSL the links work
+S-006	Machines	.gitattributes with eol=lf for text and scripts	In	Done	-	S0	Lower priority: the kit only runs in WSL, but a clone made outside it still breaks the scripts
+S-007	Machines	Skills of .agents and .pi without depending on a symlink on Windows (fixed in join, or a copy checked in the CI)	In	Done	-	S0	A copy checked by check-docs.py in check-all and the CI; the fix in join is not needed
 S-008	Conventions	Conventions of branch, commit and PR with the trailers Agent and Requested-by, checked in the CI	In	Done	-	S0	docs/specs/S-008-conventions.md; D-045
 S-009	Records	Decisions in one file per decision (docs/decisions/), with who proposed it and the PR; the table becomes a generated index	In	Missing	-	S1	-
 S-010	Records	scripts/ids.py next, check and renumber against origin/main and the open PRs	In	Missing	-	S1	-

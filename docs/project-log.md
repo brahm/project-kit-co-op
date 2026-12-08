@@ -33,6 +33,17 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: a clone made on Windows (S-006, S-007)
+
+- The template's `.gitattributes` starts with `* text=auto eol=lf`, so
+  the scripts keep LF line ends even in a clone made on Windows.
+- `check-docs.py`, run by `check-all.sh` and the CI, fails when
+  `.agents/skills` or `.pi/skills` is neither a link to `.claude/skills`
+  nor an equal copy: a copy (`init-project.sh --copy`) that lags, or a
+  link that a clone without links turned into a file. The message gives
+  the command that fixes it. The plan's other way, a fix at `join` (S3),
+  is not needed with this check.
+
 ### 2026-12-08: the three security leads of K0 (B-007 to B-009)
 
 - S-001 is confirmed, medium, and fixed. Run locally with a scratch
