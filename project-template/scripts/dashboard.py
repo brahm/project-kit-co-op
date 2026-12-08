@@ -85,6 +85,7 @@ import json
 import math
 import pathlib
 import re
+import statistics
 import subprocess
 import sys
 import tomllib
@@ -184,6 +185,13 @@ LABELS = {
         'tn-confirm': 'Confirm · {id}, assumed by the agent on {date}',
         'tn-confirm-text': 'The agent settled it because nothing said otherwise. It stands until you confirm it or replace it.',
         'tn-confirm-say': 'I confirm decision {id}.',
+        'tn-agree': 'Agreement · #{n}, for {who}',
+        'tn-agree-text': 'Waits for agreement on {classes} for {days} working days. It only enters main with it.',
+        'tn-agree-say': 'Show me what pull request #{n} changes and what it waits for.',
+        'rk-stalled': ('{n} proposal waited for agreement longer than stale_days',
+                       '{n} proposals waited for agreement longer than stale_days'),
+        'rk-stalled-why': 'The median wait in working days, per class, in the last 30 days: {per}.',
+        'rk-stalled-do': 'In docs/team.toml, raise proposal_days, or move a class to peers:1.',
         'wk-title': 'The work',
         'wk-lede': 'From left to right, time passes: what is done, what the agent is doing now, and the queue of what comes after.',
         'wk-done': 'Done', 'wk-done-k': 'the latest first', 'wk-phase-done': 'Phase {phase} closed',
@@ -463,6 +471,13 @@ LABELS = {
         'tn-confirm': 'Confirmar · {id}, assumida pelo agente em {date}',
         'tn-confirm-text': 'O agente decidiu porque nada dizia o contrário. Vale até você confirmar ou trocar.',
         'tn-confirm-say': 'Confirmo a decisão {id}.',
+        'tn-agree': 'Acordo · #{n}, para {who}',
+        'tn-agree-text': 'Espera acordo em {classes} há {days} dias úteis. Só entra no main com ele.',
+        'tn-agree-say': 'Me mostre o que o pull request #{n} muda e o que ele espera.',
+        'rk-stalled': ('{n} proposta esperou acordo mais que stale_days',
+                       '{n} propostas esperaram acordo mais que stale_days'),
+        'rk-stalled-why': 'A espera mediana em dias úteis, por classe, nos últimos 30 dias: {per}.',
+        'rk-stalled-do': 'No docs/team.toml, aumentar proposal_days ou passar uma classe para peers:1.',
         'wk-title': 'O trabalho',
         'wk-lede': 'Da esquerda para a direita, o tempo passa: o que já ficou pronto, o que o agente faz agora e a fila do que vem depois.',
         'wk-done': 'Feito', 'wk-done-k': 'os mais recentes primeiro', 'wk-phase-done': 'Fase {phase} concluída',
@@ -883,6 +898,25 @@ def load_goals():
     return out
 
 
+def load_waits(repo, use_github, today, days=30):
+    """In a team: the proposals that wait for agreement, the pull requests that held a class merged
+    in the last DAYS, and stale_days (scripts/agreement.py); nothing when the service does not answer."""
+    if not (repo and use_github):
+        return [], [], 0
+    try:
+        import agreement   # beside this script, with forge.py and team.py
+        import team as teams
+        team = teams.load()
+        if len(teams.handles(team)) < 2:
+            return [], [], 0
+        return (agreement.waits(repo, team, today),
+                agreement.waited(repo, (today - datetime.timedelta(days=days)).isoformat()),
+                team['agreement'].get('stale_days', 2))
+    except (ImportError, RuntimeError, ValueError, KeyError, SystemExit) as e:
+        print(f'warning: the proposals of the team are unknown ({e})', file=sys.stderr)
+        return [], [], 0
+
+
 def load_prs(repo, use_github):
     """The pull requests changed most recently, newest first, and where they came from."""
     if repo and use_github:
@@ -1278,6 +1312,12 @@ def prepare(c):
                        'tone': 'info',
                        'title': md(title), 'text': md(text) if text else t['tn-confirm-text'],
                        'phrase': t['tn-confirm-say'].format(id=d['id'])})
+    # In a team, each proposal waiting for agreement, with who can move it and since when (S-046).
+    for w in c.waits:
+        c.turn.append({'kind': t['tn-agree'].format(n=w['number'], who=esc(', '.join(w['who']))), 'tone': 'warn',
+                       'title': esc(w['title']),
+                       'text': t['tn-agree-text'].format(classes=esc(', '.join(w['missing'])), days=w['days']),
+                       'phrase': t['tn-agree-say'].format(n=w['number'])})
 
 
 # ---------------------------------------------------------- the view "Today"
@@ -2020,6 +2060,16 @@ def risks_block(c):
     held = sum(b['to_phase'] in ids for b in c.open_items)
     if held and c.current:
         risks.append((t.pl('rk-backlog', held), t['rk-backlog-why'], t['rk-backlog-do'], ''))
+    stalled = [w for w in c.waits + c.waited if w['days'] > c.stale_days]
+    if len(stalled) >= 3:           # a starting value, to calibrate in a pilot (S-060)
+        per = collections.defaultdict(list)
+        for w in c.waited:
+            for kind in w['classes']:
+                per[kind].append(w['days'])
+        risks.append((t.pl('rk-stalled', len(stalled)),
+                      t['rk-stalled-why'].format(per=', '.join(
+                          f'{kind} {statistics.median(d):g}' for kind, d in sorted(per.items())) or '-'),
+                      t['rk-stalled-do'], 'warn'))
     if not c.security['last'] and any(p['status'] == 'done' for p in c.phases):
         risks.append((t['rk-audit'], t['rk-audit-why'], t['rk-audit-do'], ''))
     body = ''.join(f'<div class="risk"><div><b>{title}</b><p class="mut">{why}</p></div>'
@@ -2823,6 +2873,7 @@ def main():
         print(f'{len(items)} items, {len(phases)} phases, {len(backlog)} backlog rows: the sources agree')
         return
     prs, prs_source = load_prs(cfg.get('repo', ''), not args.no_prs)
+    waits, waited, stale_days = load_waits(cfg.get('repo', ''), not args.no_prs, today)
     try:
         commit = subprocess.run(['git', '-C', str(ROOT), 'rev-parse', '--short', 'HEAD'],
                                 capture_output=True, text=True).stdout.strip() or '-'
@@ -2852,7 +2903,7 @@ def main():
     decisions = load_decisions()
     c = types.SimpleNamespace(
         cfg=cfg, t=t, today=today, commit=commit, items=items, phases=phases, backlog=backlog, fc=fc, ledger=ledger,
-        prs=prs, prs_source=prs_source, changes=changes, decisions=decisions, goals=load_goals(), reviews=reviews,
+        prs=prs, prs_source=prs_source, waits=waits, waited=waited, stale_days=stale_days, changes=changes, decisions=decisions, goals=load_goals(), reviews=reviews,
         history=recorded + [row],           # the page always shows today as the last point, recorded or not
         assumed=[d for d in decisions if 'assumed' in d['status'].lower()],
         sessions=load_sessions(tz, today), marks=ponytail.shortcuts(ROOT), security=security_data(today),

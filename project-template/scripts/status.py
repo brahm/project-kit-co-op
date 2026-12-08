@@ -179,11 +179,57 @@ def digest():
         last = git('log', '-1', '--format=%cs %s').strip()
         out.append(f'Git: branch {branch}' + (f', {dirty} files changed and not committed' if dirty else '')
                    + (f'; last commit {short(last)}' if last else '') + '.')
+    try:
+        out += team_lines(today)
+    except SystemExit as stop:          # git or the team file refused: the rest of the state still counts
+        out.append(f'The agreements of the team are unknown: {stop.code}')
     notes = [p for p in (ROOT / 'docs' / 'brain').glob('*.md') if p.name != 'README.md']
     out.append(f'Second Brain: {len(notes)} note{"" if len(notes) == 1 else "s"} in docs/brain. Before a task: '
                '`python3 scripts/brain.py find WORDS`.')
     out.append('Rules: AGENTS.md. Its skills apply by moment (rule 2), unasked: plan-task-set before '
                'the first change of a task.')
+    return out
+
+
+def team_lines(today, main='origin/main'):
+    """In a team: what was agreed on main since this clone last showed it, or since the base of the
+    branch when that is older, with what it touches of the branch; then the proposals that wait for
+    the member of this session and those of theirs that wait for others."""
+    import agreement
+    import team as teams
+    team = teams.load()
+    if len(teams.handles(team)) < 2 or not git('rev-parse', '--verify', '-q', main).strip():
+        return []
+    out = []
+    seen = pathlib.Path(git('rev-parse', '--absolute-git-dir').strip() or '.') / 'coop-kit-agreed'
+    base = git('merge-base', 'HEAD', main).strip()
+    last = seen.read_text(encoding='utf-8').strip() if seen.exists() else ''
+    older = last and subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', last, base]).returncode == 0
+    mine = set(agreement.changed(main, 'HEAD')[1])
+    agreed = agreement.agreed(last if older else base, main)
+    if agreed:
+        out.append(f'Agreed on main since {"your last session" if older else "the base of this branch"} '
+                   '(read before going on; bring main in where it touches your work):')
+    for sha, subject, kinds, paths in agreed[:MAX_ITEMS]:
+        touched = sorted(mine.intersection(paths))
+        out.append(f'  {sha} {short(subject)} ({", ".join(kinds)})'
+                   + (f'; touches your {", ".join(touched[:3])}' if touched else ''))
+    seen.write_text(git('rev-parse', main), encoding='utf-8')
+    me, repo = teams.who(team), git('config', '--get', 'remote.origin.url')
+    if me and repo:
+        import forge
+        try:
+            for w in agreement.waits(forge.repo_here(), team, today):
+                if me in w['who']:
+                    out.append(f'Your turn: #{w["number"]} {short(w["title"])} waits for your approval '
+                               f'({", ".join(w["missing"])}), {w["days"]} working days.')
+                elif w['author'] == me:
+                    out.append(f'Your proposal #{w["number"]} waits for {", ".join(w["who"]) or "the owner"} '
+                               f'({", ".join(w["missing"])}), {w["days"]} working days'
+                               + ('; past response_days: follow propose-change, step 4.'
+                                  if w['days'] > team['agreement'].get('response_days', 1) else '.'))
+        except forge.ForgeError as error:
+            out.append(f'The proposals of the team are unknown: {short(str(error))}')
     return out
 
 

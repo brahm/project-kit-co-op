@@ -66,6 +66,7 @@ MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'C
 DECISION = re.compile(r'docs/decisions/D-\d{3,}\.md')
 TITLE = re.compile(r'^# D-\d+: (.+)$', re.M)
 CHECK_MARK = '<!-- coop-kit: agreement -->'
+STATE = re.compile(r'<!-- missing: ([\w,]*); approved: ([\w,-]*) -->')
 SYNC_MARK = '<!-- coop-kit: needs-sync -->'
 SYNC_LABEL = 'needs-sync'
 PAID_BY = re.compile(r'^\s*paid_by\s*=.*$', re.M)
@@ -160,8 +161,66 @@ def working_days(since, today):
     return sum((since + datetime.timedelta(d)).weekday() < 5 for d in range(1, (today - since).days + 1))
 
 
-def report(verdicts_found, titles, advice=''):
-    """The text of the comment of the check."""
+def agreed(since, head):
+    """[(commit, subject, classes, paths)] of the first-parent commits after SINCE up to HEAD that
+    hold a class, newest first: what was agreed on a branch such as main."""
+    found = []
+    # The 50 newest at most: a session has to start fast.
+    for line in git('log', '--first-parent', '-n', '50', '--format=%H%x09%s', f'{since}..{head}').splitlines():
+        sha, _, subject = line.partition('\t')
+        kinds = classes(f'{sha}^', sha)
+        if kinds:
+            found.append((sha[:7], subject, kinds, changed(f'{sha}^', sha)[1]))
+    return found
+
+
+def movers(team, missing, author, approved, late=False):
+    """Who can move a pull request whose classes MISSING wait: the leader where a policy names
+    them, and the others each policy counts who did not approve yet."""
+    who = set()
+    for c in missing:
+        terms = team['agreement'][c].split(' or ')
+        if 'leader' in terms and team['leader'] not in (author, *approved):
+            who.add(team['leader'])
+        if terms != ['leader'] and (late or 'leader' not in terms):
+            who.update(h for h in teams.counted(team, team['agreement'][c], author, late) if h not in approved)
+    return sorted(who)
+
+
+def waits(repo, team, today, branch='main'):
+    """The open pull requests into BRANCH that wait for agreement, oldest first, as the comment
+    of the check left them: number, title, url, author, opened, days, missing and who can move it."""
+    found = []
+    for pr in forge.open_prs(repo, branch):
+        state = STATE.search(forge.ci_comments(repo, pr['number'], CHECK_MARK))
+        missing = [c for c in state[1].split(',') if c in team['agreement']] if state else []
+        if not missing:
+            continue
+        approved = [h for h in state[2].split(',') if h and h != '-']
+        days = working_days(datetime.date.fromisoformat(pr['opened']), today)
+        late = days > team['agreement'].get('response_days', 1)
+        found.append({**pr, 'days': days, 'missing': missing,
+                      'who': movers(team, missing, pr['author'], approved, late)})
+    return sorted(found, key=lambda w: w['opened'])
+
+
+def waited(repo, since, head='HEAD'):
+    """The pull requests merged into HEAD's first-parent history since the date SINCE that held a
+    class: number, classes and the working days from their opening to their merge."""
+    found = []
+    for line in git('log', '--first-parent', f'--since={since}', '--format=%H%x09%cs%x09%s', head).splitlines():
+        sha, day, subject = line.split('\t', 2)
+        number = re.search(r'#(\d+)', subject)
+        kinds = classes(f'{sha}^', sha) if number else []
+        if kinds:
+            opened = datetime.date.fromisoformat(forge.opened(repo, number[1]))
+            found.append({'number': int(number[1]), 'classes': kinds,
+                          'days': working_days(opened, datetime.date.fromisoformat(day))})
+    return found
+
+
+def report(verdicts_found, titles, advice='', approved=()):
+    """The text of the comment of the check, ending with the state that `waits` reads."""
     lines = ['**Agreement of the team**', '', '| Class | Who must agree | |', '| --- | --- | --- |']
     lines += [f'| {c} | {who} | {"ok" if ok else "missing"} |' for c, ok, who in verdicts_found]
     if not verdicts_found:
@@ -171,6 +230,8 @@ def report(verdicts_found, titles, advice=''):
         lines += [f'- {t}' for t in titles]
     if advice:
         lines += ['', advice]
+    missing = ','.join(c for c, ok, _ in verdicts_found if not ok)
+    lines += ['', f'<!-- missing: {missing}; approved: {",".join(approved) or "-"} -->']
     return '\n'.join(lines) + '\n'
 
 
@@ -182,7 +243,7 @@ def notice(base, head, repo, branch):
         return
     touched = set(changed(base, head)[1])
     sha = git('rev-parse', '--short', head).strip()
-    for pr in forge.open_prs(repo, branch):
+    for pr in (p['number'] for p in forge.open_prs(repo, branch)):
         common = sorted(touched.intersection(forge.files(repo, pr)))
         if not common:
             continue
@@ -265,7 +326,8 @@ def main(argv):
     if args.comment and args.pr and not alone:
         try:
             forge.comment(args.repo or forge.repo_here(), args.pr, CHECK_MARK,
-                          report(found_verdicts, assumed(args.base, args.head), advice), create=bool(found))
+                          report(found_verdicts, assumed(args.base, args.head), advice, approved),
+                          create=bool(found))
         except forge.ForgeError as e:
             # A pull request from a fork gets a token that cannot write: the verdict above still stands.
             print(f'agreement.py: the comment was not posted: {e}', file=sys.stderr)

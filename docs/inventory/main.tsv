@@ -44,9 +44,9 @@ S-040	Agreement	Change classes detected from the diff against the base: scope, d
 S-041	Agreement	Agreement check in the CI: compares the approvals of the PR with the policy of team.toml read from the base branch, and is required by the protection of main	In	Done	-	S2	brahm	-	D-018
 S-042	Agreement	Proposal before the code: a change of scope above the set price goes in a PR of records only, and the work cites the proposal	In	Done	-	S2	brahm	-	D-018
 S-043	Records	The scope ledger (scope.tsv) keeps the change, who proposed it and the PR; the check compares the change of the PR with that of the inventory	In	Done	-	S1	-	-	Today it keeps the total, which two parallel PRs record wrong
-S-044	Propagation	status.py lists what was agreed since the last session and since the base of the branch, and what that touches in the current work	In	Missing	-	S2	-	-	D-013
+S-044	Propagation	status.py lists what was agreed since the last session and since the base of the branch, and what that touches in the current work	In	Done	-	S2	brahm	-	D-013
 S-045	Propagation	A job after the merge warns the open PRs that the agreed change touches and marks them needs-sync	In	Done	-	S2	brahm	-	D-013
-S-046	Propagation	"Your turn" of the dashboard per person: the proposals waiting for the agreement of each one, with their age	In	Missing	-	S2	-	-	D-013
+S-046	Propagation	"Your turn" of the dashboard per person: the proposals waiting for the agreement of each one, with their age	In	Done	-	S2	brahm	-	D-013
 S-047	Agreement	An assumed decision is confirmed by the approval of the PR that brings it; the check lists the assumed ones in the comment	In	Done	-	S2	brahm	-	D-019
 S-048	Services	scripts/forge.py: one layer for PR, approvals, comment, protection, secret and page, with the GitHub backend; the gate and the scripts stop calling gh directly	In	Done	-	S0	-	-	D-016; docs/specs/S-048-forge.md; comment and address moved to B-010 and B-011
 S-049	Growth	A collaborator joins or leaves and the leader changes (coop-kit member add and remove), with the protection applied again when the team goes from one to two	In	Missing	-	S3	-	-	D-015, D-017
@@ -59,8 +59,8 @@ S-055	Services	Gitea backend: Gitea Actions workflows, branch protection through
 S-056	Services	Parity test: the same list of guarantees checked on GitHub, GitLab and Gitea, which decides whether Gitea stays	In	Missing	-	S6	-	-	D-020
 S-057	Scope	Several collaborators on a project without git, or with only the files of a Claude Project	Out: there is no shared repository	Missing	-	-	-	-	Kept on record (D-022)
 S-058	Scope	Bitbucket, Forgejo and other repository services	Out: outside the three services considered	Missing	-	-	-	-	Kept on record (D-016)
-S-059	Agreement	Time for the leader to answer (response_days in team.toml): after it, the check and status.py guide the author to seek the agreement of the others	In	Partial	-	S2	brahm	-	D-023
-S-060	Propagation	The dashboard measures the wait of the proposals per class and raises the risk of stalled proposals, with what to do: raise the price limit or loosen a class	In	Missing	-	S2	-	-	D-023
+S-059	Agreement	Time for the leader to answer (response_days in team.toml): after it, the check and status.py guide the author to seek the agreement of the others	In	Done	-	S2	brahm	-	D-023
+S-060	Propagation	The dashboard measures the wait of the proposals per class and raises the risk of stalled proposals, with what to do: raise the price limit or loosen a class	In	Done	-	S2	brahm	-	D-023
 S-061	Agents	A required check that fails repeatedly in the PRs of the same agent or model becomes a warning in status.py and calls capture-lesson; the count is never per person	In	Missing	-	S6	-	-	D-023
 S-062	Records	Columns owner and depends in the inventory: who does each item and which item it depends on; check-records refuses an owner outside the team and a circular dependency; a deferred item goes back to the queue without an owner	In	Done	-	S1	-	-	D-025
 S-063	Division	Skill split-work, called by start-project and at the start of each phase: breaks the work into items that fit one session, each with the area it touches and its dependencies; the common base and the contracts come out before the parallel fronts	In	Missing	-	S3	-	-	D-024
