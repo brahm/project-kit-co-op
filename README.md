@@ -99,7 +99,7 @@ Each piece goes in only when the one below it cannot do the job:
 
 1. **Automatic checks**, the base. `scripts/check-all.sh`, hooks and the
    CI fail by themselves when something is forgotten.
-2. **A short skill at the right moment.** 30 skills, each with its moment.
+2. **A short skill at the right moment.** 31 skills, each with its moment.
    You never invoke one.
 3. **A rule**, in `AGENTS.md`, only when nothing else will do.
 
@@ -141,7 +141,7 @@ review and the checks of the CI still hold at each pull request.
 
 | Folder | What it is | Where it goes |
 | --- | --- | --- |
-| `project-template/` | The repository model: `AGENTS.md`, `docs/`, 30 skills, hooks, scripts, and CI with an automatic review | Each project |
+| `project-template/` | The repository model: `AGENTS.md`, `docs/`, 31 skills, hooks, scripts, and CI with an automatic review | Each project |
 | `user-level/` | Your rules and defaults for every project, such as "ask me before a prototype" | Your computer |
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
@@ -311,7 +311,7 @@ backlog items, ranked by importance. One step stays with you:
   `gh pr create` while the change has no recorded review, or has an open
   critical or high finding.
 
-## The 30 skills, and when they run
+## The 31 skills, and when they run
 
 You never invoke a skill. Each reaches the agent three ways: the table of
 rule 2 of `AGENTS.md`, which every agent reads; the description of each
@@ -329,7 +329,7 @@ estimate of time and tokens.
 | `plan-task-set` | `diagnose-bug` | `security-review` | `defer-work` | `close-phase` |
 | `specify-work` | `write-setup-wizard` | `ponytail-audit` | `capture-lesson` | `update-from-template` |
 | `interview-owner` | `ponytail-debt` | `security-audit` | `update-brain` | |
-| `build-prototype` (asks) | | | `report-to-owner` | |
+| `build-prototype` (asks) | | `review-peer-change` | `report-to-owner` | |
 | `propose-change` | `join-project` | | `humanizer` | |
 | `split-work` | `claim-work` | | | |
 | `distribute-work` | `handoff-work` | | | |
@@ -344,13 +344,14 @@ estimate of time and tokens.
 | `start-project` | A repository just made from the template, or a brief for a new project: placeholders, goals, decisions, inventory, roadmap, verification, and the rules, skills and checks fitted to the technology |
 | `plan-task-set` | Before any work: find it in the plan, check decisions, find what was not said, prioritize |
 | `specify-work` | An item whose behaviour no reference defines: acceptance criteria, gaps, assumptions |
-| `interview-owner` | A vague brief or goal (from `start-project` and `specify-work`), or when the maker asks to be questioned: rounds of numbered product questions, each with the recommended answer |
+| `interview-owner` | A vague brief or goal, asked of whoever asked for the work (from `start-project` and `specify-work`), or when the maker asks to be questioned: rounds of numbered product questions, each with the recommended answer |
 | `build-prototype` | Proposed, with its estimate of time and tokens, at the end of `start-project` or in `specify-work` when there are screens or rules the maker has not seen: a throwaway prototype on its own branch, its verdict recorded as a decision |
 | `validate-against-reference` | Before calling behaviour done |
 | `diagnose-bug` | Something broke, a test fails for no clear reason, or a fix did not hold: a loop that reproduces the bug, ranked hypotheses, the fix with a test that failed first, the cause recorded |
 | `write-setup-wizard` | A step only the maker can take (an account, a key, a secret, a dashboard): a script that walks them through it and writes each value where it belongs |
 | `ponytail-debt` | A deliberate shortcut in code: the `shortcut:` comment with its trigger, and the ledger of them |
 | `open-code-review` | Before every pull request (a hook waits for it), or when a review is asked: every file of the change by its rules, findings rated critical to low, the behaviour changes, fixed and recorded for the dashboard |
+| `review-peer-change` | In a team, another member's pull request to read, or a second opinion from another provider: reviewed by the same rules in a worktree of its own, posted as a review that only comments; the approval stays with the person |
 | `security-review` | Before the last commit of every set of tasks, or when a change touches a trust boundary: the security of the change, each finding checked by an agent that did not find it; prevails over the other reviews on security |
 | `ponytail-audit` | When a phase closes, when the kit is adopted in a project under way, or when an audit is asked: the whole repository, ranked, into backlog rows |
 | `security-audit` | When a phase closes (quick, on what changed), in a phase named `Security audit` that the plan puts before each critical milestone, when the kit is adopted (standard, the whole repository), or when a security audit is asked; findings registered in `docs/security/` |
@@ -366,7 +367,7 @@ estimate of time and tokens.
 | `defer-work` | Something is left undone or moves phase |
 | `capture-lesson` | The maker corrects the agent, or a mistake repeats: the lesson and its guard |
 | `update-brain` | The agent learned something the next session will need: the note of its subject in the Second Brain |
-| `report-to-owner` | Any report or pull request description |
+| `report-to-owner` | Any report or pull request description, to whoever asked, in their language |
 | `humanizer` | Before any prose the agent wrote is committed or sent (a page, the README, a HISTORY line, a commit message, a pull request, a report): the last pass, which removes the signs of AI writing without changing what the text says |
 | `close-task-set` | End of a pull request, phase or thread: review, records, checks and report |
 | `close-phase` | End of a phase: backlog to zero, checks, forecast, assumed decisions, lessons |

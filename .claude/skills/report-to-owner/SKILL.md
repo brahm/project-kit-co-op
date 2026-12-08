@@ -1,12 +1,15 @@
 ---
 name: report-to-owner
-description: Use when writing any report, status message, pull request description or summary for the project owner. Applies docs/writing-style.md and makes sure nothing assumed, left undone or moved is hidden.
+description: Use when writing any report, status message, pull request description or summary for the owner or whoever asked for the work. Applies docs/writing-style.md and makes sure nothing assumed, left undone or moved is hidden.
 ---
 
 # Report to the owner
 
-The owner reads the report quickly, often hours later. Write it in the
-owner's language (see `AGENTS.md`) and by `docs/writing-style.md`.
+The report goes to whoever asked for the work: the `Requested-by` of
+its pull request, the owner when nobody else did. They read it quickly,
+often hours later. Write it in the `language` that `docs/team.toml`
+gives that member (the leader's when it names none), and by
+`docs/writing-style.md`.
 
 1. **Outcome first**, in one or two sentences: what is done, with the link
    (pull request, page, file).

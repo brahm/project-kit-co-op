@@ -4,7 +4,7 @@
 These rules apply in every project. When a project has its own AGENTS.md,
 follow it as well; where the two differ, the project wins. In a project
 with `docs/team.toml`, the owner is its leader, and a report goes to
-whoever asked for the work. They name what
+whoever asked for the work, in the language the file gives them. They name what
 must not be forgotten; inside them, how to reach the goal is yours to
 organise.
 

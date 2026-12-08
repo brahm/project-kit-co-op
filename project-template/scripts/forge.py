@@ -9,6 +9,8 @@ Usage:
   scripts/forge.py [--repo R] prs                       the pull requests changed last, as JSON
   scripts/forge.py [--repo R] approvals PR              who approves pull request PR now
   scripts/forge.py [--repo R] approve PR                approve pull request PR as this login
+  scripts/forge.py [--repo R] review PR                 post standard input on PR as a review that
+                                                        only comments
   scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
                                                         --set saves standard input as its value
   scripts/forge.py [--repo R] protect NAME --check C... [--approvals N] [--team]
@@ -117,6 +119,13 @@ def draft(repo, head, base, title, body, ready=False):
 def approve(repo, pr):
     """Approves pull request PR as the login of the CLI; the service refuses the author's own."""
     _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '-f', 'event=APPROVE'])
+
+
+def review(repo, pr, body):
+    """Posts BODY on pull request PR as one review that comments: it neither approves nor asks for
+    changes, which stay a person's act (review-peer-change)."""
+    text = json.dumps({'event': 'COMMENT', 'body': body})
+    _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '--input', '-'], stdin=text)
 
 
 def opened(repo, pr, known=None):
@@ -294,6 +303,7 @@ def main(argv):
     a = sub.add_parser('approvals')
     a.add_argument('pr', type=int)
     sub.add_parser('approve').add_argument('pr', type=int)
+    sub.add_parser('review').add_argument('pr', type=int)
     s = sub.add_parser('secret')
     s.add_argument('name')
     s.add_argument('--set', action='store_true')
@@ -317,6 +327,13 @@ def main(argv):
         elif args.cmd == 'approve':
             approve(repo, args.pr)
             print(f'#{args.pr} approved')
+        elif args.cmd == 'review':
+            body = sys.stdin.read()
+            if not body.strip():
+                print('forge.py: the review is empty; give it on standard input', file=sys.stderr)
+                return 1
+            review(repo, args.pr, body)
+            print(f'The review is on #{args.pr}')
         elif args.cmd == 'secret' and args.set:
             set_secret(repo, args.name, sys.stdin.read())
         elif args.cmd == 'secret':

@@ -9,7 +9,10 @@ description: Use when the brief of a new project is vague (start-project runs it
 
 # Interview the owner until the plan is clear
 
-The owner may not be a programmer. Ask about the product and its use,
+Interview whoever asked for the work (in a team, the member of
+`Requested-by`, in their `language` of `docs/team.toml`); decisions of
+the owner's part still go to the leader (rule 3). The owner may not be
+a programmer. Ask about the product and its use,
 never about the technology: the how is yours (rule 3 of AGENTS.md).
 
 1. **Find the facts yourself first.** What the repository, the brief, the
