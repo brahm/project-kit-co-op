@@ -31,7 +31,7 @@ and the estimate in days (or text, such as "In progress").
 
 | Phase | What it delivers | Inventory rows | Estimate (days) |
 | --- | --- | --- | --- |
-| **K0** Base of the kit | The source of Project Kit 1.22.0 imported in the mould of the original, on a branch that follows it, the name and the version of the kit, both kits on one machine, the checks of the kit in the CI, licence and credit, README and LEIA-ME, the routine to follow the original; ends with the test suite of the original passing under the new name | 7 | 7 |
+| **K0** Base of the kit | The source of Project Kit 1.22.0 imported in the mould of the original, on a branch that follows it, the name and the version of the kit, both kits on one machine, the checks of the kit in the CI, licence and credit, README and LEIA-ME, the routine to follow the original; ends with the test suite of the original passing under the new name | 7 | Done in 1 (estimate 7) |
 | **S0** Foundation | The team in team.toml, the service layer with the GitHub backend, protection of main by the size of the team, review gate in the CI, conventions, the team scenario of the test suite | 10 | 7 |
 | **S1** Records without conflict | One file per decision, fragments of HISTORY and of the log, record TSVs joined by id, scope ledger by change, owner and dependencies of each item in the inventory, dashboard generated after the merge, sessions per person, conversion of the records of the original kit | 10 | 7 |
 | **S2** Agreement and propagation | Change classes, the Agreement check, proposal before the code, what was agreed in status.py, notice to the affected PRs, "Your turn" per person, time for the leader to answer, the wait of the proposals measured | 11 | 8 |
@@ -41,7 +41,7 @@ and the estimate in days (or text, such as "In progress").
 | **S6** Services, agents and machines | GitLab and Gitea backends and the parity test, Pi and OpenCode, desktop without a terminal, pinned versions, personal files, update of the kit, migration of a project from the original kit, repeated failure of a check treated as a lesson | 11 | 14 |
 | **S7** Pilot and release | Two weeks with 2 or 3 people and different agents on a real project, the landing page in two languages, and release 1.0.0 | 4 | 13 |
 
-**Estimate: about 76 working days**, between 60 and 105. It is an
+**Estimate: about 70 working days**, between 54 and 99, after K0 took 1 day of its 7. It is an
 estimate, not a commitment, and each phase corrects it when it ends.
 
 A phase whose name begins with `Security audit` is a milestone that the

@@ -3,6 +3,13 @@
 kind	id	state
 backlog	B-001	done
 backlog	B-002	done
+backlog	B-003	open
+backlog	B-004	open
+backlog	B-005	open
+backlog	B-006	open
+backlog	B-007	open
+backlog	B-008	open
+backlog	B-009	open
 item	S-001	missing
 item	S-002	missing
 item	S-003	missing
@@ -86,7 +93,7 @@ item	S-080	missing
 item	S-081	missing
 item	S-082	out
 item	S-083	out
-phase	K0	in-progress
+phase	K0	done
 phase	S0	not-started
 phase	S1	not-started
 phase	S2	not-started

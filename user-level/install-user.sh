@@ -64,7 +64,7 @@ import re, sys
 path, rules = sys.argv[1], open(sys.argv[2], encoding='utf-8').read()
 text = open(path, encoding='utf-8').read()
 block = re.compile(r'<!-- project-kit-co-op: working rules, begin -->.*?<!-- project-kit-co-op: working rules, end -->\n?', re.S)
-if 'agent-project-kit: working rules, begin' in text:
+if 'agent-project-kit: working rules, begin' in text:  # the original's block
     rules = ''  # the original's block holds nearly the same rules; one copy is read
 if block.search(text):
     text = block.sub(lambda m: rules, text)

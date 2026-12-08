@@ -29,6 +29,13 @@ original Project Kit (D-034), and the kit that runs this project.
 - **Before you push** a change to the product, run `tools/build-kit.py`
   when a skill or the template's `review.yml` changed, and
   `tools/test-kit.sh`; the CI runs the same test (`kit.yml`).
+- **The rules for changing the product** are the original's, in its
+  `AGENTS.md` (`git show upstream/project-kit:AGENTS.md`): keep the kit
+  light (a check before a line in a skill before a rule), change every
+  copy of a rule or a skill together (`project-template/AGENTS.md`,
+  `user-level/AGENTS.global.md`, `desktop/project-instructions.md`, the
+  tables of `README.md` and `LEIA-ME.md`), and edit what the landing
+  page reads, never the page.
 - **When another pull request was merged** while yours was open, merge
   `main` into yours with git: `HISTORY.md` and the records join by
   themselves (`.gitattributes`); take the next kit version if the other

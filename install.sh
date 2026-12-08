@@ -631,6 +631,7 @@ cmd_update() {
 cmd_github() {
     local dir=${TARGET:-.} repo
     dir=$(cd "$dir" && pwd)
+    refuse_original "$dir"
     need_gh
     repo=$(origin_repo "$dir")
     [ -n "$repo" ] || die "$dir has no GitHub remote origin"

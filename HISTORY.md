@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.1.0 (unreleased)
 
+* Fixed: `coop-kit github` also refuses a project of the original, and
+  the test suite tries the refusal on every command and refuses a line of
+  the product that names the original's command, variables or markers
+  without saying so (#8).
 * Changed: The kit stands on version 1.23.1 of the original, whose
   installer leaves a project of the Co-op kit as it is; with the Co-op
   installer leaving a project of the original alone, neither kit goes

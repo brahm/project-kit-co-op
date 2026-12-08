@@ -33,6 +33,31 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: phase K0 closed
+
+- Pull requests 3 to 7 entered `main` at Brahm's request, in order, as
+  merge commits. K0 had its 7 items done and its backlog at zero.
+- The audit of the repository (`docs/audits/2026-12-07.md`) found
+  nothing critical or high, 8 medium and 5 low. Six were fixed in the
+  pull request of the close: `coop-kit github` now refuses a project of
+  the original, the refusal is tested on every command, a check refuses
+  a line of the product that keeps the original's names, the section
+  "Two kits" of `AGENTS.md` points to the original's rules for changing
+  the product, and two lines of `docs/upstream.md` were corrected. Four
+  moved to S0 (B-003 to B-006).
+- The security audit (`quick`, the whole repository, the first one)
+  confirmed nothing and left three leads that need a fact from outside
+  the source, registered as S-001 to S-003 in `docs/security` and moved
+  to S0 as B-007 to B-009. It ended `incomplete`: one candidate was not
+  validated within its budget of 14 agents, and its roles ran one after
+  the other in one context, not isolated. The next audit takes both.
+- The estimate: K0 took 1 day of its 7, because the import and the
+  renames were mechanical. The total went from about 76 days to about 70
+  (54 to 99), without extrapolating the saving to the other phases.
+- Left for Brahm: the assumed decisions D-034, D-035 and D-039, and how
+  the version moves before 1.0.0 (B-004). The installed kit stays at
+  1.22.0 until B-003.
+
 ### 2026-12-08: B-002 done in the original, and 1.23.1 taken
 
 - Brahm chose to fix B-002 in the original. Pull request 44 of
