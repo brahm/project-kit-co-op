@@ -8,7 +8,7 @@ project, and how the project and the template stay in step.
 | | |
 | --- | --- |
 | Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
-| Kit version | 0.2.0 |
+| Kit version | 0.3.0 |
 | Original | Project Kit 1.23.1 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit
@@ -33,6 +33,7 @@ project, and how the project and the template stay in step.
 | `scripts/check-docs.py` | Links between pages resolve, ids cited exist, the decision log is well formed, no placeholder is left | In `check-all.sh` |
 | `scripts/check-records.py` | The dashboard was recorded, and a change comes with its HISTORY line and its project log entry | In `check-all.sh` and on pull requests |
 | `docs/team.toml` and `scripts/team.py` | Who is in the project, who leads it and who agrees to each class of change. `team.py` checks the file, says who the collaborator of a session is (`who`), who must agree to a change and whether they did (`agreement`), adds a member (`add`), and writes `.github/CODEOWNERS` with the leader (`codeowners`) | `check` in `check-all.sh`; `codeowners` by `init-project.sh` and again when the leader changes; `add` by the installer's `--member` |
+| `scripts/ids.py` | The ids of the records (`D-`, `B-`, `L-` and the inventory's) across the branches of the team: `next` gives the next free one, looking at `main` and the branches of the open pull requests; `check` names an id that another branch also took; `renumber` gives a row another id and changes its citations | `next` when a row is added (`record-decision`, `defer-work`, `capture-lesson`, `plan-task-set`); `check` before taking `main` (`close-task-set`) |
 | `scripts/check-pr.py` | The conventions of a pull request: `Requested-by` (a member) and `Agent` in its description, the name of its branch, the subjects of its commits ([CONTRIBUTING.md](../CONTRIBUTING.md)) | On every pull request, in CI |
 | `scripts/forge.py` | The one place where the scripts talk to the repository service: the repository, its recent pull requests, who approves one, the comments of the CI, a secret, and the protection of `main`. GitHub is its only backend so far | Called by `dashboard.py`, `review.py record --ci` and `setup-github.sh` |
 | `scripts/setup-github.sh` | Turns the automatic review on for the GitHub repository: the secret of the owner's Claude plan and the rules of `main` ([below](#the-automatic-review)) | Once, by the owner on their computer; again when the token expires |

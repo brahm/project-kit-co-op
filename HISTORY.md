@@ -7,6 +7,13 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.3.0 (unreleased)
+
+* Added: `scripts/ids.py` gives the next free id of a record looking at
+  `main` and the branches of the open pull requests, names an id another
+  branch also took, and renumbers a row with its citations; the skills
+  that add a row use it (#20).
+
 ## Changes in 0.2.0 (2026-12-08)
 
 * Removed: `docs/team.toml` holds no contact of a person: the optional

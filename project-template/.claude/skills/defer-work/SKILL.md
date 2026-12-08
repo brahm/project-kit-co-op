@@ -10,7 +10,8 @@ is moved to a later phase:
 
 1. **Add a row** to `docs/backlog/deferred.tsv` (tab-separated, keep the
    `#` header lines), in the same change:
-   - `id`: the next free `B-nnn` (never reuse one);
+   - `id`: the next free `B-nnn`, from `python3 scripts/ids.py next B
+     --fetch`, which also sees the open pull requests (never reuse one);
    - `date`: today, `YYYY-MM-DD`;
    - `item`: what was not done, in one sentence;
    - `rows`: the inventory ids it belongs to, or `-`;

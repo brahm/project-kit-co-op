@@ -1231,6 +1231,17 @@ git fetch -q origin && git merge -q --no-edit origin/main || fail 'the records o
 has "$(cat HISTORY.md)" 'Notes of ana' && has "$(cat HISTORY.md)" 'Notes of bia'
 has "$(cat docs/project-log.md)" 'notes of ana' && has "$(cat docs/project-log.md)" 'notes of bia'
 python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the joined records'
+# S-010: two decisions at once. Ana pushes D-004; Bia's next id sees it on the remote.
+decide() { sed -i "0,/^| --- | --- | --- | --- |\$/s//&\n| $1 | 2026-12-08 | $2 | Current |/" docs/decisions.md; }
+(cd "$WORK/ana" && git checkout -qb ana/decide && decide D-004 'Ana decides' && git commit -qam 'Decide D-004' \
+    && git push -q origin ana/decide)
+[ "$(python3 scripts/ids.py next D --fetch)" = D-005 ] || fail 'the next id ignores a pushed branch'
+# Bia took D-004 before Ana pushed: check names the clash, renumber moves her row and its citations.
+decide D-004 'Bia decides' && sed -i 's/Notes of bia (#1)/Notes of bia, after D-004 (#1)/' HISTORY.md
+must_fail 'an id taken on another branch' 'D-004 is also new on origin/ana/decide' python3 scripts/ids.py check
+python3 scripts/ids.py renumber D-004 "$(python3 scripts/ids.py next D)" >/dev/null || fail 'renumber'
+has "$(cat docs/decisions.md)" '| D-005 | 2026-12-08 | Bia decides' && has "$(cat HISTORY.md)" 'after D-005'
+python3 scripts/ids.py check >/dev/null || fail 'the clash after renumber'
 cd "$WORK"
 echo 'ok'
 

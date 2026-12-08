@@ -33,6 +33,20 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the ids of the records across branches (S-010, #20)
+
+- Phase S1 started. `scripts/ids.py` reads the registers of `D-`, `B-`,
+  `L-` and the inventory's prefixes in the working tree and in every
+  branch pushed to `origin`: `next` gives the number above all of them,
+  `check` names an id this branch added that `main` or another branch
+  added too since they parted, and `renumber` moves a row and its
+  citations, refusing once `main` is in (the two rows could no longer be
+  told apart).
+- The skills that add a row take the id from `next`, and
+  `close-task-set` runs `check` before taking `main`. No check in the
+  CI: `check-docs.py` already refuses a repeated id on the merge result.
+- The template's version moves to 0.3.0, unreleased, for S1 (D-041).
+
 ### 2026-12-08: the close of phase S0 (#19)
 
 - Pull requests #9 to #18 were merged into `main` in order, with

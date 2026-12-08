@@ -27,8 +27,8 @@ have wanted something else and would notice the difference.
 ## When the owner decides
 
 1. **`docs/decisions.md`**: add a row at the top of "Current" with the
-   next free `D-nnn`, the date, the decision in one or two sentences, and
-   `Current`. When the owner confirms an assumed decision, change its
+   next free `D-nnn` (`python3 scripts/ids.py next D --fetch`), the
+   date, the decision in one or two sentences, and `Current`. When the owner confirms an assumed decision, change its
    status to `Current`.
 2. **If it replaces a decision**, never erase the old one: set its status
    to `Replaced by D-nnn` and move it to "Replaced".
