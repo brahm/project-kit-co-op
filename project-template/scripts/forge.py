@@ -10,8 +10,9 @@ Usage:
   scripts/forge.py [--repo R] approvals PR              who approves pull request PR now
   scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
                                                         --set saves standard input as its value
-  scripts/forge.py [--repo R] protect NAME --check C... [--approvals N]
-                                                        write the protection of the default branch
+  scripts/forge.py [--repo R] protect NAME --check C... [--approvals N] [--team]
+                                                        write the protection of the default branch;
+                                                        --team: up to date with it, and no bypass
 
 The other scripts import it (`prs`, `ci_comments`, `approvals`) or run it
 (`setup-github.sh`), and none of them runs the service's CLI itself. A
@@ -101,37 +102,42 @@ def set_secret(repo, name, value):
     _run(['secret', 'set', name, '--repo', repo], stdin=value)
 
 
-def ruleset(name, checks, approvals_needed=0):
-    """The protection of the default branch, as a GitHub ruleset."""
+def ruleset(name, checks, approvals_needed=0, team=False):
+    """The protection of the default branch, as a GitHub ruleset. TEAM, two collaborators or more:
+    the branch must be up to date with it, nobody bypasses the approval of another person, and that
+    approval stands in for the code owner's."""
     return {
         'name': name,
         'target': 'branch',
         'enforcement': 'active',
         'conditions': {'ref_name': {'include': ['~DEFAULT_BRANCH'], 'exclude': []}},
-        # The repository's admins may merge a pull request that waits for
-        # them, through the pull request only: never a direct push.
-        'bypass_actors': [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'pull_request'}],
+        # Alone, the owner cannot approve their own pull request: the admins
+        # may merge one that waits for them, through the pull request only.
+        'bypass_actors': [] if team else [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'pull_request'}],
         'rules': [
             {'type': 'deletion'},
             {'type': 'non_fast_forward'},
             {'type': 'pull_request', 'parameters': {
                 'required_approving_review_count': approvals_needed,
-                'require_code_owner_review': True,       # .github/ and the review's judge wait for a code owner
+                # Alone, .github/ and the review's judge wait for the owner. In a
+                # team the leader, the one code owner, could never approve their
+                # own change: another person's approval guards it instead.
+                'require_code_owner_review': not team,
                 'dismiss_stale_reviews_on_push': False,
                 'require_last_push_approval': False,
                 'required_review_thread_resolution': False}},
             {'type': 'required_status_checks', 'parameters': {
-                'strict_required_status_checks_policy': False,
+                'strict_required_status_checks_policy': team,
                 'required_status_checks': [{'context': c} for c in checks]}},
         ],
     }
 
 
-def protect(repo, name, checks, approvals_needed=0):
+def protect(repo, name, checks, approvals_needed=0, team=False):
     """Writes the protection NAME of the default branch; 'created' or 'updated'."""
     found = _run(['api', f'repos/{repo}/rulesets?includes_parents=false',
                   '--jq', f'.[] | select(.name == {json.dumps(name)}) | .id']).split()
-    body = json.dumps(ruleset(name, checks, approvals_needed))
+    body = json.dumps(ruleset(name, checks, approvals_needed, team))
     if found:
         _run(['api', '-X', 'PUT', f'repos/{repo}/rulesets/{int(found[0])}', '--input', '-'], stdin=body)
         return 'updated'
@@ -155,6 +161,7 @@ def main(argv):
     r.add_argument('name')
     r.add_argument('--check', action='append', default=[])
     r.add_argument('--approvals', type=int, default=0)
+    r.add_argument('--team', action='store_true')
     args = p.parse_args(argv)
     try:
         if args.cmd == 'login':
@@ -172,7 +179,7 @@ def main(argv):
         elif args.cmd == 'secret':
             return 0 if has_secret(repo, args.name) else 1
         else:
-            print(protect(repo, args.name, args.check, args.approvals))
+            print(protect(repo, args.name, args.check, args.approvals, args.team))
     except ForgeError as e:
         print(f'forge.py: {e}', file=sys.stderr)
         return 1

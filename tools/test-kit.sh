@@ -931,6 +931,25 @@ has "$(cat "$FAKE_GH/ruleset.log")" 'POST repos/ana/demo/rulesets'
 "$KIT/install.sh" new demo --no-user </dev/null >"$WORK/again.log" 2>&1 || { cat "$WORK/again.log"; fail 'install.sh new, again'; }
 has "$(cat "$WORK/again.log")" 'already set, kept'
 has "$(tail -n 1 "$FAKE_GH/ruleset.log")" 'PUT repos/ana/demo/rulesets/7'
+# S-003: from two members on, another person approves, on an up-to-date branch, with no bypass.
+cp demo/docs/team.toml "$WORK/demo-team.toml"
+printf '\n[[member]]\nhandle = "bia"\nlanguage = "en"\ntimezone = "UTC"\n' >>demo/docs/team.toml
+has "$(demo/scripts/setup-github.sh --no-token </dev/null)" 'the approval of another person (2 members in docs/team.toml)'
+python3 - "$FAKE_GH/ruleset.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+rules = {x['type']: x.get('parameters') for x in r['rules']}
+assert rules['pull_request']['required_approving_review_count'] == 1, 'a team needs the approval of another person'
+assert rules['pull_request']['require_code_owner_review'] is False, 'the leader could never approve their own change'
+assert rules['required_status_checks']['strict_required_status_checks_policy'] is True, 'the branch must be up to date'
+assert r['bypass_actors'] == [], 'nobody bypasses in a team'
+PY
+# A team that cannot be read writes no ruleset, never the weaker one.
+sed -i 's/^leader = .*/leader = "zed"/' demo/docs/team.toml
+before=$(wc -l <"$FAKE_GH/ruleset.log")
+has "$(demo/scripts/setup-github.sh --no-token </dev/null)" 'Ruleset: not saved, the team is not known'
+[ "$(wc -l <"$FAKE_GH/ruleset.log")" = "$before" ] || fail 'a ruleset was written for a team that cannot be read'
+cp "$WORK/demo-team.toml" demo/docs/team.toml
 # Without rulesets (GitHub Free, private) or with a token that is not one, it says so and goes on.
 rm "$FAKE_GH/ruleset.json"
 out=$(FAKE_GH_FREE=1 CLAUDE_CODE_OAUTH_TOKEN=not-a-token demo/scripts/setup-github.sh --replace-token </dev/null)

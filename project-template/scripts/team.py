@@ -6,6 +6,7 @@
 Usage:
   scripts/team.py check                          the file is well formed
   scripts/team.py who                            the handle of the collaborator of this session
+  scripts/team.py size                           how many members the team has
   scripts/team.py agreement CLASS --author H [--approved A,B]
                                                  who must agree to a change of CLASS by H;
                                                  with --approved, exit 0 when they did
@@ -163,6 +164,7 @@ def main(argv):
     sub = p.add_subparsers(dest='cmd', required=True)
     sub.add_parser('check')
     sub.add_parser('who')
+    sub.add_parser('size')
     a = sub.add_parser('agreement')
     a.add_argument('cls', metavar='CLASS', choices=CLASSES)
     a.add_argument('--author', required=True)
@@ -178,6 +180,8 @@ def main(argv):
     if args.cmd == 'check':
         n = len(team['member'])
         print(f"The team: {n} member{'s' if n > 1 else ''}, led by {team['leader']}")
+    elif args.cmd == 'size':
+        print(len(team['member']))
     elif args.cmd == 'who':
         me = who(team)
         if not me:

@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: The protection of `main` follows the size of the team in
+  `docs/team.toml`: alone as before; from two members on,
+  `setup-github.sh` asks for the approval of another person, on a branch
+  up to date with `main`, with no bypass (#13).
 * Added: The checks of a pull request fail when its code has no review
   recorded, or one left a critical or high finding open
   (`review.py check --strict`); they also check the team, the security
