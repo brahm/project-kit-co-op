@@ -1,3 +1,8 @@
+Requested-by: LOGIN
+Agent: NAME
+
+<!-- Who asked for this change (their login in docs/team.toml) and the agent and model that wrote it, or none. The CI checks both lines. -->
+
 ## What this changes
 
 <!-- The result first, in one or two sentences, in plain words. -->

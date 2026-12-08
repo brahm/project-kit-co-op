@@ -10,6 +10,7 @@
 /.claude/skills/security-review/ @brahm
 /.claude/skills/security-audit/ @brahm
 /docs/review.md @brahm
+/docs/team.toml @brahm
 /project-template/scripts/review-report.py @brahm
 /project-template/.claude/skills/open-code-review/ @brahm
 /project-template/.opencodereview/ @brahm

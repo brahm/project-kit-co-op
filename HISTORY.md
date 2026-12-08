@@ -7,8 +7,26 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.2.0 (unreleased)
+## Changes in 0.2.0 (2026-12-08)
 
+* Removed: `docs/team.toml` holds no contact of a person: the optional
+  `email` of a member is gone, and `team.py check` refuses any field but
+  the handle, the language and the time zone (#19).
+* Fixed: Taking `main` into a pull request no longer loses its code
+  review: the fingerprint of a change leaves out the context, the hashes
+  and the line numbers that a merge moves (#19).
+* Fixed: The checks run again when the description of a pull request is
+  edited, and `close-task-set` tells the agent to start it with
+  `Requested-by` and `Agent` (#19).
+* Fixed: `init-project.sh` takes the leader from the login `gh` is signed
+  in as before the owner of the repository, as the installer does (#19).
+* Fixed: `install.sh detect` reads `docs/team.toml` as data and runs no
+  script of the folder it looks at, and `setup-github.sh` passes the
+  token only through the kit's own `forge.py` (#19).
+* Fixed: `install.sh new` run again after a failed `--member` adds the
+  member, and `team.py add` skips a member already in the team (#19).
+* Changed: The kit that runs this repository is updated to the template
+  of 0.2.0, with a team of one, its leader Brahm (#19).
 * Added: Text files are LF in every checkout (`.gitattributes`), and
   `check-docs.py` names a copy of the skills of `.agents` or `.pi` that
   lags behind `.claude/skills`, or a link that a clone made without links

@@ -162,9 +162,19 @@ def fingerprint(base, head=None):
     """The hash of the change against the merge base, or '' for no change: HEAD with the working
     tree, or the commit HEAD names (the CI checks out a merge commit, not the pull request's)."""
     merge = git('merge-base', base, head or 'HEAD').strip()
-    diff = git('diff', '--no-ext-diff', '--no-textconv', '--no-color', merge, *([head] if head else []),
-               '--', '.', *NOT_REVIEWED)
-    return hashlib.sha256(diff.encode()).hexdigest()[:16] if diff.strip() else ''
+    diff = git('diff', '--no-ext-diff', '--no-textconv', '--no-color', '--unified=0', merge,
+               *([head] if head else []), '--', '.', *NOT_REVIEWED)
+    # Without context, blob hashes and line numbers: a merge of the main branch moves those though
+    # the change is the same, and the review would be lost. A binary file shows only in its hashes.
+    kept, index = [], ''
+    for line in diff.splitlines():
+        if line.startswith('index '):
+            index = line
+            continue
+        kept += [index] if line.startswith('Binary files ') else []
+        kept.append(re.sub(r'^@@ .*', '@@', line))
+    kept = '\n'.join(kept)
+    return hashlib.sha256(kept.encode()).hexdigest()[:16] if diff.strip() else ''
 
 
 def ocr_plan(ocr, base, rule):
@@ -432,16 +442,13 @@ def summarise(data):
 
 
 def record_ci(pr):
-    """Adds the review that the workflow posted on pull request PR, read with the GitHub CLI."""
+    """Adds the review that the workflow posted on pull request PR, read through scripts/forge.py."""
     config = (ROOT / 'docs/dashboard/config.toml').read_text(encoding='utf-8')
     repo = re.search(r'^repo\s*=\s*"([^"]+)"', config, re.M)
     if not repo:
         raise RuntimeError('docs/dashboard/config.toml names no repo')
-    # Only the workflow's own comment counts: anyone can write a comment that looks like it.
-    jq = ('.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- automatic-review -->")))'
-          ' | .body')
-    out = subprocess.run(['gh', 'api', f'repos/{repo[1]}/issues/{int(pr)}/comments', '--paginate', '--jq', jq],
-                         capture_output=True, text=True, check=True).stdout
+    import forge   # beside this script; the workflow runs this file alone, without it, and never --ci
+    out = forge.ci_comments(repo[1], pr, '<!-- automatic-review -->')
     found = re.findall(r'<!-- review-data (\{[^<>]*\}) -->', out)
     if not found:
         raise RuntimeError(f'pull request #{pr} has no automatic review yet')

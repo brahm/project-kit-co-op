@@ -2,6 +2,6 @@
 # SPDX-License-Identifier: MIT
 key	value	source
 baseline_date	2026-12-02	docs/roadmap.md, the day the plan was written
-days_low	54	docs/roadmap.md
-days_likely	70	docs/roadmap.md
-days_high	99	docs/roadmap.md
+days_low	49	docs/roadmap.md
+days_likely	65	docs/roadmap.md
+days_high	94	docs/roadmap.md

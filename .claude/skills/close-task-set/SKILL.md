@@ -47,7 +47,10 @@ whole life of the project.
 10. **Checks**: run `scripts/check-all.sh` once, after the records: it
     also checks that they were updated. Report failures as they are; never
     loosen a test to pass.
-11. **Automatic review**: once the pull request is open, read the comment
+11. **Pull request**: its description starts with `Requested-by: LOGIN`
+    (who asked; `scripts/team.py who` names you) and `Agent: NAME`, then
+    follows `.github/pull_request_template.md`, which `gh pr create
+    --body` does not read. Once it is open, read the comment
     of `.github/workflows/review.yml` and record it for the dashboard
     (`python3 scripts/review.py record --ci <PR>`). Fix what is critical,
     high or medium, or answer in the pull request why a finding is wrong;

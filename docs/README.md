@@ -7,6 +7,7 @@ person.
 | Page | Read it to know |
 | --- | --- |
 | [goals.md](goals.md) | What the project is trying to be, and the rules of its target |
+| [team.toml](team.toml) | Who is in the project, who leads it, and who gives the agreement for each class of change |
 | [decisions.md](decisions.md) | Every decision of the project, and the ones each replaced |
 | [architecture.md](architecture.md) | The parts of the system, their boundaries and how data flows, with diagrams |
 | [plan.md](plan.md) | The plan of the kit: a kit of its own made from the original, the team that grows, the agreement and the propagation of changes, the division of the work, the repository services and each scenario of the original kit |

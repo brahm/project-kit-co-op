@@ -64,8 +64,11 @@ ask NAME 'Project name' "$DIR_NAME"
 ask SUMMARY 'One-line summary (completes "NAME is ...")' 'a new project'
 ask OWNER 'Owner (who decides and approves)' "${GIT_USER:-the owner}"
 ask REPO 'GitHub repository owner/name (empty for none)' "$GIT_REPO"
-# A login is letters, digits and inner hyphens: the git user "Ana Lima" becomes ana-lima.
-GUESS=${REPO%%/*}
+# The login the CLI of GitHub is signed in as, as the installer gives it; then the owner of the
+# repository, which may be an organisation; then the git user "Ana Lima" as ana-lima.
+GUESS=
+[ -n "$LEADER" ] || ! command -v gh >/dev/null || GUESS=$(gh api user --jq .login 2>/dev/null </dev/null || true)
+[ -n "$GUESS" ] || GUESS=${REPO%%/*}
 [ -n "$GUESS" ] || GUESS=$(printf '%s' "${GIT_USER:-$OWNER}" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
 ask LEADER "Leader's login on the repository service" "$GUESS"
 ask REPO_LANG 'Language of the repository' 'English'

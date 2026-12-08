@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
+# SPDX-License-Identifier: MIT
+"""The one place where the kit's scripts talk to the repository service.
+
+Usage:
+  scripts/forge.py [--repo OWNER/NAME] repo             the repository of this folder
+  scripts/forge.py login                                the login the service's CLI is signed in as
+  scripts/forge.py [--repo R] prs                       the pull requests changed last, as JSON
+  scripts/forge.py [--repo R] approvals PR              who approves pull request PR now
+  scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
+                                                        --set saves standard input as its value
+  scripts/forge.py [--repo R] protect NAME --check C... [--approvals N] [--team]
+                                                        write the protection of the default branch;
+                                                        --team: up to date with it, and no bypass
+
+The other scripts import it (`prs`, `ci_comments`, `approvals`) or run it
+(`setup-github.sh`), and none of them runs the service's CLI itself. A
+secret goes from standard input to the CLI through a pipe, never on a
+command line. `protect` prints `created` or `updated`; when the service
+refuses it exits 1 with the service's message, which the caller reads.
+"""
+import argparse
+import json
+import subprocess
+import sys
+
+# The GitHub backend, through its CLI, is the only one so far: the GitLab
+# and Gitea backends of the Co-op kit's plan add theirs, and the choice of
+# one by the remote.
+CLI = 'gh'
+CI_ACCOUNT = 'github-actions[bot]'
+
+
+class ForgeError(RuntimeError):
+    """The service or its CLI refused or did not answer; the message is the service's."""
+
+
+def _run(args, stdin=None, timeout=60):
+    try:
+        done = subprocess.run([CLI, *args], input=stdin, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ForgeError(f'{CLI} did not run: {e}') from e
+    if done.returncode:
+        raise ForgeError((done.stderr or done.stdout).strip() or f'{CLI} failed')
+    return done.stdout
+
+
+def repo_here():
+    """The owner/name of the repository of the current folder."""
+    out = _run(['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner']).strip()
+    if not out:
+        raise ForgeError('no repository found here; give it with --repo owner/name')
+    return out
+
+
+def login():
+    """The login the service's CLI is signed in as."""
+    return _run(['api', 'user', '--jq', '.login']).strip()
+
+
+def prs(repo, count=10):
+    """The pull requests changed most recently, newest first: number, title, state, date, url."""
+    out = json.loads(_run(['api', '-X', 'GET', 'search/issues', '-f', f'q=repo:{repo} is:pr',
+                           '-f', 'sort=updated', '-f', 'order=desc', '-f', f'per_page={count}']))
+    rows = []
+    for it in out['items']:
+        merged = (it.get('pull_request') or {}).get('merged_at')
+        rows.append({'number': it['number'], 'title': it['title'], 'state': 'merged' if merged else it['state'],
+                     'date': (merged or it['updated_at'])[:10], 'url': it['html_url']})
+    return rows
+
+
+def ci_comments(repo, pr, marker):
+    """The bodies of the comments the CI's own account left on pull request PR that start with MARKER."""
+    # Only that account counts: anyone can write a comment that looks like the CI's.
+    jq = f'.[] | select(.user.login == "{CI_ACCOUNT}" and (.body | startswith({json.dumps(marker)}))) | .body'
+    return _run(['api', f'repos/{repo}/issues/{int(pr)}/comments', '--paginate', '--jq', jq])
+
+
+def approved(reviews):
+    """The logins whose latest review approves, from reviews in the order they were given."""
+    state = {}
+    for r in reviews:
+        # A comment leaves the earlier verdict standing; a request for changes or a dismissal ends an approval.
+        if r.get('state') in ('APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'):
+            state[(r.get('user') or {}).get('login')] = r['state']
+    return sorted(login for login, s in state.items() if login and s == 'APPROVED')
+
+
+def approvals(repo, pr):
+    """Who approves pull request PR now."""
+    out = _run(['api', f'repos/{repo}/pulls/{int(pr)}/reviews', '--paginate', '--jq', '.[]'])
+    return approved(json.loads(line) for line in out.splitlines() if line.strip())
+
+
+def has_secret(repo, name):
+    return any(line.split('\t')[0] == name for line in _run(['secret', 'list', '--repo', repo]).splitlines())
+
+
+def set_secret(repo, name, value):
+    _run(['secret', 'set', name, '--repo', repo], stdin=value)
+
+
+def ruleset(name, checks, approvals_needed=0, team=False):
+    """The protection of the default branch, as a GitHub ruleset. TEAM, two collaborators or more:
+    the branch must be up to date with it, nobody bypasses the approval of another person, and that
+    approval stands in for the code owner's."""
+    return {
+        'name': name,
+        'target': 'branch',
+        'enforcement': 'active',
+        'conditions': {'ref_name': {'include': ['~DEFAULT_BRANCH'], 'exclude': []}},
+        # Alone, the owner cannot approve their own pull request: the admins
+        # may merge one that waits for them, through the pull request only.
+        'bypass_actors': [] if team else [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'pull_request'}],
+        'rules': [
+            {'type': 'deletion'},
+            {'type': 'non_fast_forward'},
+            {'type': 'pull_request', 'parameters': {
+                'required_approving_review_count': approvals_needed,
+                # Alone, .github/ and the review's judge wait for the owner. In a
+                # team the leader, the one code owner, could never approve their
+                # own change: another person's approval guards it instead.
+                'require_code_owner_review': not team,
+                'dismiss_stale_reviews_on_push': False,
+                'require_last_push_approval': False,
+                'required_review_thread_resolution': False}},
+            {'type': 'required_status_checks', 'parameters': {
+                'strict_required_status_checks_policy': team,
+                'required_status_checks': [{'context': c} for c in checks]}},
+        ],
+    }
+
+
+def protect(repo, name, checks, approvals_needed=0, team=False):
+    """Writes the protection NAME of the default branch; 'created' or 'updated'."""
+    found = _run(['api', f'repos/{repo}/rulesets?includes_parents=false',
+                  '--jq', f'.[] | select(.name == {json.dumps(name)}) | .id']).split()
+    body = json.dumps(ruleset(name, checks, approvals_needed, team))
+    if found:
+        _run(['api', '-X', 'PUT', f'repos/{repo}/rulesets/{int(found[0])}', '--input', '-'], stdin=body)
+        return 'updated'
+    _run(['api', '-X', 'POST', f'repos/{repo}/rulesets', '--input', '-'], stdin=body)
+    return 'created'
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--repo')
+    sub = p.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('repo')
+    sub.add_parser('login')
+    sub.add_parser('prs')
+    a = sub.add_parser('approvals')
+    a.add_argument('pr', type=int)
+    s = sub.add_parser('secret')
+    s.add_argument('name')
+    s.add_argument('--set', action='store_true')
+    r = sub.add_parser('protect')
+    r.add_argument('name')
+    r.add_argument('--check', action='append', default=[])
+    r.add_argument('--approvals', type=int, default=0)
+    r.add_argument('--team', action='store_true')
+    args = p.parse_args(argv)
+    try:
+        if args.cmd == 'login':
+            print(login())
+            return 0
+        repo = args.repo or repo_here()
+        if args.cmd == 'repo':
+            print(repo)
+        elif args.cmd == 'prs':
+            print(json.dumps(prs(repo), indent=1))
+        elif args.cmd == 'approvals':
+            print('\n'.join(approvals(repo, args.pr)))
+        elif args.cmd == 'secret' and args.set:
+            set_secret(repo, args.name, sys.stdin.read())
+        elif args.cmd == 'secret':
+            return 0 if has_secret(repo, args.name) else 1
+        else:
+            print(protect(repo, args.name, args.check, args.approvals, args.team))
+    except ForgeError as e:
+        print(f'forge.py: {e}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

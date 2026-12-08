@@ -162,9 +162,19 @@ def fingerprint(base, head=None):
     """The hash of the change against the merge base, or '' for no change: HEAD with the working
     tree, or the commit HEAD names (the CI checks out a merge commit, not the pull request's)."""
     merge = git('merge-base', base, head or 'HEAD').strip()
-    diff = git('diff', '--no-ext-diff', '--no-textconv', '--no-color', merge, *([head] if head else []),
-               '--', '.', *NOT_REVIEWED)
-    return hashlib.sha256(diff.encode()).hexdigest()[:16] if diff.strip() else ''
+    diff = git('diff', '--no-ext-diff', '--no-textconv', '--no-color', '--unified=0', merge,
+               *([head] if head else []), '--', '.', *NOT_REVIEWED)
+    # Without context, blob hashes and line numbers: a merge of the main branch moves those though
+    # the change is the same, and the review would be lost. A binary file shows only in its hashes.
+    kept, index = [], ''
+    for line in diff.splitlines():
+        if line.startswith('index '):
+            index = line
+            continue
+        kept += [index] if line.startswith('Binary files ') else []
+        kept.append(re.sub(r'^@@ .*', '@@', line))
+    kept = '\n'.join(kept)
+    return hashlib.sha256(kept.encode()).hexdigest()[:16] if diff.strip() else ''
 
 
 def ocr_plan(ocr, base, rule):
