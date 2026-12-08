@@ -231,4 +231,5 @@ jobs:
 
       - name: Keep the last review of the same change
         if: steps.same.outputs.skip == 'true'
-        run: echo '::notice::The change is the one the last review saw (the same fingerprint): that review stands.'
+        run: |
+          echo '::notice::The change is the one the last review saw (the same fingerprint): that review stands.'

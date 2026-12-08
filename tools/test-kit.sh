@@ -725,6 +725,11 @@ python3 scripts/dashboard.py --no-prs --out "$WORK/site/index.html" >/dev/null
 has "$(cat "$WORK/site/index.html")" '#7</a> Squash the plan'
 
 step 'The automatic review posts what it found, and blocks what must be fixed'
+# L-006: a workflow that is not valid YAML never runs, and its required check never reports.
+for f in "$KIT"/.github/workflows/*.yml "$KIT"/project-template/.github/workflows/*.yml; do
+    ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$f" 2>/dev/null || python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$f" \
+        || fail "$f is not valid YAML"
+done
 # The schema the workflow gives the model is the shape the script reads.
 python3 - <<'PY'
 import json, pathlib, re, runpy

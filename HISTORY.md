@@ -9,6 +9,8 @@ skill).
 
 ## Changes in 0.6.0 (2026-12-08)
 
+* Fixed: `tools/test-kit.sh` parses every workflow as YAML, after the
+  review workflow of #52 failed to load (L-006) (#52).
 * Fixed: A pull request that gets its first class after it was opened
   starts the leader's time that day, as D-052 meant (S4 audit, S-014)
   (#52).
