@@ -109,7 +109,8 @@ project kit on the same repository.
 - S3 closed with its backlog at zero: B-042, B-043 and B-044 are in S4.
   It took 1 day of its 10; the estimate stays at 52 working days,
   between 36 and 81, until a phase with real collaborators measures it.
-- D-051 (B-035 dropped) is still assumed and goes to Brahm.
+- Brahm confirmed D-051 (B-035 dropped): each script keeps its own
+  helpers.
 
 ### 2026-12-08: the audits that close S3, and their fixes (#44)
 
