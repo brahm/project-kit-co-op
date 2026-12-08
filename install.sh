@@ -43,8 +43,8 @@
 #
 # Every command can be run again: what is done is kept, what is missing is
 # done. A project of the original Project Kit is left as it is: the Co-op
-# kit does not go over it. Needs bash, Python 3.11 or later, git (but with --no-git), and for
-# GitHub the CLI gh.
+# kit does not go over it. Needs bash, Python 3.11 or later, git (but with
+# --no-git), and for GitHub the CLI gh.
 #
 # In one line, on Linux, macOS or Windows (in WSL), with no copy of the kit:
 #
