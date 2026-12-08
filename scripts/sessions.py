@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Records how the coding agent worked in each session, for the dashboard.
 
 Usage: scripts/sessions.py record      (run by the agent's Stop hook)
@@ -37,7 +37,7 @@ COLUMNS = ['session', 'agent', 'started', 'task', 'model', 'turns', 'agent_minut
            'output_tokens', 'cost_usd', 'reused', 'new', 'tests'] + SPLIT
 # REUSE-IgnoreStart
 HEADER = ('# SPDX-FileCopyrightText: 2026 project-kit-co-op contributors\n'
-          '# SPDX-License-Identifier: Apache-2.0\n')
+          '# SPDX-License-Identifier: MIT\n')
 # REUSE-IgnoreEnd
 IDLE = datetime.timedelta(minutes=30)  # a longer pause inside a turn is waiting, not work
 

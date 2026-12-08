@@ -33,6 +33,14 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: the licence of the kit
+
+- The project's own files went from Apache-2.0 to MIT, the licence
+  Brahm chose (D-037), in their headers and in the default of
+  `REUSE.toml` (S-075). The imported tree was already credited to the
+  original under MIT, and the adapted skills keep their licences.
+- `reuse lint` passes on 302 files.
+
 ### 2026-12-07: the source of the original imported
 
 - The files of Project Kit 1.22.0 came in as one commit on the branch

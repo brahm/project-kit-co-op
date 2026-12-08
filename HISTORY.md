@@ -9,6 +9,9 @@ skill).
 
 ## Changes since 1.22.0 of the original (unreleased)
 
+* Changed: The licence of the project's own files is MIT, the same as
+  the original's (D-037); they said Apache-2.0, the template's default.
+  The skills adapted from other projects keep their licences.
 * Added: The source of Project Kit 1.22.0, imported on the branch
   `upstream/project-kit` in the form of the original: the template,
   the installer, the user-level rules, the desktop files, the tools,

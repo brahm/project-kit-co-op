@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 
 # The code graph of the project, optional: a map of the code (functions,
 # classes, who calls what) built by Graphify (https://github.com/Graphify-Labs/graphify,
