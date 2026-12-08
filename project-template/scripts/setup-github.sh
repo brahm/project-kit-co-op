@@ -6,7 +6,7 @@
 #   1. the secret CLAUDE_CODE_OAUTH_TOKEN, the token of the owner's Claude
 #      Pro or Max plan, made by `claude setup-token`;
 #   2. a ruleset on the default branch: changes arrive by pull request, the
-#      checks `Review` and those of checks.yml must pass, and a change to
+#      checks `Review`, `Agreement` and those of checks.yml must pass, and a change to
 #      the files of .github/CODEOWNERS waits for the owner. From two
 #      members of docs/team.toml on, a pull request also needs the approval
 #      of another person and a branch up to date with main, with no bypass.
@@ -136,6 +136,7 @@ rules_step() {
         if grep -qsF "name: $rules_job" .github/workflows/checks.yml .github/workflows/kit-checks.yml; then
             CHECKS=$CHECKS$rules_job$'\n'
         fi
+        [ ! -f .github/workflows/agreement.yml ] || CHECKS=${CHECKS}Agreement$'\n'
     fi
     [ -f .github/CODEOWNERS ] || say 'Note: there is no .github/CODEOWNERS here, so no file waits for the owner (docs/kit.md).'
     local args=() check size team=''

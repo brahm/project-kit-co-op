@@ -9,6 +9,14 @@ skill).
 
 ## Changes in 0.4.0 (unreleased)
 
+* Added: The `Agreement` check: `scripts/agreement.py` classes a pull
+  request by its diff (scope, decision, assumed, plan, architecture,
+  rules, review account, dependency) and fails while the approvals do
+  not hold the policy of `docs/team.toml`, read from the base branch;
+  `setup-github.sh` makes it required (#34).
+* Changed: In a team, an approval is dismissed by a later push; the
+  required checks count only when GitHub Actions reports them; the
+  automatic review reads its instructions from the base branch (#34).
 * Fixed: `setup-github.sh` failed on a personal repository, where GitHub
   takes no app as the bypass of a ruleset: there the ruleset of
   `kit-data` blocks deletion and force pushes, and the full one is kept

@@ -16,7 +16,8 @@
       "Bash(python3 scripts/ids.py *)",
       "Bash(python3 scripts/decisions.py *)",
       "Bash(python3 scripts/fragments.py *)",
-      "Bash(python3 scripts/records.py *)"
+      "Bash(python3 scripts/records.py *)",
+      "Bash(python3 scripts/agreement.py *)"
     ]
   },
   "hooks": {

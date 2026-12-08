@@ -37,6 +37,7 @@ project, and how the project and the template stay in step.
 | `docs/team.toml` and `scripts/team.py` | Who is in the project, who leads it and who agrees to each class of change. `team.py` checks the file, says who the collaborator of a session is (`who`), who must agree to a change and whether they did (`agreement`), adds a member (`add`), and writes `.github/CODEOWNERS` with the leader (`codeowners`) | `check` in `check-all.sh`; `codeowners` by `init-project.sh` and again when the leader changes; `add` by the installer's `--member` |
 | `docs/decisions/` and `scripts/decisions.py` | One page per decision, with who proposed it, its pull request, its reason and its consequences, so that two decisions taken at once never conflict; `index` writes the tables of `docs/decisions.md` from the pages | `index` after a page is added or changed (`record-decision`); `index --check` in `check-all.sh` and the CI |
 | `scripts/ids.py` | The ids of the records (`D-`, `B-`, `L-` and the inventory's) across the branches of the team: `next` gives the next free one, looking at `main` and the branches of the open pull requests; `check` names an id that another branch also took; `renumber` gives a row another id and changes its citations | `next` when a row is added (`record-decision`, `defer-work`, `capture-lesson`, `plan-task-set`); `check` before taking `main` (`close-task-set`) |
+| `scripts/agreement.py` and `.github/workflows/agreement.yml` | The classes of a change, read from its diff against the base (scope, decision, assumed, plan, architecture, rules, review account, dependency), and the `Agreement` check: whether the approvals of the pull request hold the policy of `docs/team.toml` for each class. The check runs the script and reads the policy from the base branch, so a pull request cannot change its own ruler; with one member it always passes | On every pull request and every review, in CI; `classes` by hand to see what a change will ask for |
 | `scripts/check-pr.py` | The conventions of a pull request: `Requested-by` (a member) and `Agent` in its description, the name of its branch, the subjects of its commits ([CONTRIBUTING.md](../CONTRIBUTING.md)) | On every pull request, in CI |
 | `scripts/forge.py` | The one place where the scripts talk to the repository service: the repository, its recent pull requests, who approves one, the comments of the CI, a secret, and the protection of `main`. GitHub is its only backend so far | Called by `dashboard.py`, `review.py record --ci` and `setup-github.sh` |
 | `scripts/setup-github.sh` | Turns the automatic review on for the GitHub repository: the secret of the owner's Claude plan and the rules of `main` ([below](#the-automatic-review)) | Once, by the owner on their computer; again when the token expires |
@@ -149,6 +150,9 @@ ruleset `coop-kit: main` of steps 2 and 3, and the ruleset of step 4. By hand, t
    merges it with the rule's bypass, knowing why. So the ruleset asks
    for no approval count, and lets the repository's admins bypass it
    only through a pull request, never by a direct push.
+   In a team, the ruleset asks for the approval of another person,
+   dismisses it when a commit is pushed after it, and lets only GitHub
+   Actions satisfy the required checks, among them `Agreement`.
 4. The CI records the dashboard's history on the branch `kit-data`
    (`docs/dashboard/README.md`). A ruleset `coop-kit: kit-data` on
    `refs/heads/kit-data` blocks its deletion and force pushes, so that
