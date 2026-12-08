@@ -73,8 +73,8 @@ Pull requests open at the same time all write these records, so each
 change is written as one more row and no total is stored: the status of
 everything is the first snapshot with the changes after it, and the
 scope is its first row plus the items each later row adds or cuts. Two
-branches that both append merge without conflict (`merge=union` in
-.gitattributes), and the sums stay right.
+branches that both append merge without conflict (`merge=records` in
+.gitattributes, scripts/records.py), and the sums stay right.
 """
 import argparse
 import collections

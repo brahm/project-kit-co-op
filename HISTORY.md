@@ -9,6 +9,11 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Changed: git joins the record TSVs of two branches row by row, by
+  their id, with the driver `scripts/records.py` that `status.py` sets up
+  in each clone: a row both changed alike comes out once, and two
+  different changes of a row are a conflict. Each backlog row names its
+  `owner`, a member of the team or `-` (#24).
 * Changed: A pull request writes its HISTORY lines in a file of
   `changes/` and its project log entry in a file of `docs/log/`, so two
   pull requests open at once never conflict on them.

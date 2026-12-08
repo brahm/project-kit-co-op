@@ -351,6 +351,9 @@ cp docs/backlog/deferred.tsv "$WORK/deferred.tsv"
 sed -i 's/^\(B-001\t.*\)\topen\t-$/\1\tdone\tPR 9/' docs/backlog/deferred.tsv
 must_fail 'a TODO left after its row closed' 'TODO(B-001) cites a row that is done' python3 scripts/check-backlog.py
 cp "$WORK/deferred.tsv" docs/backlog/deferred.tsv
+sed -i 's/^\(B-001\t.*\)\t-\topen\t-$/\1\tzed\topen\t-/' docs/backlog/deferred.tsv
+must_fail 'a backlog row owned by someone outside the team' "owner 'zed' is not a member" python3 scripts/check-backlog.py
+cp "$WORK/deferred.tsv" docs/backlog/deferred.tsv
 git rm -qf notes.py
 python3 scripts/check-backlog.py >/dev/null
 
@@ -411,9 +414,13 @@ step 'Two pull requests open at once: their records join, and the sums stay righ
 git clone -q . "$WORK/parallel"
 (
     cd "$WORK/parallel"
+    # S-012: the first session of a clone makes git join the TSVs row by row.
+    python3 scripts/status.py >/dev/null
+    has "$(git config merge.records.driver)" 'records-merge.py merge %O %A %B'
     start=$(git rev-parse HEAD)
     git checkout -qb one
     printf 'F-008\tCore\tA first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+    sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'A first addition' >/dev/null 2>&1
     git commit -qam 'One'
     git checkout -qb two "$start"
@@ -424,6 +431,7 @@ git clone -q . "$WORK/parallel"
     git checkout -q one
     git merge -q --no-edit two || fail 'two branches that both wrote the records conflict'
     python3 scripts/dashboard.py --check >/dev/null || fail 'the joined records disagree with the inventory'
+    [ "$(grep -c '^F-003' docs/inventory/main.tsv)" = 1 ] || fail 'a row both branches changed alike came out twice'
     state=$(python3 scripts/status.py)
     grep -qF 'not recorded' <<<"$state" && fail "the changes of both branches are not all counted: $state"
     has "$(python3 scripts/dashboard.py --no-prs --out page.html && cat page.html)" 'Começou com 6 e mudou 2 vezes.'
@@ -432,8 +440,14 @@ git clone -q . "$WORK/parallel"
     printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'Another first addition' >/dev/null 2>&1
     git commit -qam 'Three'
-    git checkout -q one && git merge -q --no-edit three
+    git checkout -q one
+    ! git merge -q --no-edit three >/dev/null 2>&1 || fail 'an id two branches both took, merged without a conflict'
+    has "$(sed -n '/^<<<<<<< ours/,/^>>>>>>> theirs/p' docs/inventory/main.tsv)" 'Another first addition'
+    git merge --abort
+    # Joined without the driver (a clone that never ran a session), the checks still name the id.
+    printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
     must_fail 'an id two branches both took' 'inventory ids used twice' python3 scripts/dashboard.py --check
+    git checkout -q docs/inventory/main.tsv
 )
 rm -rf "$WORK/parallel"
 

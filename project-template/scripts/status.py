@@ -19,6 +19,9 @@ is under way: while init-project.sh is at the root, or AGENTS.md still has
 its "not started" section, the only thing it prints is the instruction to
 start the project.
 
+Each run also makes git join the record TSVs of this clone row by row
+(scripts/records.py install), since a clone does not carry that setting.
+
 The numbers come from the same functions as the dashboard
 (scripts/dashboard.py), so the two cannot disagree. The script never fails:
 a problem in the sources is printed as the first thing to fix.
@@ -207,7 +210,17 @@ HOOKS = {
 }
 
 
+def join_records():
+    """Sets the merge driver of the record TSVs in this clone (records.py), silently and never failing."""
+    try:
+        import records
+        records.install(ROOT, quiet=True)
+    except Exception:       # a session must start even where git or the git directory refuses
+        pass
+
+
 def main(argv):
+    join_records()
     if argv[:1] == ['--hook'] and len(argv) == 2 and argv[1] in HOOKS:
         print(json.dumps(HOOKS[argv[1]](report())))
     elif argv:

@@ -33,6 +33,24 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the record TSVs joined by id (S-012, #24)
+
+- New `scripts/records.py`, a merge driver for the record TSVs. A row
+  is known by its first column, or by the whole line in a ledger led by
+  a date. A change from one side is taken, the same change from both
+  once, and two different changes of one row are a conflict. With
+  `merge=union` the row came out twice and a deleted one came back.
+- git keeps a driver in the clone's config, which a clone does not
+  carry, so `status.py` runs `records.py install` at every session
+  start. The driver that runs is a copy in the git directory, so a
+  branch being merged cannot swap it for its own.
+- The backlog has an `owner` column, checked against `docs/team.toml`.
+- A test that relied on union, two branches taking the same inventory id,
+  now expects a conflict at the merge; the check that names an id used
+  twice is still tested on a file joined without the driver.
+- Nothing left undone. Existing backlogs get the column through
+  `records.py migrate` (S-050).
+
 ### 2026-12-08: the HISTORY and the log as fragments (S-011, #23)
 
 - A set of tasks now writes its HISTORY lines in `changes/NAME.md` and
