@@ -9,6 +9,21 @@ skill).
 
 ## Changes in 0.5.0 (unreleased)
 
+* Added: The skills `claim-work`, `handoff-work` and `sync-with-main`;
+  `team.py claim ITEM` pushes the branch `item/ITEM`, so git refuses a
+  second claim, and refuses an item of another owner, an open dependency
+  or a claim above the limit (S-016, S-017, S-019) (#42).
+* Added: `team.py away --until DATE` and `back`, a signal branch that
+  `team.py suggest` and the state report read (S-065) (#42).
+* Added: `scripts/overlap.py` names the branches that touch the same
+  files or inventory rows (S-018) (#42).
+* Added: In a team, the state report opens with the person's next item,
+  then who is on what, who is away, stalled claims, the limit and the
+  overlaps (S-020) (#42).
+* Fixed: A claim installs the records merge driver in a clone where no
+  session ran (B-027) (#42).
+* Fixed: `ids.py check` no longer tells a branch stacked on another to
+  renumber that branch's ids (B-029) (#42).
 * Added: The skills `split-work` and `distribute-work`, and `team.py
   suggest`, which proposes who takes each open item of a phase by area,
   capacity and dependencies; moving an item that has an owner is the

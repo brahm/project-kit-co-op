@@ -46,6 +46,7 @@ was not specified, and to keep the records.
    | The owner decides, or a task conflicts with a decision | `record-decision` |
    | In a team, others must agree to a change | `propose-change` |
    | In a team: a phase starts, someone joins | `split-work`, `distribute-work`, `join-project` |
+   | In a team: take, hand off, catch up | `claim-work`, `handoff-work`, `sync-with-main` |
    | Something is left undone, or moves to a later phase | `defer-work` |
    | Before calling behaviour done | `validate-against-reference` |
    | You take a deliberate shortcut in code | `ponytail-debt` |
@@ -123,12 +124,11 @@ owner's choice of level for the project is a decision.
    task says so. If the work has no row, add one in the same change.
 6. **Prioritize before you execute.** List what the task needs, order it
    (what unblocks other work, what the owner asked for first, what carries
-   the most risk), say the order in your first report, then work through
-   it.
+   the most risk), say the order in your first report, then follow it.
 7. **Check the decisions.** [docs/decisions.md](docs/decisions.md) holds
    every decision of the project. When a task conflicts with one, or with
-   an earlier instruction of the owner, **stop and ask the owner**; never
-   pick a side in code or work around it.
+   an earlier instruction, **stop and ask the owner**; never pick a side
+   in code or work around it.
 8. **Specify before you build**, as much as the work needs: a reference
    or, for a small fix, a test is enough; anything else gets acceptance
    criteria in a page of [docs/specs](docs/specs/README.md). Settle what

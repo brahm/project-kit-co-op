@@ -282,6 +282,7 @@ rows = [row('A-1', 'Base'), row('A-2', 'UI', 'A-1'), row('A-3', 'UI', 'A-1'), ro
 plan = t.suggest(crew, rows, 'P1')
 assert list(plan)[0] == 'A-1' and plan['A-2'] == plan['A-3'], plan     # the base first; one area, one person
 assert 'A-5' not in plan and 'A-6' not in plan, plan
+assert 'ana' not in t.suggest(crew, rows, 'P1', away=['ana']).values() and t.suggest(crew, rows, 'P1', away=['ana', 'bia', 'caio']) == {}
 assert [r['id'] for r in t.ready(rows)] == ['A-1', 'A-6'] and [r['id'] for r in t.ready(rows, 'ana')] == ['A-1', 'A-5', 'A-6']
 before = open('docs/inventory/main.tsv').read()
 t.set_owners({'F-001': 'bia'})
@@ -1379,6 +1380,7 @@ case "$*" in
         || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
     'repo view --json nameWithOwner -q .nameWithOwner') echo ana/crew ;;
+    'api -X POST repos/ana/crew/pulls --input - --jq .html_url') cat >"$CREW_GH/draft"; echo https://github.com/ana/crew/pull/9 ;;
     'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
     'api -X POST repos/ana/crew/issues/'*'/labels -f labels[]=needs-sync') touch "$CREW_GH/label-$n" ;;
     'api repos/ana/crew/issues/'*'/labels --jq .[].name') [ ! -f "$CREW_GH/label-$n" ] || echo needs-sync ;;
@@ -1510,6 +1512,40 @@ python3 scripts/ids.py renumber D-004 "$(python3 scripts/ids.py next D)" >/dev/n
 [ -f docs/decisions/D-005.md ] && [ ! -e docs/decisions/D-004.md ] || fail 'renumber leaves the page of the decision'
 has "$(cat docs/decisions.md)" '| D-005 | 2026-12-08 | Bia decides' && has "$(cat changes/2026-12-08-bia-notes.md)" 'after D-005'
 python3 scripts/ids.py check >/dev/null || fail 'the clash after renumber'
+git add -A && git commit -qm 'Decide D-005'
+# B-029: a branch stacked on another shares its new ids; only its own count.
+(cd "$WORK/ana" && git checkout -qb ana/more origin/ana/decide && decide D-006 'Ana decides more' \
+    && git commit -qam 'Decide D-006' && python3 scripts/ids.py check >/dev/null) \
+    || fail 'a branch stacked on another clashes with its ids'
+# S-016: the claim of an item is its branch item/ID, pushed; git refuses whoever comes second.
+crew() { (cd "$WORK/$1" && shift && CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" "$@"); }
+claim() { crew "$1" env COOP_KIT_MEMBER="$1" python3 scripts/team.py claim "$2"; }
+out=$(GIT_COMMITTER_DATE=2026-12-01T10:00:00 claim ana F-002) || fail 'a claim'
+has "$out" 'F-002 is claimed for ana' && has "$out" 'Draft pull request: https://github.com/ana/crew/pull/9'
+has "$(cat "$WORK/crew-gh/draft")" '"head": "item/F-002"' && has "$(cat "$WORK/crew-gh/draft")" '"draft": true'
+[ "$(git -C "$WORK/ana" log -1 --format=%s)" = 'Claim F-002 for ana' ] && git -C "$WORK/crew.git" rev-parse -q --verify item/F-002 >/dev/null \
+    && grep -q "^F-002	.*	P1	ana	" "$WORK/ana/docs/inventory/main.tsv" || fail 'the branch of a claim'
+must_fail 'a second claim of one item' 'claimed by ana (item/F-002)' claim bia F-002
+must_fail 'a claim before its dependency' 'depends on F-002' claim bia F-003
+claim ana F-005 >/dev/null || fail 'a second item'
+must_fail 'a claim above the limit' 'you hold 2 items (F-002, F-005)' claim ana F-006
+printf '#!/bin/sh\n! grep -q refs/heads/item/F-006\n' >"$WORK/crew.git/hooks/pre-receive" && chmod +x "$WORK/crew.git/hooks/pre-receive"
+must_fail 'a claim the remote refuses' 'git refused the claim' claim bia F-006
+[ "$(git branch --show-current)" = bia/notes ] && ! git rev-parse -q --verify item/F-006 >/dev/null || fail 'a refused claim left its branch'
+rm "$WORK/crew.git/hooks/pre-receive"
+echo x >>app.txt && must_fail 'a claim over changes not committed' 'not committed' claim bia F-006 && git checkout -q -- app.txt
+# S-065: away until a date is a signal branch; the state and the suggestion leave the person out.
+crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py away --until 2099-01-31 >/dev/null || fail 'away'
+git -C "$WORK/crew.git" rev-parse -q --verify away/bia/2099-01-31 >/dev/null || fail 'the branch of an absence'
+# S-018, S-020: the queue, who is on what, who is away, a stalled claim, the overlaps, in Ana's state.
+(cd "$WORK/ana" && sed -i '18s/$/ by ana too/' app.txt && git commit -qam 'Touch line 18' && git fetch -q origin)
+has "$(crew ana python3 scripts/overlap.py)" 'this branch and origin/bia/notes: app.txt'
+out=$(cd "$WORK/ana" && lines ana)
+has "$out" 'Ready without an owner: F-006 (claim-work)' && has "$out" 'On what: ana F-002; ana F-005.'
+has "$out" 'Away: bia until 2099-01-31' && has "$out" 'Claims with no commit for 2 working days: F-002 (ana, since 2026-12-01)'
+has "$out" 'This branch and origin/bia/notes touch the same app.txt'
+crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py back >/dev/null \
+    && ! git -C "$WORK/crew.git" rev-parse -q --verify away/bia/2099-01-31 >/dev/null || fail 'back'
 cd "$WORK"
 echo 'ok'
 

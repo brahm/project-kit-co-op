@@ -16,6 +16,10 @@ Usage:
   scripts/team.py remove HANDLE                  a member leaves (not the leader, nor the payer)
   scripts/team.py leader HANDLE                  another member leads the team
   scripts/team.py payer [HANDLE]                 whose account pays the automatic review, or name it
+  scripts/team.py claim ITEM                     the branch item/ITEM, pushed: the claim, refused to
+                                                 whoever comes second (claim-work)
+  scripts/team.py away --until DATE [--for H]    a signal branch: away or out of quota until DATE
+  scripts/team.py back [--for H]                 ends it
   scripts/team.py suggest [--phase P] [--write]  who takes each open item of the phase that has no
                                                  owner, by area, capacity and dependencies; --write
                                                  puts it in the column `owner` of the inventory
@@ -30,9 +34,11 @@ counts when they are the author, and the author never counts as one of
 the others. A policy with nobody to ask, as in a team of one, holds.
 """
 import argparse
+import datetime
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import tomllib
 import zoneinfo
@@ -252,16 +258,16 @@ def ready(rows, handle=None):
                                                      if d.strip() not in ('', '-'))]
 
 
-def suggest(team, rows, phase):
+def suggest(team, rows, phase, away=()):
     """{id: handle} for the open rows of PHASE with no owner: each area of the inventory, a front,
     goes whole to the member with the least work per day of capacity (days_per_week, 5 by default),
-    the areas that others depend on first."""
-    days = {m['handle']: m.get('days_per_week', 5) for m in team['member']}
+    the areas that others depend on first; the members AWAY take nothing."""
+    days = {m['handle']: m.get('days_per_week', 5) for m in team['member'] if m['handle'] not in away}
     load = dict.fromkeys(days, 0)
     for r in open_items(rows):
         if r['phase'] == phase and r['owner'] in load:
             load[r['owner']] += 1
-    free = [r for r in open_items(rows) if r['phase'] == phase and r['owner'] in ('-', '')]
+    free = [r for r in open_items(rows) if r['phase'] == phase and r['owner'] in ('-', '')] if days else []
     needed = {d.strip() for r in rows for d in r['depends'].split(',')}
     fronts = {}
     for r in free:
@@ -290,6 +296,80 @@ def set_owners(owners):
                 changed = True
         if changed:
             path.write_text(''.join(lines), encoding='utf-8')
+
+
+def git(*args, check=True):
+    done = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True)
+    if check and done.returncode:
+        raise RuntimeError(f'git {" ".join(args)}: {done.stderr.strip()}')
+    return done.stdout
+
+
+def claims(main='origin/main'):
+    """{item: {'by', 'last'}} of the item branches pushed to origin, as the last fetch saw them (D-011):
+    the claim is the first commit of item/ID that is not on main, `Claim ID for HANDLE`."""
+    out = {}
+    for line in git('for-each-ref', '--format=%(refname:strip=4)%09%(committerdate:short)',
+                    'refs/remotes/origin/item', check=False).splitlines():
+        item, last = line.split('\t')
+        first = git('log', '--reverse', '--format=%s', f'{main}..origin/item/{item}', check=False).split('\n')[0]
+        found = re.fullmatch(rf'Claim {re.escape(item)} for ({HANDLE.pattern})', first)
+        out[item] = {'by': found[1] if found else '?', 'last': last}
+    return out
+
+
+def aways():
+    """{handle: until} of the signal branches away/HANDLE/YYYY-MM-DD pushed to origin (S-065)."""
+    out = {}
+    for name in git('for-each-ref', '--format=%(refname:strip=4)', 'refs/remotes/origin/away', check=False).split():
+        found = re.fullmatch(r'([^/]+)/(\d{4}-\d\d-\d\d)', name)
+        if found:
+            out[found[1]] = max(out.get(found[1], ''), found[2])
+    return out
+
+
+def wip_limit():
+    """The items in progress per person of docs/working-agreements.md, 2 when it says none."""
+    path = ROOT / 'docs/working-agreements.md'
+    found = re.search(r'^\| Items in progress per person \| (\d+) \|', path.read_text(encoding='utf-8'), re.M) \
+        if path.exists() else None
+    return int(found[1]) if found else 2
+
+
+def claim(team, me, item, rows):
+    """Claims ITEM for ME: the branch item/ITEM from main, its first commit setting the owner, pushed
+    without force, so that git refuses whoever comes second (S-016). Raises ValueError with why not."""
+    git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main',
+        '+refs/heads/item/*:refs/remotes/origin/item/*', check=False)
+    row = next((r for r in rows if r['id'] == item), None)
+    if not row or row not in open_items(rows):
+        raise ValueError(f'{item} is not an open item of the inventory')
+    if row['owner'] not in ('-', '', me):
+        raise ValueError(f"{item} belongs to {row['owner']}: the leader redistributes it (distribute-work)")
+    if row not in ready(rows, me):
+        raise ValueError(f"{item} depends on {row['depends']}, not done yet")
+    held = claims()
+    if item in held:
+        raise ValueError(f"{item} is claimed by {held[item]['by']} (item/{item})")
+    mine = sorted(i for i, c in held.items() if c['by'] == me)
+    if len(mine) >= wip_limit():
+        raise ValueError(f'you hold {len(mine)} items ({", ".join(mine)}), the limit of '
+                         'docs/working-agreements.md: finish or hand one over first')
+    if git('status', '--porcelain', '--untracked-files=no').strip():
+        raise ValueError('this clone has changes not committed: commit or stash them before a claim')
+    branch = f'item/{item}'
+    # A clone where no session ran has no records merge driver yet (B-027).
+    subprocess.run([sys.executable, str(ROOT / 'scripts/records.py'), 'install'], capture_output=True)
+    git('switch', '-q', '-c', branch, 'origin/main')
+    set_owners({item: me})
+    git('commit', '-q', '--allow-empty', '-am', f'Claim {item} for {me}')
+    pushed = subprocess.run(['git', '-C', str(ROOT), 'push', '-q', 'origin', branch], capture_output=True, text=True)
+    if pushed.returncode:
+        git('switch', '-q', '-')
+        git('branch', '-q', '-D', branch)
+        raise ValueError(f'git refused the claim, someone came first or the remote is out of reach: '
+                         f'{pushed.stderr.strip()}')
+    return branch
 
 
 def write(new):
@@ -390,6 +470,12 @@ def main(argv):
     sub.add_parser('remove').add_argument('handle')
     sub.add_parser('leader').add_argument('handle')
     sub.add_parser('payer').add_argument('handle', nargs='?')
+    k = sub.add_parser('claim')
+    k.add_argument('item')
+    w = sub.add_parser('away')
+    w.add_argument('--until', required=True, type=lambda v: str(datetime.date.fromisoformat(v)))
+    w.add_argument('--for', dest='member')
+    sub.add_parser('back').add_argument('--for', dest='member')
     g = sub.add_parser('suggest')
     g.add_argument('--phase')
     g.add_argument('--write', action='store_true')
@@ -412,9 +498,50 @@ def main(argv):
     elif args.cmd == 'add' and canon(team, args.handle) in handles(team):
         print(f'{args.handle} is already a member')
         return 0
+    elif args.cmd in ('claim', 'away', 'back'):
+        me = canon(team, getattr(args, 'member', None) or '') or who(team)
+        if me not in handles(team):
+            print('team.py: this session is no member of docs/team.toml: set COOP_KIT_MEMBER, '
+                  'or sign in to the service', file=sys.stderr)
+            return 1
+        if args.cmd == 'away':
+            # A signal branch, live state with no pull request (D-011): it points at main and holds nothing.
+            git('fetch', '-q', 'origin', 'main', check=False)
+            try:
+                git('push', '-q', 'origin', f'origin/main:refs/heads/away/{me}/{args.until}')
+            except RuntimeError as e:
+                print(f'team.py: the absence was not recorded: {e}', file=sys.stderr)
+                return 1
+            print(f'{me} is away until {args.until} (away/{me}/{args.until}); team.py back ends it')
+            return 0
+        if args.cmd == 'back':
+            spec = '+refs/heads/away/*:refs/remotes/origin/away/*'
+            git('fetch', '-q', '--prune', 'origin', spec, check=False)
+            for ref in git('for-each-ref', '--format=%(refname:strip=3)', f'refs/remotes/origin/away/{me}').split():
+                if subprocess.run(['git', '-C', str(ROOT), 'push', '-q', 'origin', '--delete', ref]).returncode:
+                    print(f'team.py: {ref} was not deleted; try again', file=sys.stderr)
+                    return 1
+            git('fetch', '-q', '--prune', 'origin', spec, check=False)
+            print(f'{me} is back')
+            return 0
+        rows = items()
+        try:
+            branch = claim(team, me, args.item, rows)
+        except (ValueError, RuntimeError) as e:
+            print(f'team.py: {args.item} not claimed: {e}', file=sys.stderr)
+            return 1
+        print(f'{args.item} is claimed for {me}: branch {branch}, pushed')
+        try:
+            import forge
+            title = next(r['item'] for r in rows if r['id'] == args.item)
+            print('Draft pull request:', forge.draft(forge.repo_here(), branch, 'main', f'{args.item}: {title}'[:100],
+                                                     f'Claim of {args.item} for {me} (claim-work).'))
+        except Exception as e:      # noqa: BLE001 - the branch is the claim; the draft only shows it
+            print(f'No draft pull request ({e}): the branch already holds the claim; open one later.')
     elif args.cmd == 'suggest':
         rows, phase = items(), args.phase or phase_now()
-        plan = suggest(team, rows, phase)
+        today = datetime.date.today().isoformat()
+        plan = suggest(team, rows, phase, [h for h, until in aways().items() if until >= today])
         if not plan:
             print(f'Phase {phase}: no open item without an owner.')
             return 0

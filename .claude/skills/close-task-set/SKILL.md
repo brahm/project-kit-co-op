@@ -57,13 +57,9 @@ whole life of the project.
     (`python3 scripts/review.py record --ci <PR>`). Fix what is critical,
     high or medium, or answer in the pull request why a finding is wrong;
     a low one not taken that is worth keeping goes to `defer-work`.
-12. **Main moved?** First `python3 scripts/ids.py check --fetch`: an id
-    another branch also took gets the `renumber` it prints. Then merge
-    the main branch into yours with git: the records join by themselves
-    (`.gitattributes`) and the fragments never conflict. An id still
-    found twice is a row both changed: keep the right one. Then run
-    `scripts/check-all.sh` again and push.
-13. **Report** with `report-to-owner`, with the verdict of both reviews.
+12. **Main moved?** Bring it in with `sync-with-main` and push.
+13. **Report** with `report-to-owner`, with the verdict of both reviews
+    and, in a team, the next item `status.py` gives you (`claim-work`).
 
 The prose of steps 6, 8 and 9, the commit messages and the pull request
 description go through `humanizer` before they are committed or sent.

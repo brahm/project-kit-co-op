@@ -180,7 +180,7 @@ def digest():
         out.append(f'Git: branch {branch}' + (f', {dirty} files changed and not committed' if dirty else '')
                    + (f'; last commit {short(last)}' if last else '') + '.')
     try:
-        out += team_lines(today)
+        out += team_lines(today, rows=items)
     except (SystemExit, ValueError) as stop:   # git or the team file refused: the rest of the state counts
         out.append(f'The agreements of the team are unknown: {getattr(stop, "code", stop)}')
     notes = [p for p in (ROOT / 'docs' / 'brain').glob('*.md') if p.name != 'README.md']
@@ -191,7 +191,46 @@ def digest():
     return out
 
 
-def team_lines(today, main='origin/main'):
+def queue_lines(team, me, today, rows, main='origin/main'):
+    """The work of the team as the last fetch saw it (S-020): the queue of ME, who is on what, who is
+    away, the claims with no commit for stale_days and who holds more than the limit, the overlaps."""
+    import agreement
+    import overlap
+    import team as teams
+    held, away, limit = teams.claims(main), teams.aways(), teams.wip_limit()
+    away = {h: u for h, u in away.items() if u >= today.isoformat()}
+    out = []
+    if me:
+        mine = [r for r in teams.ready(rows, me) if r['owner'] == me and r['id'] not in held]
+        free = [r for r in teams.ready(rows) if r['id'] not in held]
+        if mine:
+            out.append(f'Your next item: {mine[0]["id"]} {short(mine[0]["item"])} (claim-work)'
+                       + (f'; {len(mine) - 1} more of yours ready' if len(mine) > 1 else '') + '.')
+        elif free:
+            out.append(f'Your queue is empty. Ready without an owner: {", ".join(r["id"] for r in free[:6])}'
+                       + (f' and {len(free) - 6} more' if len(free) > 6 else '') + ' (claim-work).')
+    if held:
+        out.append('On what: ' + '; '.join(f'{c["by"]} {i}' for i, c in sorted(held.items())) + '.')
+    if away:
+        out.append('Away: ' + '; '.join(f'{h} until {u}' for h, u in sorted(away.items()))
+                   + ' (distribute-work for their items).')
+    stale = team['agreement'].get('stale_days', 2)
+    stalled = [f'{i} ({c["by"]}, since {c["last"]})' for i, c in sorted(held.items())
+               if agreement.working_days(datetime.date.fromisoformat(c['last']), today) > stale]
+    if stalled:
+        out.append(f'Claims with no commit for {stale} working days: {", ".join(stalled)}; '
+                   'their owner hands them over, or the leader frees them (distribute-work).')
+    count = collections.Counter(c['by'] for c in held.values())
+    over = [f'{h} holds {n}' for h, n in sorted(count.items()) if n > limit and (h == me or me == team['leader'])]
+    if over:
+        out.append(f'Above the limit of {limit} items in progress (docs/working-agreements.md): {", ".join(over)}.')
+    for _, b, files, ids in overlap.overlaps(main)[:3]:
+        out.append(f'This branch and {b} touch the same {", ".join(files[:3] + ids[:3])}: '
+                   'talk to them, or bring their change in first (sync-with-main).')
+    return out
+
+
+def team_lines(today, main='origin/main', rows=None):
     """In a team: what was agreed on main since this clone last showed it, or since the base of the
     branch when that is older, with what it touches of the branch; then the proposals that wait for
     the member of this session and those of theirs that wait for others."""
@@ -216,6 +255,7 @@ def team_lines(today, main='origin/main'):
                    + (f'; touches your {", ".join(touched[:3])}' if touched else ''))
     seen.write_text(git('rev-parse', main), encoding='utf-8')
     me, repo = teams.who(team), git('config', '--get', 'remote.origin.url')
+    out += queue_lines(team, me, today, rows if rows is not None else teams.items(), main)
     if me and repo:
         import forge
         try:
