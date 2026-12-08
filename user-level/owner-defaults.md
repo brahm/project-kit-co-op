@@ -1,4 +1,4 @@
-<!-- agent-project-kit: owner defaults, begin -->
+<!-- project-kit-co-op: owner defaults, begin -->
 # Defaults for new projects
 
 When I start a project, use these without asking, unless the brief says
@@ -12,4 +12,4 @@ otherwise. Ask me only for what is still written as "ask me".
 - GitHub account for new repositories: GITHUB_ACCOUNT
 - Technology I prefer when the brief does not choose one: ask me
 - Prototypes of screens and rules I have not seen: ask me first, with the estimate of time and tokens (or: build them without asking, or: none)
-<!-- agent-project-kit: owner defaults, end -->
+<!-- project-kit-co-op: owner defaults, end -->

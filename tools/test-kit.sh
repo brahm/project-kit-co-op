@@ -82,7 +82,8 @@ PY
 step 'The landing page builds from the repository'
 python3 "$KIT/tools/build-site.py" --out "$WORK/site" >/dev/null
 page=$(cat "$WORK/site/index.html")
-has "$page" "v$(sed -nE 's/^## Changes in ([^ ]+) .*/\1/p' "$KIT/HISTORY.md" | head -n1)<"
+# The last version released, with its date: an unreleased one is not shown.
+has "$page" "v$(sed -nE 's/^## Changes in ([^ ]+) \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$/\1/p' "$KIT/HISTORY.md" | head -n1)<"
 has "$page" "data-count=\"$(find "$KIT/project-template/.claude/skills" -name SKILL.md | wc -l | tr -d ' ')\""
 has "$page" 'class="brick brick-project"'
 has "$(cat "$WORK/site/en/index.html")" 'lang="en"'
@@ -708,6 +709,21 @@ has "$(cat "$HOME/.config/opencode/AGENTS.md")" 'owner defaults, begin'
 [ -f "$HOME/.config/opencode/skills/capture-lesson/SKILL.md" ] || fail 'the skills of OpenCode'
 echo 'ok'
 
+step 'Beside the original Project Kit, the user-level rules are written once'
+# The Co-op kit's rules went in first; the original's came after, with its defaults.
+mkdir -p "$WORK/both/.claude"
+{ cat "$KIT/user-level/AGENTS.global.md"; echo
+  printf '<!-- agent-project-kit: working rules, begin -->\nThe original rules.\n<!-- agent-project-kit: working rules, end -->\n'
+  printf '<!-- agent-project-kit: owner defaults, begin -->\n- Time zone: Europe/Lisbon\n<!-- agent-project-kit: owner defaults, end -->\n'
+} >"$WORK/both/.claude/CLAUDE.md"
+out=$(HOME="$WORK/both" "$KIT/user-level/install-user.sh" --tools claude </dev/null)
+has "$out" "the original Project Kit's are there"
+[ "$(grep -c 'working rules, begin' "$WORK/both/.claude/CLAUDE.md")" = 1 ] \
+    && has "$(cat "$WORK/both/.claude/CLAUDE.md")" 'The original rules.' || fail 'the rules of both kits'
+[ "$(grep -c 'owner defaults, begin' "$WORK/both/.claude/CLAUDE.md")" = 1 ] || fail 'the defaults of both kits'
+[ ! -e "$WORK/both/.claude/skills" ] || fail 'the skills went over the original'"'"'s'
+echo 'ok'
+
 step 'The installer makes a new project, puts it on GitHub and turns the review on'
 # A stand-in for the GitHub CLI: it records what it was asked, keeps the
 # secrets and the ruleset in files, and creates repositories as local bare
@@ -742,7 +758,7 @@ git config --global init.defaultBranch main
 cd "$WORK"
 CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-test-token "$KIT/install.sh" new demo --no-user --summary 'a demo' \
     </dev/null >"$WORK/new.log" 2>&1 || { cat "$WORK/new.log"; fail 'install.sh new'; }
-[ "$(git -C "$FAKE_GH/remote/ana/demo.git" log --format=%s main)" = "Start from the agent project kit $(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$KIT/project-template/docs/kit.md")" ] \
+[ "$(git -C "$FAKE_GH/remote/ana/demo.git" log --format=%s main)" = "Start from Project Kit Co-op $(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$KIT/project-template/docs/kit.md")" ] \
     || fail 'the first commit did not reach the new repository'
 [ ! -e demo/init-project.sh ] && has "$(cat demo/docs/dashboard/config.toml)" 'repo = "ana/demo"' || fail 'the project was not filled'
 has "$(cat demo/.github/CODEOWNERS)" '/.github/ @ana'
@@ -773,23 +789,23 @@ has "$out" 'Secret CLAUDE_CODE_OAUTH_TOKEN: not saved.'
 [ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'a token that is not one replaced the secret'
 mkdir -p "$WORK/other" && echo x >"$WORK/other/notes.txt"
 must_fail 'a folder that is not a project of the kit' 'install.sh existing' "$KIT/install.sh" new "$WORK/other" </dev/null
-has "$(cd demo && AGENT_KIT_NO_PULL=1 "$KIT/install.sh" update </dev/null)" 'the newest'
+has "$(cd demo && COOP_KIT_NO_PULL=1 "$KIT/install.sh" update </dev/null)" 'the newest'
 echo 'ok'
 
-step 'One line, curl ... | sh: the kit in ~/.agent-kit, the command agent-kit, then the project'
+step 'One line, curl ... | sh: the kit in ~/.coop-kit, the command coop-kit, then the project'
 # Piped to sh (dash on Ubuntu), the script has no file: it fetches the kit
 # (here, this repository's last commit) and runs that copy with bash.
 mkdir -p "$WORK/piped" && cd "$WORK/piped"
-export AGENT_KIT_URL="$KIT" AGENT_KIT_HOME="$WORK/kit-home" AGENT_KIT_BIN="$WORK/kit-bin"
+export COOP_KIT_URL="$KIT" COOP_KIT_HOME="$WORK/kit-home" COOP_KIT_BIN="$WORK/kit-bin"
 sh -s -- new tool --no-github --no-user --summary 'a tool from one line' <"$KIT/install.sh" >"$WORK/piped.log" 2>&1 \
     || { cat "$WORK/piped.log"; fail 'install.sh piped to sh'; }
-[ -f "$AGENT_KIT_HOME/install.sh" ] && [ -x "$AGENT_KIT_BIN/agent-kit" ] || fail 'the kit or the command agent-kit'
+[ -f "$COOP_KIT_HOME/install.sh" ] && [ -x "$COOP_KIT_BIN/coop-kit" ] || fail 'the kit or the command coop-kit'
 [ -f tool/AGENTS.md ] && [ ! -e tool/init-project.sh ] || fail 'the project made from one line'
-has "$("$AGENT_KIT_BIN/agent-kit" --help)" 'install.sh new NAME'
+has "$("$COOP_KIT_BIN/coop-kit" --help)" 'install.sh new NAME'
 # Again, with nothing to do and no terminal: the kit is updated and it says what to type.
-has "$(sh <"$KIT/install.sh" 2>&1)" 'Run: agent-kit, in the project'
-must_fail 'Windows without WSL' 'run this in WSL' env AGENT_KIT_UNAME=MINGW64_NT-10.0 sh -s <"$KIT/install.sh"
-unset AGENT_KIT_URL AGENT_KIT_HOME AGENT_KIT_BIN
+has "$(sh <"$KIT/install.sh" 2>&1)" 'Run: coop-kit, in the project'
+must_fail 'Windows without WSL' 'run this in WSL' env COOP_KIT_UNAME=MINGW64_NT-10.0 sh -s <"$KIT/install.sh"
+unset COOP_KIT_URL COOP_KIT_HOME COOP_KIT_BIN
 echo 'ok'
 
 step 'An agent installs in the folder it was opened in (INSTALL-AGENT.md)'
@@ -808,7 +824,7 @@ mkdir -p "$WORK/notes" && echo x >"$WORK/notes/a.txt"
 must_fail 'a folder with files, taken for a new project' 'install.sh existing' "$KIT/install.sh" new "$WORK/notes" </dev/null
 # The prompt the maker pastes points to the procedure, in every page that gives it.
 for page in README.md LEIA-ME.md INSTALL.md INSTALACAO.md; do
-    has "$(cat "$KIT/$page")" 'https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md'
+    has "$(cat "$KIT/$page")" 'https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md'
 done
 # Every option the procedure gives the agent exists.
 for option in $(grep -oE -- '--[a-z][a-z-]+' "$KIT/INSTALL-AGENT.md" | sort -u); do
@@ -833,9 +849,9 @@ echo 'Hello {{OWNER}}, from our own templates.' >docs/README.md
 echo '# App' >README.md
 git add -A && git commit -qm 'The app'
 "$KIT/install.sh" existing --no-user </dev/null >"$WORK/existing.log" 2>&1 || { cat "$WORK/existing.log"; fail 'install.sh existing'; }
-[ "$(git branch --show-current)" = agent-kit ] || fail 'the kit is not on a branch of its own'
+[ "$(git branch --show-current)" = coop-kit ] || fail 'the kit is not on a branch of its own'
 has "$(cat AGENTS.md)" '# Our rules'
-has "$(cat AGENTS.md)" '<!-- agent-project-kit: project rules, begin -->'
+has "$(cat AGENTS.md)" '<!-- project-kit-co-op: project rules, begin -->'
 has "$(cat CLAUDE.md)" 'Be brief.'
 has "$(cat CLAUDE.md)" '@AGENTS.md'
 has "$(cat .claude/settings.json)" 'Bash(npm test)'
@@ -853,6 +869,14 @@ has "$(cat "$FAKE_GH/ruleset.json")" 'Backlog, dashboard, pages, records and lic
 "$KIT/install.sh" existing --no-user </dev/null >"$WORK/existing2.log" 2>&1 || fail 'install.sh existing, again'
 has "$(cat "$WORK/existing2.log")" 'The kit is already in'
 [ "$(grep -c 'project rules, begin' AGENTS.md)" = 1 ] || fail 'the rules were added twice'
+# A project of the original Project Kit is left as it is.
+mkdir -p "$WORK/solo/docs" && cd "$WORK/solo" && git init -q -b main
+printf '| Template | <https://github.com/brahm/project-kit>, folder `project-template` |\n| Kit version | 1.22.0 |\n' >docs/kit.md
+git add -A && git commit -qm 'Solo'
+! "$KIT/install.sh" existing --no-user </dev/null >"$WORK/solo.log" 2>&1 || fail 'the Co-op kit went over the original'
+has "$(cat "$WORK/solo.log")" 'has the original Project Kit'
+has "$("$KIT/install.sh" detect </dev/null)" 'none, the original Project Kit stays'
+[ -z "$(git status --porcelain)" ] && [ "$(git branch --show-current)" = main ] || fail 'the project of the original was changed'
 echo 'ok'
 
 step 'With no command, the installer finds where it is and installs accordingly'
@@ -860,7 +884,7 @@ step 'With no command, the installer finds where it is and installs accordingly'
 # in the Project's files, without git, and says what to add to the instructions.
 mkdir -p "$WORK/cloud/files/uploads" "$WORK/cloud/home" && echo note >"$WORK/cloud/files/uploads/a.txt"
 cd "$WORK/cloud/home"
-out=$(AGENT_KIT_PROJECT_FILES="$WORK/cloud/files" CLAUDECODE=1 CLAUDE_CODE_REMOTE=true "$KIT/install.sh" detect </dev/null)
+out=$(COOP_KIT_PROJECT_FILES="$WORK/cloud/files" CLAUDECODE=1 CLAUDE_CODE_REMOTE=true "$KIT/install.sh" detect </dev/null)
 has "$out" 'a thread of a Claude Project in the cloud'
 has "$out" 'Cross review: not here'
 # On a computer, the installer tells what the cross review still needs, and sees it ready.
@@ -868,7 +892,7 @@ has "$(env -u CLAUDE_CODE_REMOTE PATH="$WORK/cross/bin:/usr/bin:/bin" FAKE_CODEX
     'not ready: codex not signed in with ChatGPT (codex login)'
 has "$(env -u CLAUDE_CODE_REMOTE PATH="$WORK/cross/bin:/usr/bin:/bin" "$KIT/install.sh" detect </dev/null)" 'Cross review: ready'
 has "$out" "install.sh existing --no-git --no-github --no-user $WORK/cloud/files"
-AGENT_KIT_PROJECT_FILES="$WORK/cloud/files" CLAUDECODE=1 CLAUDE_CODE_REMOTE=true "$KIT/install.sh" \
+COOP_KIT_PROJECT_FILES="$WORK/cloud/files" CLAUDECODE=1 CLAUDE_CODE_REMOTE=true "$KIT/install.sh" \
     --summary 'a project with no repository' </dev/null >"$WORK/cloud.log" 2>&1 || { cat "$WORK/cloud.log"; fail 'install.sh in the files of a Project'; }
 cd "$WORK/cloud/files"
 [ ! -e .git ] && [ -f AGENTS.md ] && [ "$(cat uploads/a.txt)" = note ] || fail 'the kit in the files of a Project'
@@ -878,7 +902,7 @@ has "$(python3 scripts/status.py)" 'STATE: NOT STARTED'
 scripts/check-all.sh >/dev/null 2>&1 || fail 'the checks of a project without git'
 # On a computer (whatever runs these tests): an empty folder becomes a new
 # project; with no gh, no GitHub part.
-computer() { env -u CLAUDE_CODE_REMOTE -u CLAUDE_CODE_IS_COWORK AGENT_KIT_PROJECT_FILES="$WORK/none" "$@"; }
+computer() { env -u CLAUDE_CODE_REMOTE -u CLAUDE_CODE_IS_COWORK COOP_KIT_PROJECT_FILES="$WORK/none" "$@"; }
 mkdir -p "$WORK/auto" && cd "$WORK/auto"
 out=$(computer PATH="$(dirname "$(command -v git)"):/usr/bin:/bin" "$KIT/install.sh" detect </dev/null)
 has "$out" 'Plan:         install.sh new --no-github'

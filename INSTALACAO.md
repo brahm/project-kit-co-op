@@ -11,7 +11,7 @@ o seu agente de código; por baixo, tudo é feito por um script só, o
 Pro ou Max, sem chave de API. Para rodar nos modelos de outro fornecedor
 ou num modelo do seu computador, veja o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md). A página
-[Guias](https://brahm.github.io/project-kit/guias/) mostra cada caso passo
+[Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso passo
 a passo, com os comandos para copiar e uma ilustração de cada tela em que
 você age.
 
@@ -69,13 +69,13 @@ um Projeto do Claude. Você não precisa informar pasta nem repositório.
 Cole:
 
 ```text
-Instale o Project Kit (https://github.com/brahm/project-kit) nesta pasta:
-leia https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md
+Instale o Project Kit (https://github.com/brahm/project-kit-co-op) nesta pasta:
+leia https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 e siga o procedimento. O que eu quero construir: ...
 ```
 
 (Num projeto em andamento, deixe de fora a última frase.) O agente baixa
-o kit em `~/.agent-kit` e roda o `install.sh detect`, que descobre o
+o kit em `~/.coop-kit` e roda o `install.sh detect`, que descobre o
 agente, se ele roda no seu computador ou na nuvem, a pasta ou o
 repositório em que foi aberto (num Projeto do Claude sem repositório, os
 arquivos do Projeto), o git e o remoto, e o seu login no GitHub. Ele
@@ -160,12 +160,12 @@ terminal onde o seu agente roda (no WSL, no Windows):
    cruzada recusa um Codex logado com chave, porque a chave cobra cada
    revisão por uso. Pelo mesmo motivo, ela ignora `ANTHROPIC_API_KEY`,
    `OPENAI_API_KEY` e `CODEX_API_KEY` no seu terminal.
-4. **Confira.** Na pasta do projeto, `agent-kit detect` mostra
+4. **Confira.** Na pasta do projeto, `coop-kit detect` mostra
    `Cross review: ready` quando os dois estão logados. Senão, diz o que
    falta, como `codex not signed in with ChatGPT (codex login)`.
 5. **Ligue.** O instalador pergunta quando encontra os dois prontos
-   (`agent-kit`, `agent-kit new NOME`, `agent-kit existing`). Num
-   projeto que já tem o kit, `agent-kit update --cross-review on` na
+   (`coop-kit`, `coop-kit new NOME`, `coop-kit existing`). Num
+   projeto que já tem o kit, `coop-kit update --cross-review on` na
    pasta dele, ou `cross_review = true` no `docs/review.toml`.
    `--cross-review off` desliga.
 
@@ -178,26 +178,26 @@ com o comando do passo 3.
 Uma linha, num terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh
 ```
 
 Ele confere o `git`, o `bash` e o `python3` (e diz como instalar o que
-faltar), guarda o kit em `~/.agent-kit` (ou `AGENT_KIT_HOME`), atualizando
-se ele já estiver lá, cria o comando `agent-kit` em `~/.local/bin` e
+faltar), guarda o kit em `~/.coop-kit` (ou `COOP_KIT_HOME`), atualizando
+se ele já estiver lá, cria o comando `coop-kit` em `~/.local/bin` e
 instala na pasta atual (`install.sh auto`): diz o que encontrou (uma
 pasta vazia, um projeto em andamento, um projeto com o kit; o git, o
 remoto, o login no GitHub) e o que vai fazer, pergunta só o que não
-consegue descobrir, e faz depois que você concordar. `agent-kit detect`
+consegue descobrir, e faz depois que você concordar. `coop-kit detect`
 só diz. Para escolher o comando você mesmo, acrescente-o depois de
 `sh -s --`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh -s -- new meu-projeto
+curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh -s -- new meu-projeto
 ```
 
-Daqui em diante, `install.sh` quer dizer o comando `agent-kit`, ou o
+Daqui em diante, `install.sh` quer dizer o comando `coop-kit`, ou o
 `install.sh` de uma cópia do kit (`git clone
-https://github.com/brahm/project-kit agent-kit`), se você preferir
+https://github.com/brahm/project-kit-co-op coop-kit`), se você preferir
 uma.
 
 ## O que o instalador descobre
@@ -208,7 +208,7 @@ encontrou e o comando que rodaria, e não muda nada. Uma saída
 ilustrativa:
 
 ```console
-$ agent-kit detect
+$ coop-kit detect
 Agent:        you, at a terminal
 Where:        on this computer
 Folder:       /home/ana/projetos/meu-site (has files)
@@ -316,7 +316,7 @@ Ele nunca sobrescreve um arquivo seu:
 Uma pasta sem git recebe só os arquivos com `--no-git`; sem essa opção,
 o `install.sh auto` oferece transformá-la em repositório antes.
 Com a árvore de trabalho limpa, o kit vai para um branch novo,
-`agent-kit`; nada é commitado. Se o repositório está no GitHub, a parte do
+`coop-kit`; nada é commitado. Se o repositório está no GitHub, a parte do
 GitHub roda também; ela pergunta antes de proteger a `main`, porque daí
 em diante a `main` só muda por pull request.
 
@@ -343,7 +343,7 @@ O que ele configura no repositório:
   `gh secret set` por um pipe: nunca para um arquivo, nunca numa linha de
   comando. Um segredo que já existe é mantido, a não ser com
   `--replace-token`.
-- O ruleset `agent-kit: main` no branch padrão: as mudanças chegam por
+- O ruleset `coop-kit: main` no branch padrão: as mudanças chegam por
   pull request; as verificações `Review` e as do `checks.yml` precisam
   passar; uma mudança em `.github/` ou no script da revisão espera pelo
   responsável (Code Owners), que é você. Nenhuma aprovação mínima é exigida, porque uma conta
@@ -379,10 +379,10 @@ lá também.
 install.sh update                       # num projeto, ou: install.sh update caminho/do/projeto
 ```
 
-O `agent-kit` sem nenhum comando, num projeto que já tem o kit, faz o
+O `coop-kit` sem nenhum comando, num projeto que já tem o kit, faz o
 mesmo.
 
-1. Atualiza a sua cópia do kit (`git pull` em `~/.agent-kit`, ou na sua
+1. Atualiza a sua cópia do kit (`git pull` em `~/.coop-kit`, ou na sua
    cópia).
 2. Se o kit está instalado para todos os seus projetos, troca as regras e as
    skills dele pela versão nova, mantendo os seus padrões.
@@ -400,7 +400,7 @@ Se você prefere o botão, crie uma vez um repositório só com a pasta do
 modelo:
 
 ```sh
-cp -R agent-kit/project-template meu-modelo && cd meu-modelo
+cp -R coop-kit/project-template meu-modelo && cd meu-modelo
 git init -b main && git add -A && git commit -m "Agent project template"
 gh repo create meu-modelo --private --source . --push
 ```

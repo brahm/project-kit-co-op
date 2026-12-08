@@ -18,6 +18,7 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
+| D-039 | 2026-12-08 | When both kits are on one machine, the rules and skills of the user are the original's: the Co-op kit takes its own rules out of a file that has the original's, does not add its skills there, and counts the defaults of either kit | Current (assumed, not contested) |
 | D-038 | 2026-12-07 | The plan is approved for development: the approved state is the first commit of main in brahm/project-kit-co-op, with no earlier history, and phase K0 starts | Current |
 | D-037 | 2026-12-07 | The kit is under the MIT licence, the same as the original Project Kit | Current |
 | D-035 | 2026-12-07 | The Co-op kit installs beside the original on the same machine, with its own command (`coop-kit`), home folder, variables and markers, and has its own version: 0.1.0 at the start and 1.0.0 at the release after the pilot; `docs/kit.md` says which version of the original it stands on | Current (assumed, not contested) |

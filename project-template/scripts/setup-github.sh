@@ -15,7 +15,7 @@
 # Run it on your computer, at the root of the project, with the GitHub CLI
 # (gh) signed in. It can be run again at any time: a secret that exists is
 # kept unless --replace-token is given, and the ruleset, named
-# "agent-kit: main", is updated in place. Each --check names a required
+# "coop-kit: main", is updated in place. Each --check names a required
 # check, in place of the default ones. --dir names the project when the
 # script runs from elsewhere (the kit's install.sh does).
 #
@@ -32,7 +32,7 @@
 set -euo pipefail
 
 DIR=$(dirname "$0")/.. REPO= CHECKS= REPLACE=0 TOKEN_STEP=1 RULES_STEP=1 DRY=0
-RULESET_NAME='agent-kit: main'
+RULESET_NAME='coop-kit: main'
 while [ $# -gt 0 ]; do
     case "$1" in
         --repo) REPO=$2; shift 2 ;;

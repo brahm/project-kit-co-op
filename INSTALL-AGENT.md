@@ -42,7 +42,7 @@ lives in WSL and the agent runs there. Check with `wsl.exe -e true`.
 The kit's checks and hooks cannot run here, but its rules and skills can.
 Ask the questions of step 3 that apply (what the project is, the maker's
 name and languages), fill in the text of
-[desktop/project-instructions.md](https://raw.githubusercontent.com/brahm/project-kit/main/desktop/project-instructions.md)
+[desktop/project-instructions.md](https://raw.githubusercontent.com/brahm/project-kit-co-op/main/desktop/project-instructions.md)
 with the answers, and give it to the maker to paste in the Project's
 instructions, as that page says. In Claude, also point them to the zipped
 skills of `desktop/claude-skills/` (Settings > Capabilities > Skills).
@@ -61,15 +61,15 @@ has and writes each agent's settings, and a copy by hand gets that wrong.
   it, the project's sessions can ask `scripts/code-graph.sh` how the code
   fits together instead of reading it all.
 - **The kit.** Fetch it with the installer itself, which keeps it in
-  `~/.agent-kit` (updating it when it is there) and adds the command
-  `agent-kit` for the maker's next projects:
+  `~/.coop-kit` (updating it when it is there) and adds the command
+  `coop-kit` for the maker's next projects:
 
   ```sh
-  curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh
   ```
 
   With no terminal and no arguments it only fetches. From here on, `$KIT`
-  is `${AGENT_KIT_HOME:-$HOME/.agent-kit}`.
+  is `${COOP_KIT_HOME:-$HOME/.coop-kit}`.
 - **What is here.** Run `"$KIT/install.sh" detect` in the folder you were
   opened in. It names the agent, where it runs (the maker's computer,
   Cowork, or the cloud), the folder (the repository you are in; in the
@@ -81,7 +81,7 @@ has and writes each agent's settings, and a copy by hand gets that wrong.
   maker's computer: tell the maker, in your summary, what that leaves
   out ([OTHER-MODELS.md](OTHER-MODELS.md)).
 - **The maker's defaults.** The section between the lines
-  `agent-project-kit: owner defaults` in `~/.claude/CLAUDE.md`, when it
+  `project-kit-co-op: owner defaults` in `~/.claude/CLAUDE.md`, when it
   is there: the maker's name, languages, time zone, licence, GitHub account.
 
 What the plan means, by case:
@@ -90,7 +90,7 @@ What the plan means, by case:
 | --- | --- |
 | The folder has `docs/kit.md` | An update: see "Updating" below |
 | An empty folder | A new project; with git and `gh` signed in, a private GitHub repository too |
-| A folder with files | A project under way: the kit goes on a branch `agent-kit`, without overwriting anything |
+| A folder with files | A project under way: the kit goes on a branch `coop-kit`, without overwriting anything |
 | A folder with files and no git, on the computer | The installer makes it a repository (`git init`) unless the maker says `--no-git` |
 | A thread of a Claude Project, with no repository | The kit goes in as files (`--no-git`) in the Project's files; the maker adds one line to the Project instructions, which the installer prints |
 | The cloud (a Claude Project thread or a cloud session) with a repository | The kit goes on a branch of it; the GitHub part is left for the maker's own terminal |
@@ -138,7 +138,7 @@ pass `--tools` with your own name only if they want just one.
 
 Give the folder `detect` chose, when it is not `.`. Send the output to a
 file and read its end. It does what `detect` said: pushes the first
-commit (new project), or puts the kit on a branch `agent-kit` (project
+commit (new project), or puts the kit on a branch `coop-kit` (project
 under way), or copies the files (no git); it saves nothing as a secret,
 because the token needs a terminal. If it stops, fix the cause and run
 the same command again; what is done is kept. For the maker's rules and
@@ -166,7 +166,7 @@ it or write it anywhere; tell them to make a new one with
 `claude setup-token`, since the one they pasted is now in a conversation.
 If you ran in the cloud or in Cowork, the GitHub part also waits for
 their terminal:
-`curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh -s -- github`,
+`curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh -s -- github`,
 at the root of their copy of the project.
 
 Do not wait for it. Read the project's `AGENTS.md` and follow the

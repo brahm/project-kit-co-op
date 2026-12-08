@@ -1,4 +1,4 @@
-<!-- agent-project-kit: working rules, begin -->
+<!-- project-kit-co-op: working rules, begin -->
 # Working rules (all projects)
 
 These rules apply in every project. When a project has its own AGENTS.md,
@@ -83,4 +83,4 @@ organise.
     `init-project.sh` is still there, or its AGENTS.md says the project
     has not been started), follow the `start-project` skill at once,
     with what the owner wrote as the brief.
-<!-- agent-project-kit: working rules, end -->
+<!-- project-kit-co-op: working rules, end -->

@@ -12,7 +12,7 @@ and scripts, and the hooks are the agent's. This page shows each way, and
 what each one leaves out.
 
 The landing page has the same steps, with the commands to copy and
-pictures of each screen: [Guides](https://brahm.github.io/project-kit/en/guides/).
+pictures of each screen: [Guides](https://brahm.github.io/project-kit-co-op/en/guides/).
 
 ## Which way to choose
 
@@ -92,7 +92,7 @@ ANTHROPIC_BASE_URL=https://openrouter.ai/api ANTHROPIC_AUTH_TOKEN="$OPENROUTER_A
 ```
 
 `/status` in Claude Code shows which server and token it uses, and
-`agent-kit detect` says it in a line `Models:`. Then install the kit as
+`coop-kit detect` says it in a line `Models:`. Then install the kit as
 usual.
 
 What it leaves out:
@@ -199,7 +199,7 @@ never the local model, when Claude Code is the agent.
 
 Nothing to choose: `--tools all`, the default, sets the kit up for every
 agent, Pi's extension and OpenCode's plugin included. `--tools` with a
-list leaves the others out (`--tools claude,opencode`). `agent-kit detect`
+list leaves the others out (`--tools claude,opencode`). `coop-kit detect`
 says in a line `Models:` when Claude Code is pointed to another provider
 or to your computer, and `install.sh user --tools opencode` installs your
 rules for OpenCode (with Claude Code's installed, OpenCode already reads

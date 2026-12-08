@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the agent project kit, in one command, wherever your coding agent
+# Installs Project Kit Co-op, in one command, wherever your coding agent
 # works: a folder on your computer, a repository, or the files of a Claude
 # Project with no repository.
 #
@@ -42,16 +42,17 @@
 #                         from your defaults (install-user.sh), or is asked
 #
 # Every command can be run again: what is done is kept, what is missing is
-# done. Needs bash, Python 3.11 or later, git (but with --no-git), and for
+# done. A project of the original Project Kit is left as it is: the Co-op
+# kit does not go over it. Needs bash, Python 3.11 or later, git (but with --no-git), and for
 # GitHub the CLI gh.
 #
 # In one line, on Linux, macOS or Windows (in WSL), with no copy of the kit:
 #
-#   curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh
 #   curl -fsSL .../install.sh | sh -s -- new my-project
 #
-# Run that way, it keeps the kit in ~/.agent-kit (AGENT_KIT_HOME), updating
-# it when it is there, adds the command agent-kit to ~/.local/bin, and then
+# Run that way, it keeps the kit in ~/.coop-kit (COOP_KIT_HOME), updating
+# it when it is there, adds the command coop-kit to ~/.local/bin, and then
 # does what the arguments say; with none, at a terminal, it runs auto here.
 
 # ---------------------------------------------------------------------------
@@ -68,7 +69,7 @@ else
     set -eu
     say() { printf '%s\n' "$*"; }
     die() { printf 'install.sh: %s\n' "$*" >&2; exit 1; }
-    case ${AGENT_KIT_UNAME:-$(uname -s)} in
+    case ${COOP_KIT_UNAME:-$(uname -s)} in
         Linux)
             if grep -qi microsoft /proc/version 2>/dev/null; then
                 case $PWD in /mnt/[a-z]/*) say 'Note: a project under /mnt/c is slower in WSL; one in your WSL home (cd ~) is faster.' ;; esac
@@ -85,31 +86,31 @@ else
         else hint="sudo apt install git bash python3 (or your system's package manager)"; fi
         die "missing:$missing. Install it ($hint) and run the same command again."
     fi
-    kit=${AGENT_KIT_HOME:-$HOME/.agent-kit}
-    url=${AGENT_KIT_URL:-https://github.com/brahm/project-kit}
+    kit=${COOP_KIT_HOME:-$HOME/.coop-kit}
+    url=${COOP_KIT_URL:-https://github.com/brahm/project-kit-co-op}
     if [ -d "$kit/.git" ]; then
         git -C "$kit" pull -q --ff-only || say "Could not update $kit with git pull; using it as it is."
     elif [ -e "$kit" ]; then
-        die "$kit exists and is not a copy of the kit; move it, or set AGENT_KIT_HOME to another folder"
+        die "$kit exists and is not a copy of the kit; move it, or set COOP_KIT_HOME to another folder"
     else
         say "Fetching the kit into $kit ..."
         git clone -q --depth 1 "$url" "$kit" || die "could not fetch the kit from $url"
     fi
-    # The command agent-kit, for next time: agent-kit new NAME, agent-kit update...
-    bin=${AGENT_KIT_BIN:-$HOME/.local/bin}
+    # The command coop-kit, for next time: coop-kit new NAME, coop-kit update...
+    bin=${COOP_KIT_BIN:-$HOME/.local/bin}
     mkdir -p "$bin"
-    printf '#!/bin/sh\nexec bash "%s/install.sh" "$@"\n' "$kit" >"$bin/agent-kit"
-    chmod +x "$bin/agent-kit"
+    printf '#!/bin/sh\nexec bash "%s/install.sh" "$@"\n' "$kit" >"$bin/coop-kit"
+    chmod +x "$bin/coop-kit"
     case ":$PATH:" in
         *":$bin:"*) ;;
-        *) say "Added the command agent-kit to $bin, which is not in your PATH: add it (for example in ~/.profile) to type agent-kit next time." ;;
+        *) say "Added the command coop-kit to $bin, which is not in your PATH: add it (for example in ~/.profile) to type coop-kit next time." ;;
     esac
     # The questions need the terminal: stdin is the script itself, or nothing.
     # (In a subshell: sh leaves at once when the redirection of a builtin fails.)
     if (true </dev/tty) 2>/dev/null; then has_tty=1; else has_tty=; fi
     if [ $# -eq 0 ]; then
         if [ -z "$has_tty" ]; then
-            say "The kit is in $kit. Run: agent-kit, in the project's folder (agent-kit detect says what it would do)."
+            say "The kit is in $kit. Run: coop-kit, in the project's folder (coop-kit detect says what it would do)."
             exit 0
         fi
         set -- auto
@@ -136,7 +137,7 @@ KIT=$here
 TEMPLATE=$KIT/project-template
 KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/kit.md")
 
-usage() { sed -n '2,55p' "$KIT/install.sh"; }
+usage() { sed -n '2,56p' "$KIT/install.sh"; }
 COMMAND=auto
 case "${1:-}" in
     new|existing|update|github|user|auto|detect|-h|--help|help) COMMAND=$1; shift ;;
@@ -205,7 +206,8 @@ use_defaults() {
     done < <(python3 - "$file" <<'PY'
 import re, sys
 text = open(sys.argv[1], encoding='utf-8').read()
-m = re.search(r'agent-project-kit: owner defaults, begin -->(.*?)<!--', text, re.S)
+m = (re.search(r'project-kit-co-op: owner defaults, begin -->(.*?)<!--', text, re.S)
+     or re.search(r'agent-project-kit: owner defaults, begin -->(.*?)<!--', text, re.S))  # the original's
 if not m:
     sys.exit()
 keys = {'Owner': '--owner', 'Language of the repository': '--repo-lang', 'Time zone': '--timezone',
@@ -236,10 +238,11 @@ push() {  # push DIR BRANCH: through gh's credentials, without changing your git
     git -C "$1" -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -u origin "$2"
 }
 user_step() {
-    local marker='agent-project-kit: working rules, begin'
+    # The original Project Kit's rules count: both kits write them once.
+    local marker='(project-kit-co-op|agent-project-kit): working rules, begin'
     case "$USER_STEP" in
         no) return ;;
-        ask) if grep -qs "$marker" "$HOME/.claude/CLAUDE.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"; then return; fi
+        ask) if grep -qsE "$marker" "$HOME/.claude/CLAUDE.md" "${CODEX_HOME:-$HOME/.codex}/AGENTS.md"; then return; fi
              confirm 'Also install the rules and skills of the kit for your user (all your projects)?' n || return 0 ;;
     esac
     step 'The rules and skills for your user'
@@ -325,6 +328,13 @@ empty_folder() {  # empty_folder DIR: nothing in it but what an agent or the sys
     return 0
 }
 
+# A project of the original Project Kit: its docs/kit.md names another
+# template. The Co-op kit does not go over it; the migration takes it over.
+original_project() { [ -f "$1/docs/kit.md" ] && ! grep -q '^| Template | .*brahm/project-kit-co-op' "$1/docs/kit.md"; }
+refuse_original() {
+    ! original_project "$1" || die "$1 has the original Project Kit (docs/kit.md names its template): the Co-op kit does not go over it. Keep it on the original (agent-kit), or wait for coop-kit migrate, which takes a project of the original over in a later version."
+}
+
 cmd_new() {
     [ -n "$TARGET" ] || die 'name the folder of the new project: install.sh new my-project'
     need_tools
@@ -337,6 +347,7 @@ cmd_new() {
     name=$(basename "$dir")
     [ "$GITHUB" = 0 ] || [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] \
         || die "\"$name\" cannot be the name of a GitHub repository: use letters, digits, dots, hyphens or underscores"
+    refuse_original "$dir"
     if [ -d "$dir" ] && [ ! -f "$dir/docs/kit.md" ] && ! empty_folder "$dir"; then
         die "$dir already has files; to add the kit to them: install.sh existing $TARGET"
     fi
@@ -363,7 +374,7 @@ cmd_new() {
     cross_step "$dir"
     if [ "$NO_GIT" = 0 ] && ! git -C "$dir" rev-parse -q --verify HEAD >/dev/null; then
         git -C "$dir" add -A
-        git -C "$dir" commit -q -m "Start from the agent project kit $KIT_VERSION" \
+        git -C "$dir" commit -q -m "Start from Project Kit Co-op $KIT_VERSION" \
             || die 'git could not commit: set your name and e-mail (git config --global user.name / user.email)'
         say "First commit made in $dir."
     fi
@@ -408,6 +419,7 @@ cmd_existing() {
         [ "$(git -C "$dir" rev-parse --show-toplevel)" = "$dir" ] || die "run it at the root of the repository: $(git -C "$dir" rev-parse --show-toplevel)"
         repo=$(origin_repo "$dir")
     fi
+    refuse_original "$dir"
     if [ "$GITHUB" = 1 ]; then
         if [ -z "$repo" ]; then
             say 'No GitHub remote "origin" here: the GitHub part is skipped (run install.sh github later).'
@@ -424,12 +436,12 @@ cmd_existing() {
         if [ "$NO_GIT" = 1 ]; then
             :
         elif [ -z "$(git -C "$dir" status --porcelain)" ] && git -C "$dir" rev-parse -q --verify HEAD >/dev/null; then
-            if git -C "$dir" rev-parse -q --verify refs/heads/agent-kit >/dev/null; then
-                git -C "$dir" switch -q agent-kit
+            if git -C "$dir" rev-parse -q --verify refs/heads/coop-kit >/dev/null; then
+                git -C "$dir" switch -q coop-kit
             else
-                git -C "$dir" switch -q -c agent-kit
+                git -C "$dir" switch -q -c coop-kit
             fi
-            say 'On the branch agent-kit.'
+            say 'On the branch coop-kit.'
         else
             say 'The working tree has changes (or no commit yet): the kit is added on the current branch.'
         fi
@@ -448,7 +460,7 @@ import json, os, pathlib, shutil, sys
 
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 added, merged, renamed, kept = [], [], [], []
-BEGIN, END = '<!-- agent-project-kit: {}, begin -->', '<!-- agent-project-kit: {}, end -->'
+BEGIN, END = '<!-- project-kit-co-op: {}, begin -->', '<!-- project-kit-co-op: {}, end -->'
 
 
 def block(path, name, body):
@@ -538,7 +550,7 @@ for s in walk(src):
         except (ValueError, AttributeError):
             kept.append(name + ' (not plain JSON: add the hooks of the kit by hand)')
     elif name in ('.gitignore', '.github/CODEOWNERS'):
-        if lines(d, s.read_text(encoding='utf-8').splitlines(), '# Added by the agent project kit'):
+        if lines(d, s.read_text(encoding='utf-8').splitlines(), '# Added by Project Kit Co-op'):
             merged.append(name + ' (lines added)')
     elif name.startswith('.github/workflows/'):
         alt = d.with_name('kit-' + d.name)
@@ -581,8 +593,8 @@ MSG
 
 cmd_update() {
     need_tools
-    # AGENT_KIT_NO_PULL=1 keeps the copy as it is (the tests).
-    if [ -z "${AGENT_KIT_NO_PULL:-}" ] && git -C "$KIT" rev-parse -q --verify HEAD >/dev/null 2>&1; then
+    # COOP_KIT_NO_PULL=1 keeps the copy as it is (the tests).
+    if [ -z "${COOP_KIT_NO_PULL:-}" ] && git -C "$KIT" rev-parse -q --verify HEAD >/dev/null 2>&1; then
         step 'The kit'
         if git -C "$KIT" pull -q --ff-only; then
             KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/kit.md")
@@ -591,12 +603,13 @@ cmd_update() {
             say "Could not update $KIT with git pull; it stays at $KIT_VERSION."
         fi
     fi
-    if grep -qs 'agent-project-kit: working rules, begin' "$HOME/.claude/CLAUDE.md" \
+    if grep -qs 'project-kit-co-op: working rules, begin' "$HOME/.claude/CLAUDE.md" \
         "${CODEX_HOME:-$HOME/.codex}/AGENTS.md" "$HOME/.pi/agent/AGENTS.md" "$HOME/.config/opencode/AGENTS.md"; then
         step 'The rules and skills for your user'
         "$KIT/user-level/install-user.sh" --replace-skills
     fi
     local dir=${TARGET:-.}
+    refuse_original "$dir"
     if [ -f "$dir/docs/kit.md" ]; then
         local have
         have=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$dir/docs/kit.md")
@@ -637,7 +650,7 @@ MSG
 Add this line to the Project instructions (Project settings > Memory), so
 that every thread follows the kit:
 
-  This project follows Project Kit. Its files are in $1: before any
+  This project follows Project Kit Co-op. Its files are in $1: before any
   task, read $1/AGENTS.md and run python3 scripts/status.py there.
 
 MSG
@@ -648,7 +661,7 @@ MSG
 # What can be found out without asking: the agent, where it runs, the
 # folder, git, the remote and the GitHub sign-in. Sets the variables below
 # and PLAN, the options auto adds, and ASK, what only the maker can say.
-PROJECT_FILES=${AGENT_KIT_PROJECT_FILES:-/mnt/project-files}
+PROJECT_FILES=${COOP_KIT_PROJECT_FILES:-/mnt/project-files}
 AGENT= WHERE= DIR= STATE= GIT= REMOTE= HOST= GH= CROSS_NOTE= MODELS_NOTE= PLAN=() ASK=() NOTES=()
 detect() {
     if [ -n "${CLAUDECODE:-}${CLAUDE_CODE_SESSION_ID:-}" ]; then
@@ -687,6 +700,7 @@ detect() {
     [ "$STATE" = new-folder ] || DIR=$(cd "$DIR" && pwd)
 
     if [ "$STATE" = new-folder ]; then :
+    elif original_project "$DIR"; then STATE=original
     elif [ -f "$DIR/docs/kit.md" ]; then STATE=kit
     elif empty_folder "$DIR" 2>/dev/null; then STATE=empty
     else STATE=files; fi
@@ -708,6 +722,9 @@ detect() {
     # The plan.
     case "$STATE" in
         kit) PLAN=(update); return ;;
+        original) PLAN=(none)
+                  NOTES+=("the original Project Kit is here: the Co-op kit does not go over it (coop-kit migrate will take it over, in a later version)")
+                  return ;;
         empty|new-folder) PLAN=(new) ;;
         files) PLAN=(existing) ;;
     esac
@@ -733,7 +750,7 @@ detect() {
         ASK+=("the name of the project (--name)")
     fi
     if [ "$DIR" = "$HOME" ] || [ "$DIR" = / ]; then
-        ASK+=("a folder for the project: $DIR is not one (agent-kit new NAME makes one here)")
+        ASK+=("a folder for the project: $DIR is not one (coop-kit new NAME makes one here)")
     fi
 }
 
@@ -741,7 +758,7 @@ report() {
     local where=on\ this\ computer state='has files' n
     [ "$WHERE" != cloud ] || where='in the cloud, not on your computer'
     [ "$WHERE" != cowork ] || where='Cowork, on a folder of your computer'
-    case "$STATE" in kit) state='has the kit' ;; empty) state=empty ;; new-folder) state='to be made' ;; esac
+    case "$STATE" in kit) state='has the kit' ;; original) state='has the original Project Kit' ;; empty) state=empty ;; new-folder) state='to be made' ;; esac
     say "Agent:        $AGENT"
     say "Where:        $where"
     say "Folder:       $DIR ($state)"
@@ -749,7 +766,8 @@ report() {
     say "GitHub CLI:   $GH"
     say "Cross review: $CROSS_NOTE"
     [ -z "$MODELS_NOTE" ] || say "Models:       $MODELS_NOTE"
-    say "Plan:         install.sh ${PLAN[*]} $DIR"
+    if [ "$STATE" = original ]; then say "Plan:         none, the original Project Kit stays"
+    else say "Plan:         install.sh ${PLAN[*]} $DIR"; fi
     for n in ${NOTES[@]+"${NOTES[@]}"}; do say "Note:         $n"; done
     for n in ${ASK[@]+"${ASK[@]}"}; do say "To ask:       $n"; done
 }
@@ -760,6 +778,7 @@ cmd_auto() {
     detect
     step 'What the installer found'
     report
+    refuse_original "$DIR"
     if [ ${#ASK[@]} -gt 0 ]; then
         if [[ " ${ASK[*]} " == *'(--name)'* ]] && tty; then
             local name; read -r -p 'Name of the project: ' name || name=

@@ -33,6 +33,27 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the name, the version and both kits on one machine
+
+- Brahm approved pull requests 1 and 2 and asked for the merge. Both
+  entered `main` as merge commits, so that the branch
+  `upstream/project-kit` stays in the history of `main` and the next
+  version of the original merges against it.
+- The kit is named Project Kit Co-op in the template, the installer,
+  the manuals and the tools, and starts at 0.1.0 (S-072). `docs/kit.md`
+  of a project names the version of the original the kit stands on.
+- Both kits install on one machine (S-073): the command, the folder,
+  the variables, the markers, the adoption branch and the ruleset of
+  the Co-op kit have names of their own. Next to the original's, the
+  rules for the user are written once (D-039, assumed), and the
+  installer leaves a project of the original as it is and says so.
+- The test suite gained a test of each, and checks the landing page
+  against the last version released, since `HISTORY.md` now starts
+  with the unreleased 0.1.0.
+- Left undone: the original's installer still goes over a project of
+  the Co-op kit. That needs a pull request to brahm/project-kit, and
+  moved to the end of K0 (B-002).
+
 ### 2026-12-07: the licence of the kit
 
 - The project's own files went from Apache-2.0 to MIT, the licence
@@ -173,6 +194,24 @@ project kit on the same repository.
 - Nothing was left behind.
 
 ## Decisions, with their reasons and consequences
+
+### D-039: the rules of the user when both kits are on one machine (2026-12-08)
+
+**Decision.** When the original's rules are in a file of the user, the
+Co-op kit takes its own out of it, does not add its skills, and counts
+the defaults of either kit. Assumed, not contested.
+
+**Why.** The plan says the rules are written once when both kits are
+present, and does not say whose. The original's installer writes its
+block again on every run and cannot be changed from here, so the only
+copy that stays put is the original's. The rules of both are nearly
+the same at 0.1.0. The defaults are the user's own text, so neither
+kit's block is ever taken out.
+
+**Consequences.** A project made from either kit carries its own rules
+and skills, so this touches only projects made from neither. When the
+Co-op kit's user rules come to differ from the original's (a phase of
+the team), this decision is read again.
 
 ### D-038: the plan approved (2026-12-07)
 

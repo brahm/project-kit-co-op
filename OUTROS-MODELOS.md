@@ -12,7 +12,7 @@ e os hooks são do agente. Esta página mostra cada caminho e o que cada um
 deixa de fora.
 
 A landing page tem os mesmos passos, com os comandos para copiar e
-ilustrações de cada tela: [Guias](https://brahm.github.io/project-kit/guias/).
+ilustrações de cada tela: [Guias](https://brahm.github.io/project-kit-co-op/guias/).
 
 ## Qual caminho escolher
 
@@ -93,7 +93,7 @@ ANTHROPIC_BASE_URL=https://openrouter.ai/api ANTHROPIC_AUTH_TOKEN="$OPENROUTER_A
 ```
 
 O `/status` do Claude Code mostra qual servidor e qual token ele usa, e o
-`agent-kit detect` diz isso numa linha `Models:`. Depois, instale o kit
+`coop-kit detect` diz isso numa linha `Models:`. Depois, instale o kit
 como sempre.
 
 O que fica de fora:
@@ -203,7 +203,7 @@ ChatGPT, nunca ao modelo local, quando o agente é o Claude Code.
 Nada a escolher: `--tools all`, o padrão, prepara o kit para todos os
 agentes, inclusive a extensão do Pi e o plugin do OpenCode. `--tools` com
 uma lista deixa os outros de fora (`--tools claude,opencode`). O
-`agent-kit detect` diz numa linha `Models:` quando o Claude Code aponta
+`coop-kit detect` diz numa linha `Models:` quando o Claude Code aponta
 para outro fornecedor ou para o seu computador, e
 `install.sh user --tools opencode` instala as suas regras para o OpenCode
 (com as do Claude Code instaladas, o OpenCode já as lê).

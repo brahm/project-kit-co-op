@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <a href="https://brahm.github.io/project-kit/">Website</a> ·
+  <a href="https://brahm.github.io/project-kit-co-op/">Website</a> ·
   <a href="LEIA-ME.md">Português</a> ·
   <a href="INSTALL.md">Install manual</a> ·
-  <a href="https://brahm.github.io/project-kit/en/guides/">Guides</a> ·
+  <a href="https://brahm.github.io/project-kit-co-op/en/guides/">Guides</a> ·
   <a href="HISTORY.md">History</a>
 </p>
 
@@ -44,7 +44,7 @@ desktop apps. It also runs on other models: OpenRouter, DeepSeek, GLM,
 Kimi, MiniMax, or a model on your own computer
 ([Other models](#other-models-and-local-ai)). Step-by-step guides, with
 the commands to copy and a picture of every screen, are on the
-[Guides](https://brahm.github.io/project-kit/en/guides/) page.
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page.
 
 ## Who it is for
 
@@ -124,7 +124,7 @@ review and the checks of the CI still hold at each pull request.
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
 | `tools/` | The build and the tests of the kit itself, which try every guard | Whoever changes the kit |
-| `site/` | The kit's landing page, [brahm.github.io/project-kit](https://brahm.github.io/project-kit/), in Brazilian Portuguese and English, with a light and a dark theme | The kit's GitHub Pages |
+| `site/` | The kit's landing page, [brahm.github.io/project-kit-co-op](https://brahm.github.io/project-kit-co-op/), in Brazilian Portuguese and English, with a light and a dark theme | The kit's GitHub Pages |
 
 ## Install
 
@@ -132,10 +132,10 @@ One line, in the folder where you keep your projects (Linux, macOS, or
 Windows in WSL):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh
 ```
 
-It keeps the kit in `~/.agent-kit`, adds the command `agent-kit`, and
+It keeps the kit in `~/.coop-kit`, adds the command `coop-kit`, and
 installs where you ran it: it finds whether the folder is empty, a
 project under way or one with the kit, whether it has git and on which
 host, and whether `gh` is signed in; says what it will do; and asks only
@@ -143,18 +143,18 @@ what it cannot find out. After that, these commands cover everything:
 
 | Command | What it does |
 | --- | --- |
-| `agent-kit` | Finds the case here, says the plan, and does it once you agree (`agent-kit detect` only says it) |
-| `agent-kit new my-app` | A new project: a private GitHub repository, `main` protected, the automatic review turned on |
-| `agent-kit existing` | The kit in a project under way, on a branch `agent-kit`, without overwriting any file |
-| `agent-kit update` | The newest kit, and the project's kit version compared with it; then tell the agent "update the kit" |
+| `coop-kit` | Finds the case here, says the plan, and does it once you agree (`coop-kit detect` only says it) |
+| `coop-kit new my-app` | A new project: a private GitHub repository, `main` protected, the automatic review turned on |
+| `coop-kit existing` | The kit in a project under way, on a branch `coop-kit`, without overwriting any file |
+| `coop-kit update` | The newest kit, and the project's kit version compared with it; then tell the agent "update the kit" |
 | `--no-git` | With `new` or `existing`: the files only, for a folder kept without git or a Claude Project with no repository |
 | `--cross-review on` | With `new`, `existing` or `update`: before each pull request, the other provider's CLI (Codex or Claude Code) also reviews the change; asked on a computer that has both |
 
-`agent-kit detect` shows what the installer found and the command it
+`coop-kit detect` shows what the installer found and the command it
 would run (an illustrative output):
 
 ```console
-$ agent-kit detect
+$ coop-kit detect
 Agent:        you, at a terminal
 Where:        on this computer
 Folder:       /home/ana/projects/my-site (has files)
@@ -167,7 +167,7 @@ Plan:         install.sh existing /home/ana/projects/my-site
 A remote on GitLab, Gitea or another host gets everything but the GitHub
 part (the automatic review and the rules of `main`). With `gh` not signed
 in, that part is skipped too: sign in (`gh auth login`) and run
-`agent-kit github`.
+`coop-kit github`.
 
 Then open your agent in the project and say what you want to build:
 
@@ -180,8 +180,8 @@ Or install from a prompt. Open your coding agent where the project is
 terminal or a desktop app, or a thread of a Claude Project) and paste:
 
 ```text
-Install Project Kit (https://github.com/brahm/project-kit) in this folder:
-read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md
+Install Project Kit (https://github.com/brahm/project-kit-co-op) in this folder:
+read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 and follow it. What I want to build: ...
 ```
 
@@ -200,7 +200,7 @@ You need `bash`, `git`, Python 3.11 or later, `gh`, and Claude Code on a
 Pro or Max plan; optionally `uv`, for the code graph.
 [INSTALL.md](INSTALL.md) is the manual: every case, the
 options, Windows, the GitHub part and updating. The
-[Guides](https://brahm.github.io/project-kit/en/guides/) page walks
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page walks
 through each case with the commands to copy and a picture of each
 screen, and [OTHER-MODELS.md](OTHER-MODELS.md) covers other models and
 local AI.
@@ -212,7 +212,7 @@ These examples are illustrative.
 ### A vague idea becomes a plan
 
 ```sh
-agent-kit new finances      # repository, first commit, token saved, main protected
+coop-kit new finances      # repository, first commit, token saved, main protected
 cd finances && claude
 ```
 
@@ -254,7 +254,7 @@ You choose the default in `user-level/owner-defaults.md`: "ask me first",
 
 ```sh
 cd ~/projects/my-site
-agent-kit existing          # branch agent-kit; AGENTS.md and CLAUDE.md get the kit's part; nothing overwritten
+coop-kit existing          # branch coop-kit; AGENTS.md and CLAUDE.md get the kit's part; nothing overwritten
 claude                      # the agent adopts the kit: inventory, rules, audits
 ```
 
@@ -609,13 +609,13 @@ The full text is `project-template/AGENTS.md`.
 
 ## Getting started
 
-1. **Install**: `curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh`
-2. **Create the project**: `agent-kit new my-project`
+1. **Install**: `curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh`
+2. **Create the project**: `coop-kit new my-project`
 3. **Talk**: `cd my-project && claude`
 
 Tell the agent, in your own words, what you want to build. It asks what
 it needs, does the rest, and reports what it assumed. In a folder you
-already have, run `agent-kit` alone: it finds the case and says the plan
+already have, run `coop-kit` alone: it finds the case and says the plan
 before it changes anything.
 
 ## Changing the kit
