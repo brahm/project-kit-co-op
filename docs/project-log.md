@@ -44,7 +44,10 @@ project kit on the same repository.
   approval of another person guards those files instead.
 - A team that cannot be read writes no ruleset, and the script says
   why; it never falls back to the weaker protection.
-- Moved to S2: whether a push after the approval dismisses it (B-012),
+- Moved to S2: in a team, the files that judge a change need another
+  person's approval but not the leader's until S-041 (B-013, a medium
+  point of the review), and whether a push after the approval dismisses
+  it (B-012),
   which the `Agreement` check decides. Running the script again when
   someone joins is S-029 (S3); until then the leader runs it.
 
