@@ -33,6 +33,153 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: Today speaks of the team (S-066, #47)
+
+- In a team of two or more, the Today view now has "Now in the team",
+  one card per member with the items they claim and the date of the last
+  commit of each, the date they return when away, their next ready item
+  and their last session, then the ready items without an owner with the
+  sentence that claims each. The Team sign replaces Cost, and the
+  sentence counts the items the team closed in seven days.
+- "Who is looking" filters "Your turn" and the browser remembers it.
+  The leader gets the review, the security findings and the assumed
+  decisions; a proposal goes to whom it waits for.
+- The workflow of the page fetches the branches `item/*` and `away/*`
+  first. The page is as fresh as its last build (a merge, or the
+  weekday run); a claim pushed later shows at the next build.
+- The link from a claimed item to its draft moved to S-067 (AC-7),
+  which brings the addresses of the service (B-011).
+- A project of one member keeps the page it had.
+
+### 2026-12-08: the local dashboard (S-068, #51)
+
+- `dashboard.py --serve [--port N]` serves the page on 127.0.0.1 and
+  prints its address with a token made for the run. The actions of the
+  board become buttons: take runs `team.py claim`, give back the new
+  `team.py give-back`, distribute the new `team.py suggest --propose`,
+  approve the new `forge.py approve`, all as the person of the session.
+  The page is made again on every load; Ctrl-C stops it.
+- A request needs the token and the server's own `Host` (against DNS
+  rebinding); an action is a JSON POST that also carries the token in a
+  header and the server's `Origin`. Anything else gets 403; an unknown
+  action or a target outside its pattern gets 400. It refuses to start
+  in a CI or for a login that is no member.
+- Give back and distribute write the owners on a new `plan/` branch from
+  `origin/main`, in a temporary worktree, push it and open a pull request
+  ready for review, so the clone the person works in is not touched.
+  `check-records.py` lets a change that only moves owners in the
+  inventory pass without a HISTORY line or a log entry; the `plan` class
+  of the agreement still asks the leader.
+- Security review: an independent pass found no confirmed finding. One
+  needs validation, S-022 (a local service port, `project-template/scripts`),
+  is closed in this change; the server also accepts only `127.0.0.1` as
+  its Host. Hardening left as notes: a content security policy with a
+  nonce, and approving the head the page showed (`commit_id`).
+- Assumed: the token travels in the address (`?t=`), which stays in the
+  browser's history of that computer; it dies with the run, and the page
+  sends no referrer.
+
+### 2026-12-08: the plan of phase S4, the dashboard for a team (#46)
+
+- S4 started. Its four items have the acceptance criteria of
+  [S-066](specs/S-066-team-dashboard.md): "Now in the team" and the Team
+  sign in Today, the Distribution view, the local dashboard and the pace
+  of the team in Cost and trust. They apply only to a team of two or
+  more; a project of one keeps today's page.
+- The order: S-066 first, which S-067 builds on; S-069 beside it; S-068
+  last, since it acts on the repository and carries the security risk.
+  B-011 goes with S-067, its first user. B-025, B-028 and B-043 go with
+  the file they touch, and B-042 waits for Brahm's reading of D-048.
+- B-044 fixed: `forge.py` reads the repository from the origin remote
+  before it asks the service, so a session without GraphQL finds it.
+
+### 2026-12-08: the pace of the team (S-069, #50)
+
+- In a team, Cost and trust opens with the pace of the team: items done
+  a week over eight weeks, and the medians of the last 30 days from
+  claim to done, from ready to merge, and of the wait for agreement.
+  Beside it, the load of each member (claims, open items, days a week,
+  sessions in seven days) and the findings of the reviews by the agent
+  that wrote the change.
+- Claim to done reads the claim commit on `main`, so an item merged by a
+  squash, which drops that commit, is not measured. The two others ask
+  the service once per pull request; without it they say nothing was
+  measured.
+- `forge.agent` reads the `Agent:` line of a pull request.
+- AC-11 now names what it measures: the wait for review is read as the
+  time from ready to merge, the one the service gives without a call per
+  review.
+
+### 2026-12-08: the Distribution view (S-067, B-011, #48)
+
+- In a team the dashboard has a fourth view, Distribution, as Brahm chose
+  on the prototype (D-029): the agent's suggestion on top, with the
+  sentence that asks the agent to write it, and below one column per
+  member and one for the items without an owner, with the open items of
+  the phase in progress.
+- Each card shows the state, whether it is claimed and the page of its
+  draft, the dependencies still open, and a sentence for its action:
+  claim, give back, or redistribute. The approval of a proposal that
+  waits for agreement is a link to its page, in "Your turn". The Team
+  sign of Today now links here.
+- B-011 closed: the addresses come from `forge.open_prs`, which now gives
+  the branch of each pull request beside its page.
+- Assumed, in the spec: a column is marked when its open items per day
+  of capacity pass half again the team's mean, since the inventory has
+  no estimate per item.
+
+### 2026-12-08: phase S4 closes (#52)
+
+- S4 delivered the dashboard of a team: Today in a team (S-066),
+  Distribution (S-067), the local dashboard `--serve` (S-068) and the
+  pace, load and findings per agent (S-069), in #46 to #51. Its backlog,
+  B-025, B-028 and B-043, is done in #52.
+- The code audit (`docs/audits/2026-12-08-s4.md`) found 2 high, 2 medium
+  and 5 low. The two high and one medium are fixed here: D-052 now holds
+  for a pull request opened with no class, and the pace asks the service
+  in one search instead of three calls per merged pull request. The low
+  ones moved to S5 (B-045, B-048).
+- The security audit (quick, the change since S3) confirmed nothing.
+  Of its three records that need validation, S-014's remaining case is
+  fixed here; S-023 (Approve not bound to the head seen) and S-024 (the
+  fingerprint ignores where a change sits) moved to S5 as B-046 and
+  B-047. Its roles were not isolated: one agent ran finder, critic and
+  verifier in turn.
+- The estimate: S4 took 1 day of its 6. The correction of S3 (1 of 10)
+  had not reached the forecast; both are applied now, so the plan is
+  about 38 working days, between 22 and 67.
+- No decision is left assumed and not contested. The kit is 0.6.0.
+
+### 2026-12-08: the leader's time starts again with a new class (B-042, D-052, #49)
+
+- Brahm chose that the `response_days` of the leader count again from
+  the push that brings a class the last check had not seen (D-052). A
+  class taken away does not start them again.
+- `agreement.py` keeps the classes and the start in the state of its
+  comment, which only the CI's account writes, reads it at the next run
+  (`clock`), and `waits` reads it for the dashboard and the state. A
+  comment from before has no start, and the time counts from the
+  opening until the next run.
+- The fake service of the test suite now reads an emptied comment as no
+  comment, as the service would.
+
+### 2026-12-08: the backlog of S4 (B-025, B-028, B-043, #52)
+
+- B-025: `check-records.py` fails while history.tsv, snapshot.tsv or
+  changes.tsv is committed in `docs/dashboard` and a kit-data branch
+  exists, since the copy hides the record and the CI would push it back.
+- B-028: `sessions.py` looks for the session in the members' files
+  before asking who the member is, so the service is asked once a
+  session, and a turn where it fails does not put the session in
+  unknown.tsv beside its member's file. A session found later leaves
+  unknown.tsv.
+- B-043, finding 9: the review workflow keeps the last review of the
+  same change only when it did not block, so a re-run asks the model
+  again. Finding 11: `team.py remove` finds a handle line indented or in
+  single quotes, and says so when it finds none. Finding 12:
+  `forge.opened` takes the row of `open_prs`, so `waits` asks only for
+  the events.
+
 ### 2026-12-08: the team grows (S-029, S-034, S-035, S-049, #40)
 
 - `coop-kit member add|remove|leader|payer` and `team.py remove`,

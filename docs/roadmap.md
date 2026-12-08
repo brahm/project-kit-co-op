@@ -36,12 +36,12 @@ and the estimate in days (or text, such as "In progress").
 | **S1** Records without conflict | One file per decision, fragments of HISTORY and of the log, record TSVs joined by id, scope ledger by change, owner and dependencies of each item in the inventory, dashboard generated after the merge, sessions per person, conversion of the records of the original kit | 10 | Done in 1 (estimate 7) |
 | **S2** Agreement and propagation | Change classes, the Agreement check, proposal before the code, what was agreed in status.py, notice to the affected PRs, "Your turn" per person, time for the leader to answer, the wait of the proposals measured | 11 | Done in 1 (estimate 8) |
 | **S3** Division, growth and coordination | The phase broken into parallel items, distribution by the leader with a suggestion, capacity and absence, a collaborator and a machine joining, whose account pays the automatic review, claim of an item, sync-with-main, overlap, handoff, working agreements; ends with a rehearsal of two people on GitHub | 13 | Done in 1 (estimate 10) |
-| **S4** Team dashboard | Today view for the team, Distribution view, local dashboard that acts through the git of whoever opened it, pace of the team and load per person | 4 | 6 |
+| **S4** Team dashboard | Today view for the team, Distribution view, local dashboard that acts through the git of whoever opened it, pace of the team and load per person | 4 | Done in 1 (estimate 6) |
 | **S5** Contracts and peer review | Versioned contracts, change of a contract, patterns of parallel work, review of another person's PR, cross review in the team, reports per person | 6 | 4 |
 | **S6** Services, agents and machines | GitLab and Gitea backends and the parity test, Pi and OpenCode, desktop without a terminal, pinned versions, personal files, update of the kit, migration of a project from the original kit, repeated failure of a check treated as a lesson | 11 | 14 |
 | **S7** Pilot and release | Two weeks with 2 or 3 people and different agents on a real project, the landing page in two languages, and release 1.0.0 | 4 | 13 |
 
-**Estimate: about 52 working days**, between 36 and 81, after K0 took 1 day of its 7, S0 2 of its 7, S1 1 of its 7, S2 1 of its 8 and S3 1 of its 10. It is an
+**Estimate: about 38 working days**, between 22 and 67, after K0 took 1 day of its 7, S0 2 of its 7, S1 1 of its 7, S2 1 of its 8, S3 1 of its 10 and S4 1 of its 6. It is an
 estimate, not a commitment, and each phase corrects it when it ends.
 
 A phase whose name begins with `Security audit` is a milestone that the

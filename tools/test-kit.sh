@@ -1425,6 +1425,7 @@ case "$*" in
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*' --jq .body // ""') printf 'Requested-by: ana\nAgent: Codex (gpt-5)\n' ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
+    'api -X GET search/issues -f q=repo:ana/crew is:pr is:merged '*) cat "$CREW_GH/merged" 2>/dev/null || true ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -s "$CREW_GH/comment-$n" ] \
         || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
@@ -1503,6 +1504,8 @@ classed '' 'the status of a phase' "sed -i 's/^P2\tin-progress/P2\tdone/' docs/d
 classed plan 'a phase added' "printf 'P9\tnot-started\t-\t-\t-\n' >>docs/dashboard/phases.tsv"
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
+# The check of pull request 2 ran on the day it was opened: its comment dates the classes (D-052).
+python3 -c 'import json, sys; json.dump({"body": "<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->"}, open(sys.argv[1], "w"))' "$WORK/crew-gh/comment-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
 # S-059: past response_days, only the leader can agree to the rules: the owner is told it is late.
 must_fail 'a silent leader' 'proposal is late' check --author bia --pr 2
@@ -1543,6 +1546,7 @@ notice synced --base HEAD --head origin/main --pr 1 && [ -f "$WORK/crew-gh/label
 ci_step .github/workflows/propagation.yml 'Check that the branch brought the base in' BASE=main HEAD="$(git rev-parse HEAD)" PR=1 \
     && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync, as propagation.yml runs it'
 # S-044, S-046: what was agreed on a branch, and the proposal that waits, from the comment of its check.
+python3 -c 'import json, sys; json.dump({"body": "<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->"}, open(sys.argv[1], "w"))' "$WORK/crew-gh/comment-2"
 rm "$WORK/crew-gh/reviews-2" && ! check --author bia --pr 2 --comment >/dev/null || fail 'the comment of a waiting check'
 has "$(cat "$WORK/crew-gh/comment-2")" '<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->'
 python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement as a
@@ -1563,6 +1567,7 @@ json.dump(d, open(sys.argv[1], 'w'))
 day = datetime.date(2026, 12, 8)
 assert a.clock('ana/crew', 2, ['assumed', 'rules'], day) == day
 assert a.clock('ana/crew', 2, ['assumed'], day) == datetime.date(2026, 12, 3)
+assert a.clock('ana/crew', 5, ['scope'], day) == day       # S4 audit: opened with no class, so no comment yet
 PY
 has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 3 working days; past response_days'
 has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
@@ -1653,6 +1658,8 @@ has "$out" 'This branch and origin/bia/notes touch the same app.txt'
 { pr 2 | sed 's|"url": "-"|"url": "https://github.com/ana/crew/pull/2"|'; pr 3; pr 4
   printf '{"number": 9, "title": "F-005", "url": "https://github.com/ana/crew/pull/9", "author": "ana", "opened": "2026-12-08", "draft": true, "head": "item/f-005", "own": true}\n'
 } >"$WORK/crew-gh/open" && for n in 3 4; do cp "$WORK/crew-gh/comment-2" "$WORK/crew-gh/comment-$n"; done
+# S4 audit: the pace reads the merged pull requests in one search; an item's claim is its pull request's opening.
+printf '{"number": 7, "title": "F-001: First", "created": "2026-12-02T09:00:00Z", "merged": "2026-12-04T09:00:00Z", "body": "Agent: Codex"}\n' >"$WORK/crew-gh/merged"
 crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 >"$WORK/crew-dash.log" 2>&1 \
     || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
 has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'

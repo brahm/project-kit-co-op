@@ -248,11 +248,14 @@ def waited(repo, since, head='HEAD'):
 def clock(repo, pr, found, today):
     """The day the leader's response_days start for pull request PR, whose change holds the classes
     FOUND: the day it was opened or left draft, or a later day when a class came that the last comment
-    of the check did not hold (D-052). A class taken away does not start it again."""
-    opened = datetime.date.fromisoformat(forge.opened(repo, pr))
+    of the check did not hold (D-052). A class taken away does not start it again. With no comment yet,
+    the classes come now: a pull request opened with none has no comment until one comes (S4 audit)."""
     last = (STATE.findall(forge.ci_comments(repo, pr, CHECK_MARK)) or [None])[-1]
-    if not last or not last[3]:
-        return opened                 # the first run, or a comment older than D-052
+    if not last:
+        return today
+    opened = datetime.date.fromisoformat(forge.opened(repo, pr))
+    if not last[3]:
+        return opened                 # a comment older than D-052
     since = today if set(found) - set(filter(None, last[2].split(','))) else datetime.date.fromisoformat(last[3])
     return max(opened, since)
 
@@ -319,7 +322,9 @@ def check(args, team, alone):
         # (a bot, an outside account), and the ruleset alone guards main, as before a team.
         found_verdicts = [(c, True, who) for c, _, who in found_verdicts]
     advice, start = '', None
-    if args.pr and not alone and found:
+    if args.pr and not alone and not found:
+        start = datetime.date.today()     # an emptied comment still dates the next class (D-052)
+    elif args.pr and not alone:
         try:
             start = clock(args.repo or forge.repo_here(), args.pr, [c for c, _, _ in found_verdicts], datetime.date.today())
         except (forge.ForgeError, ValueError) as e:

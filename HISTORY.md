@@ -7,8 +7,14 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.6.0 (unreleased)
+## Changes in 0.6.0 (2026-12-08)
 
+* Fixed: A pull request that gets its first class after it was opened
+  starts the leader's time that day, as D-052 meant (S4 audit, S-014)
+  (#52).
+* Fixed: The pace of the team reads the merged pull requests in one
+  search, and an item's claim from the opening of its pull request, for
+  any way of merging (S4 audit) (#52).
 * Fixed: `check-records.py` refuses a copy of history.tsv, snapshot.tsv
   or changes.tsv committed in `docs/dashboard` while the CI keeps them on
   kit-data (B-025) (#52).

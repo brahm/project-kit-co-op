@@ -28,7 +28,7 @@ request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
 says so. A change that touches nothing but the records passes, and so
 does one that only moves owners in the inventory (`team.py give-back`
-and `suggest --propose`, which the plan class of the agreement covers).
+and `suggest --propose`; moving an owner is the plan class of the agreement).
 
 Run it through scripts/check-all.sh once the records are written
 (the `close-task-set` skill does it in that order).

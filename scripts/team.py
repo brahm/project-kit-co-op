@@ -425,7 +425,8 @@ def claim(team, me, item, rows):
 
 def propose(me, owners, branch, title, why):
     """Writes OWNERS on BRANCH, new from origin/main in a worktree of its own, pushes it and opens a
-    pull request of the plan class; the address, or the branch when no pull request could be opened.
+    pull request (moving an owner is the plan class, a first owner none); the address, or the branch
+    when no pull request could be opened.
     The clone the person works in is not touched. Raises ValueError with why not."""
     git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
     with tempfile.TemporaryDirectory() as tmp:
@@ -662,7 +663,7 @@ def main(argv):
             print(f"{i}\t{h}\t{names[i]['area']}: {names[i]['item'][:70]}")
         if args.write:
             set_owners(plan)
-            print('The owners are written in docs/inventory: a pull request of the plan class.')
+            print('The owners are written in docs/inventory: a pull request (moving an owner is the plan class).')
         if args.propose:
             me = who(team)
             if me not in handles(team):
