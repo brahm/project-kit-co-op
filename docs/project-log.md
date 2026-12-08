@@ -33,7 +33,31 @@ project kit on the same repository.
 
 ## Timeline
 
-### 2026-12-08: converting the records of an older kit (S-050, #29)
+### 2026-12-08: the close of phase S1, records without conflict (#31)
+
+- The root project runs the kit 0.3.0: the template's S1 scripts and
+  workflows, `records.py migrate` run on its own records (47 decision
+  pages, sessions in `sessions/brahm.tsv`, the history on `kit-data`,
+  pushed to GitHub), and rules 20 to 22 rewritten for the CI's record,
+  `docs/log/` and HISTORY.md, which this repository keeps writing by
+  hand because the tools read the kit's version from it.
+- The ponytail audit ([2026-12-08-s1](audits/2026-12-08-s1.md))
+  found 15 findings. Fixed here: the record job failed from its second
+  run, `migrate` could lose a decision whose row its pattern missed or
+  skip the table when a page existed, and `kit-data` was local only.
+  The other eleven went to B-025 to B-033 in S2, S3 and S4, or were
+  already B-013.
+- The security audit (quick, run-3) confirmed nothing. One lead needs
+  validation, S-008: `kit-data` had no ruleset. Brahm confirmed D-047
+  with the ruleset `coop-kit: kit-data`, which `setup-github.sh` now
+  saves, with GitHub Actions and the admins as the only bypass. It
+  holds on this repository once Brahm runs the script (B-034, S2).
+- Lesson L-002: a commit subject of 73 characters failed the CI of #29;
+  `close-task-set` now runs `check-pr.py` before a pull request opens.
+- S1 took 1 day of its 7: the estimate is now 59 working days, between
+  43 and 88.
+
+### 2026-12-08: converting the records of an older kit (S-050, #30)
 
 - `records.py migrate` takes a project's records to the formats of S1:
   the new columns filled with `-`, a page per decision built from the
@@ -654,289 +678,6 @@ project kit on the same repository.
 
 ## Decisions, with their reasons and consequences
 
-### D-046: no contact in the team file (2026-12-08)
-
-**Decision.** `docs/team.toml` holds no contact information of a
-person. A member is a handle, a language and a time zone; `team.py
-check` refuses any other field. It replaces D-042.
-
-**Why.** Brahm: "por segurança eu prefiro não expor nenhuma informação
-de contato".
-
-**What followed.** `team.py who` no longer compares git's `user.email`:
-the session is the member named by `COOP_KIT_MEMBER`, or the login of
-the service's CLI. The `email` line left the template's `team.toml`.
-
-**Consequences.** A collaborator who is neither signed in to the
-service's CLI nor sets `COOP_KIT_MEMBER` is not known to the scripts;
-`team.py who` says which of the two to do. No project had an e-mail in
-its file yet, so nothing is migrated.
-
-D-043 and D-045 were confirmed by Brahm on the same day.
-
-### D-045: the name of a branch (2026-12-08, assumed)
-
-**Decision.** The CI checks only that a branch is not `main` and is
-written in lower case letters, digits, `.`, `_`, `-` and `/`. A prefix
-per person or per item is left to the team.
-
-**Why.** S-008 asks for a convention of branch, and the plan names
-none. A prefix the kit imposed would clash with the names that cloud
-sessions and services give (`claude/...`, `patch-1`), while the
-characters keep the names safe in a shell and readable in a list.
-
-**Consequences.** `check-pr.py` refuses capitals, spaces and `main`.
-A team that wants `ana/` or `s-012-` writes it in its working
-agreements (S3). Brahm confirms or replaces this.
-
-### D-044: the local review gate keeps refusing (2026-12-08)
-
-**Decision.** The hooks of the agents keep refusing `gh pr create` and
-`gh pr ready` while the change has no code review recorded. The step of
-`checks.yml` that fails such a pull request is the guarantee D-012
-asks for.
-
-**Why.** S-005 and D-012 said the local hooks only warn. In Claude Code
-a hook that lets the command through shows nothing to the agent, so a
-warning there would be the same as no gate, and the agent would learn
-of the missing review only when the CI failed. Brahm chose to keep the
-refusal, which was the recommendation.
-
-**Consequences.** D-012 holds for the guarantee: the CI decides. The
-review gate is the one local hook that still blocks. S-005 is done.
-
-### D-043: "owner" means the leader (2026-12-07, assumed)
-
-**Decision.** The rules and the skills keep the word "owner". One
-sentence at the top of the template's `AGENTS.md` and of the user-level
-rules says that the owner is the leader of `docs/team.toml` and that a
-report goes to whoever asked for the work.
-
-**Why.** S-001 asks that "owner" become the leader or whoever asked. The
-word is in 67 files of the template, and with one
-collaborator it is still right. One sentence says it at no cost per
-session; a rename would touch all of them and grow the
-`AGENTS.md` that every session reads, which is already at its limit of
-12,000 bytes.
-
-**Consequences.** The intro of the template's `AGENTS.md` was shortened
-to make room. S-022 (S2) writes the team section and can name the
-leader where a rule needs it. Brahm confirms or replaces this.
-
-### D-042: a member's e-mail (2026-12-07, assumed)
-
-**Decision.** A member of `docs/team.toml` may give an `email`, git's
-`user.email`. It is the third way to know who the collaborator of a
-session is.
-
-**Why.** The plan names the git e-mail as the last way, but its
-`team.toml` had no field to compare it with.
-
-**Consequences.** `team.py who` tries `COOP_KIT_MEMBER`, then the login
-of the service's CLI, then the e-mail, ignoring case. The field is
-optional. Brahm confirms or replaces this.
-
-### D-041: the version before 1.0.0 (2026-12-07)
-
-**Decision.** One minor version per phase: the changes of a phase go
-under the next minor version, unreleased, and it gets its date when the
-phase closes. K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 stays the
-release after the pilot.
-
-**Why.** The audit of K0 found that with every change at 0.1.0 a
-project made earlier is never told that something newer exists. Brahm
-chose the step per phase, which was the recommendation.
-
-**Consequences.** The first change of S0 opens "Changes in 0.2.0
-(unreleased)" in `HISTORY.md` and sets `docs/kit.md` of the template to
-0.2.0. B-004 is done.
-
-### D-040: a fork of the original (2026-12-07)
-
-**Decision.** Project Kit Co-op is a fork of the original at 1.23.1. Its
-files are its own from then on, no new version of the original is
-taken, and nothing goes back to it as a routine. It replaces D-034,
-whose import into the mould of the original stays as it was done.
-
-**Why.** Brahm's words: "the Co-op kit is a fork of the original; there
-is no need to keep its code pure from now on; what we wanted from it has
-already been taken".
-
-**Consequences.** `docs/upstream.md` becomes the record of the fork: the
-routine to take a new version is gone, and a change to a file that came
-from the original no longer needs a row there. S-077 ran once (1.23.0
-and 1.23.1) and is not run again. The plan's section on following the
-original no longer applies. The branch `upstream/project-kit` stays, as
-the record of what was imported. The section "Two kits" of `AGENTS.md`
-was cut to match.
-
-### D-039: the rules of the user when both kits are on one machine (2026-12-08)
-
-**Decision.** When the original's rules are in a file of the user, the
-Co-op kit takes its own out of it, does not add its skills, and counts
-the defaults of either kit. Assumed, not contested.
-
-**Why.** The plan says the rules are written once when both kits are
-present, and does not say whose. The original's installer writes its
-block again on every run and cannot be changed from here, so the only
-copy that stays put is the original's. The rules of both are nearly
-the same at 0.1.0. The defaults are the user's own text, so neither
-kit's block is ever taken out.
-
-**Consequences.** A project made from either kit carries its own rules
-and skills, so this touches only projects made from neither. When the
-Co-op kit's user rules come to differ from the original's (a phase of
-the team), this decision is read again. Brahm confirmed it when K0
-closed.
-
-### D-038: the plan approved (2026-12-07)
-
-**Decision.** The plan is approved for development. The approved state
-is the first commit of `main` in brahm/project-kit-co-op, and phase K0
-starts.
-
-**Why.** Brahm's words: "plan approved, you can start implementing".
-It fulfils and replaces D-036, which held every pull request and
-version until this approval.
-
-**What followed.** The work moved to the new repository and is changed
-through pull requests from then on.
-
-**Consequences.** None for the estimate.
-
-### D-037: the licence (2026-12-07)
-
-**Decision.** The kit is under the MIT licence, the same as the
-original Project Kit.
-
-**Why.** Brahm chose it when asked. The original is MIT and theirs, and
-with the same licence fixes and improvements move between the two kits
-in both directions with no licence question.
-
-**What followed.** Item S-075 changes the headers of the files of this
-project, which say Apache-2.0, in phase K0. The skills adapted from
-other projects keep the licence each one came with.
-
-**Consequences.** None for the estimate: the item was already in K0.
-The Apache-2.0 headers were the default of the template, accepted on
-2026-12-02 without asking, and the question was asked this time because
-of lesson L-001.
-
-### D-036: nothing is opened before the plan is approved (2026-12-07)
-
-**Decision.** No pull request and no version is opened until Brahm
-approves the plan for development.
-
-**Why.** Brahm's words: "do not open any pull request or version until
-the plan is approved for development". The new repository was created
-to start clean.
-
-**What followed.** The plan is shown for review in the conversation.
-The work stays in the first repository and in the files of the project
-until the approval.
-
-**Consequences.** The checks of the CI do not run on the plan until
-then. They ran on the machine.
-
-### D-034 and D-035: the choices assumed for the separate kit (2026-12-07)
-
-**Decision.** The repository takes the mould of the original, the
-source of Project Kit 1.22.0 comes in as one commit on a branch that
-follows the original, and the records of this project stay at the root
-(D-034). The Co-op kit installs beside the original, with its own
-command, folder, variables and markers, and its own version from 0.1.0
-(D-035).
-
-**Why.** D-034: a branch with one commit per version of the original
-lets git merge each new version, and leaves out 50 commits whose
-messages cite pull requests of another repository. D-035: a person can
-have a solo project on the original and a team project on the Co-op
-kit, and sharing a folder or a command would make one kit overwrite the
-other.
-
-**What followed.** Phase K0 and the items S-038 and S-072 to S-077.
-
-**Consequences.** Every new version of the original is a merge to
-review. Brahm confirmed D-035 when K0 closed and replaced D-034 by D-040:
-the Co-op kit is a fork, and no longer takes the original's versions.
-
-### D-033: the name and the repository (2026-12-07)
-
-**Decision.** The project is named Project Kit Co-op, with no
-Portuguese version of the name, and lives in a new repository,
-brahm/project-kit-co-op, which starts with no history of versions or
-pull requests.
-
-**Why.** Brahm first wrote "change the name of the project to Project
-Kit for Crews; in the Portuguese version it can be called Project Kit
-para Equipes", and renamed the first repository to
-brahm/project-kit-for-crews. Sixteen minutes later: "let us change the
-name of the project to Project Kit Co-op, with no Portuguese version; I
-created and configured a new repository for the project, to zero the
-history of versions and pull requests, called brahm/project-kit-co-op".
-
-**What followed.** The name changed in every record. The plan and the
-inventory got file names that do not carry the name of the project.
-
-**Consequences.** The first repository keeps the earlier history: kit
-1.17.0 on `main`, the closed pull request 1 and the branch of the plan.
-The prototype of the dashboard lives in a branch of that repository and
-goes to the new one with the approved plan.
-
-### D-032: the language of the repository (2026-12-07)
-
-**Decision.** The repository is in en-US with a Portuguese version, in
-the same mould as the original Project Kit.
-
-**Why.** Brahm's words: "this repository stays in en-US with a
-Portuguese version, in the same mould as the original Project Kit". It
-replaces D-010, which I had assumed: a repository in pt-BR, translated
-when taken to the original.
-
-**What followed.** The plan, the inventory, the decisions, this log,
-the goals, the roadmap, the glossary and HISTORY.md were translated.
-`LEIA-ME.md` came in beside `README.md`. Reports to Brahm and the
-dashboard stay in Portuguese.
-
-**Consequences.** About a thousand lines translated. The Portuguese
-copy of the plan goes with each report and is not kept in the
-repository, so that the plan has one source.
-
-### D-031: who pays the automatic review (2026-12-07)
-
-**Decision.** The team defines it. With one developer it is their
-account. When more developers join, the team decides whose account is
-used.
-
-**Why.** Brahm's words: "this needs to be defined by the team: when
-there is only one developer it is their account; when more developers
-join, the team decides whose account is used for this". It replaces
-D-009, which I had assumed: an API key of the organisation.
-
-**What followed.** Item S-034 was rewritten and moved from S6 to S3,
-where a collaborator joins. The account is on record in `team.toml`,
-and changing it asks for the agreement of all.
-
-**Consequences.** No organisation and no API key is required to start.
-
-### D-030: a kit of its own (2026-12-07)
-
-**Decision.** The target is Project Kit Co-op, a kit separate from the
-original Project Kit.
-
-**Why.** Brahm's words: "let us create a separate kit, because it would
-add to the original kit much complexity that solo developers do not
-need". It replaces D-004, which I had assumed, and D-001, which named
-the target as a team mode of the original.
-
-**What followed.** The repository becomes the source of a kit. Nine items
-entered (S-072 to S-079 and S-081) and S-038, the separate kit, came
-back from out of scope. The team section of `AGENTS.md` is always
-present, because a solo project has the original (S-022).
-
-**Consequences.** Twelve working days more in the estimate, and a merge
-to review at each new version of the original.
-
 ### The decisions Brahm confirmed (2026-12-07)
 
 **Decision.** D-011, D-012, D-017 to D-022 and D-025 to D-028 became
@@ -947,158 +688,6 @@ work.
 **What followed.** D-011 and D-012 are recorded in the words Brahm
 confirmed, which name the branches and the repository service where the
 first text named GitHub.
-
-### D-029: the form of the distribution on the dashboard (2026-12-07)
-
-**Decision.** In the Distribution view of the team dashboard, the
-agent's suggestion stays on top and the board per person below.
-
-**Why.** The question was how the dashboard distributes the tasks among
-the collaborators. The prototype of the branch
-`prototype/painel-do-time` showed three forms: the board per person,
-the flow per front and the agent's suggestion. Brahm chose to join the
-third and the first. It is the one that asks the least of the leader
-and still shows the load of each person.
-
-**What followed.** Item S-067 came to describe that form, and the
-prototype gained it as variant D. The branch of the prototype stays as
-the source of the decision and does not enter `main`.
-
-**Consequences.** The flow per front does not enter the dashboard.
-Where the work is stuck stays visible in "Now in the team" and in the
-wait of the proposals.
-
-### D-025 to D-028: the choices assumed when the plan was read again (2026-12-07)
-
-**Decision.** The distribution of the work is a record of the project,
-in the columns `owner` and `depends` of the inventory (D-025). The
-dashboard acts in two levels and keeps no state of its own (D-026). No
-outside coordination tool becomes a dependency (D-027). Capacity is
-declared, a spent quota is a notice from the collaborator, and quality
-is counted per agent (D-028).
-
-**Why.** D-025: without a record the division is agreed by word of
-mouth, and the kit cannot work out what is ready to start. D-026: a
-service token in the browser is a risk an amateur does not notice, and
-a native board would ask for one issue per item on three services.
-D-027: the tools that exist coordinate several agents of one person,
-and adopting one would bring a second record of the work. D-028:
-reading a provider's quota would require the credential of each
-collaborator.
-
-**What followed.** D-025 narrows D-011 without replacing it: who will
-do each item becomes a record, and what is in progress right now stays
-in the branch and the PR. Items S-070 and S-071 keep what stayed out.
-
-**Consequences.** The inventory changes format in phase S1. The local
-dashboard only exists where there is a browser on the collaborator's
-machine. Brahm confirmed the four on the same day.
-
-### D-024: the purpose (2026-12-07)
-
-**Decision.** The kit empowers amateurs and solo programmers in
-building software. The version for squads coordinates a large project
-so that several collaborators divide the work, each on their own
-account, and reach a result faster.
-
-**Why.** They are Brahm's words, said so that the plan was judged by
-them.
-
-**What followed.** The plan took care that work in parallel did not
-break the project and did not take care of dividing it. The breaking of
-the phase into parallel items, the distribution, the capacity and the
-team dashboard came in (S-062 to S-069).
-
-**Consequences.** Eleven working days more in the estimate. Every item
-of the plan is now justified by helping to divide the work or by
-stopping the division from breaking the project.
-
-### D-023: three adjustments to the agreement (2026-12-07)
-
-**Decision.** The leader has an agreed time to answer a proposal, and
-after it the author seeks the agreement of the others. The dashboard
-measures the wait of the proposals and warns when it asks for a looser
-policy. A check that fails repeatedly in the PRs of the same agent or
-model becomes a lesson and a guard.
-
-**Why.** Brahm asked how I would handle the two points where I
-disagreed with the request, the cost of requiring the agreement and the
-distance between using the kit and the agent following the kit, and
-accepted the answer: "you can take it to the plan".
-
-**What followed.** Items S-059, S-060 and S-061.
-
-**Consequences.** Two working days more in the estimate.
-
-### D-017 to D-022: the choices assumed (2026-12-07)
-
-**Decision.** The kit behaves by the size of the team, with no mode to
-turn on (D-017). The agreement is the approval of the PR, verified in
-the CI against the policy of the base branch (D-018). Rule 3 keeps
-three levels (D-019). GitLab and Gitea stay, with Gitea depending on
-the automatic review (D-020). Sessions are recorded per person (D-021).
-Several collaborators require git and a remote (D-022).
-
-**Why.** An explicit mode would force the records to be migrated when
-the team grows, which D-015 wants to avoid. The approval of the PR
-already exists on the three services and leaves the record of who
-approved out of the files that conflict. The cost view of the dashboard
-of 1.22.0 depends on the sessions, and taking them out of the
-repository, as D-008 said, would empty it.
-
-**What followed.** Brahm confirmed the six on the same day.
-
-### D-013 to D-016: what Brahm decided (2026-12-07)
-
-**Decision.** A change of scope, or something new or different, is
-propagated to the others and only holds with the agreement of the
-leader or of the other collaborators (D-013). Everyone uses the kit and
-has the same controls (D-014). The project starts with one collaborator
-and grows, or starts with several (D-015). GitHub, GitLab and Gitea are
-the services considered, and whatever breaks much of what exists on
-GitHub leaves (D-016).
-
-**Why.** In Brahm's words: "make sure that when a collaborator changes
-a scope or creates something new or different, this is propagated among
-the others and that there is an agreement of a leader or of the other
-collaborators"; "you can consider that all collaborators use the
-project kit"; "the kit for squads must support starting a project with
-a single collaborator and adding new collaborators over time, or
-starting with several"; "consider github, gitlab and gitea".
-
-**What followed.** The phases S2 (agreement and propagation) and S3
-(growth and coordination), the GitLab and Gitea backends, and 17 new
-items (S-040 to S-056).
-
-**Consequences.** Seventeen working days more in the estimate; about
-eight of them belong to the two new services.
-
-### D-004 to D-012: the choices assumed (2026-12-02)
-
-**Decision.** A team mode in the same kit (D-004), squads of 2 to 8
-(D-005), one decider and area owners (D-006), GitHub with rulesets
-(D-007), opt-in session metrics (D-008), review paid by the
-organisation (D-009), repository in pt-BR (D-010), live state on GitHub
-(D-011), the CI as the authority (D-012).
-
-**Why.** In short: a second kit would diverge from the first; a file
-committed per claim would require writing on main every hour; a local
-hook does not protect whoever does not have it.
-
-**What followed.** All waited for Brahm's confirmation. By 2026-12-07
-seven of the nine had been replaced, four of them by Brahm's own
-decisions, and D-011 and D-012 had been confirmed.
-
-### D-001: the target (2026-12-02)
-
-**Decision.** The team mode of Project Kit, done when the inventory of
-the plan is built and validated in a pilot.
-
-**Why.** Brahm's request: today's kit assumes one person, one agent and
-one repository.
-
-**What followed.** The inventory S-001 to S-039 and the phases S0 to
-S5. Replaced by D-030 on 2026-12-07.
 
 ## What changed direction, and what it cost
 
@@ -1134,8 +723,9 @@ Decisions that replaced earlier ones, and the rework each caused.
 
 ## Where the project stands, and what comes next
 
-On 2026-12-07 the plan is approved (D-038) and phase K0, the base of
-the kit, is in progress in brahm/project-kit-co-op.
+On 2026-12-08 phases K0, S0 and S1 are done and the kit is at 0.3.0.
+Phase S2, Agreement and propagation, comes next, with B-034 (the
+ruleset of `kit-data`, which Brahm applies) among its open rows.
 
 ## Keeping this log
 

@@ -167,22 +167,26 @@ def decision_ids(heading):
     return ids
 
 
-def decision_pages(index, log):
+ROW = re.compile(r'^\|\s*(D-\d{3,})\s*\|\s*(\S+)\s*\|\s*(.+?)\s*\|\s*([^|]+?)\s*\|\s*$', re.M)
+
+
+def decision_pages(index, log, have=()):
     """({id: text of its page}, the log without the sections it took) from the rows of the old
-    decisions.md and the section of the log "Decisions, with their reasons"; a subsection that
-    names no decision stays in the log."""
+    decisions.md whose id is not in have, and the section of the log "Decisions, with their
+    reasons". A subsection stays in the log unless every decision it names got its page here."""
     part = re.search(r'^## Decisions, with their reasons.*?$(.*?)(?=^## |\Z)', log, re.M | re.S)
-    sections, kept = {}, []
-    for m in re.finditer(r'^### (.+?)\n(.*?)(?=^### |\Z)', part[1] if part else '', re.M | re.S):
+    found = list(re.finditer(r'^### (.+?)\n(.*?)(?=^### |\Z)', part[1] if part else '', re.M | re.S))
+    sections = {}
+    for m in found:
         ids = decision_ids(m[1])
-        if not ids:
-            kept.append(m[0])
         for d in ids:
             title = re.sub(r'\s*\([^)]*\)\s*$', '', m[1].split(':', 1)[-1]).strip()
             sections[d] = (title, m[2].strip(), len(ids) == 1)
     pages = {}
-    for row in re.finditer(r'^\| (D-\d{3,}) \| (\S+) \| (.+) \| ([^|]+) \|$', index, re.M):
-        did, date, decision, status = row[1], row[2], row[3].replace('\\|', '|'), row[4].strip()
+    for row in ROW.finditer(index):
+        did, date, decision, status = row[1], row[2], row[3].replace('\\|', '|'), row[4]
+        if did in have:
+            continue
         title, body, alone = sections.get(did, ('', '', True))
         title = title or ' '.join(decision.split()[:8])
         if alone and '**Decision.**' in body:
@@ -192,12 +196,20 @@ def decision_pages(index, log):
         pages[did] = (f'# {did}: {title}\n\n| Date | Status | Proposed by | Pull request |\n'
                       f'| --- | --- | --- | --- |\n| {date} | {status} | - | - |\n\n{text}\n')
     if part:
+        kept = [m[0] for m in found if not decision_ids(m[1]) or not decision_ids(m[1]) <= pages.keys()]
         heading = log[part.start():part.start(1)]
         log = log[:part.start()] + (heading + '\n\n' + ''.join(kept) if kept else '') + log[part.end():]
     return pages, log
 
 
 def migrate():
+    folder, index, log = ROOT / 'docs/decisions', ROOT / 'docs/decisions.md', ROOT / 'docs/project-log.md'
+    text = index.read_text(encoding='utf-8') if index.exists() else ''
+    # A row the pattern misses would lose its decision when index rewrites the table: stop before.
+    odd = [line for line in text.splitlines() if re.match(r'\|\s*D-\d', line) and not ROW.fullmatch(line)]
+    if odd:
+        sys.exit('records.py migrate: these rows of docs/decisions.md are not "| id | date | decision | '
+                 'status |"; fix them and run it again:\n' + '\n'.join(odd))
     done = []
     for path in sorted((ROOT / 'docs' / 'inventory').glob('*.tsv')):
         if add_columns(path, 'phase', ['owner', 'depends']):
@@ -219,14 +231,14 @@ def migrate():
             old.rename(new)
             done.append(f'docs/dashboard/sessions.tsv moved to {new.relative_to(ROOT)}')
 
-    folder, index, log = ROOT / 'docs/decisions', ROOT / 'docs/decisions.md', ROOT / 'docs/project-log.md'
-    if index.exists() and not list(folder.glob('D-*.md')):
+    if text:
         log_text = log.read_text(encoding='utf-8') if log.exists() else ''
-        pages, log_text = decision_pages(index.read_text(encoding='utf-8'), log_text)
+        have = {p.stem for p in folder.glob('D-*.md')}
+        pages, log_text = decision_pages(text, log_text, have)
         if pages:
             folder.mkdir(exist_ok=True)
-            for did, text in pages.items():
-                (folder / f'{did}.md').write_text(text, encoding='utf-8')
+            for did, page in pages.items():
+                (folder / f'{did}.md').write_text(page, encoding='utf-8')
             if log.exists():
                 log.write_text(log_text, encoding='utf-8')
             subprocess.run([sys.executable, str(ROOT / 'scripts/decisions.py'), 'index'], check=True,
@@ -247,7 +259,7 @@ def migrate():
             for n in files:
                 (here / n).unlink()
             done.append(f'{", ".join(files)}: committed to the branch kit-data and taken off docs/dashboard; '
-                        'push it with git push origin kit-data')
+                        'an admin pushes it with git push origin kit-data before this change merges')
     print('\n'.join(done) if done else 'Nothing to convert: the records are in the formats of this kit')
 
 

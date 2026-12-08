@@ -1,10 +1,13 @@
 # Decision log
 
-One row per decision, newest first. A decision is never erased: when
-another replaces it, its status becomes "Replaced by D-nnn" and it moves to
-the second table. The owner of the project takes the decisions; the date is
-the day they were taken. The reason and the consequences of each one are
-in the [project log](project-log.md#decisions-with-their-reasons-and-consequences).
+The index of the decisions, newest first, one row per page of
+[docs/decisions](decisions/). Each page holds one decision with who
+proposed it, its pull request, its reason and its consequences;
+`scripts/decisions.py index` writes the tables below from the pages, so
+edit a page, never a row. A decision is never erased: when another
+replaces it, its status becomes "Replaced by D-nnn" and it moves to the
+second table. The owner of the project takes the decisions; the date is
+the day they were taken.
 
 Agents and contributors do not take the owner's decisions: the goal, the
 scope, and anything that conflicts with a row of this page. When a task
@@ -18,28 +21,28 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
-| D-047 | 2026-12-08 | The dashboard history that the CI records after each merge (`history.tsv`, `snapshot.tsv`, `changes.tsv`) lives on a branch named `kit-data`, at its root, written only by the `record` job of `checks.yml` with the workflow's token; no ruleset guards it, since a person who can push there can already change the workflow | Current (assumed, not contested) |
-| D-046 | 2026-12-08 | `docs/team.toml` holds no contact information of a person: a member is a handle, a language and a time zone, `team.py check` refuses any other field, and the collaborator of a session is known by `COOP_KIT_MEMBER` or the login of the service's CLI | Current |
-| D-045 | 2026-12-08 | The name of a branch is free inside lower case letters, digits, `.`, `_`, `-` and `/`, and not `main`; a prefix per person or per item is the team's choice, not a check | Current |
-| D-044 | 2026-12-08 | The local hooks keep refusing a pull request whose code has no review recorded; the required check in the CI is the guarantee (D-012), and the refusal stays because, in Claude Code, a hook that lets the command through shows the agent nothing | Current |
-| D-043 | 2026-12-07 | The rules and the skills keep the word "owner": one sentence of the template's `AGENTS.md` and of the user-level rules says that the owner is the leader of `docs/team.toml` and that a report goes to whoever asked, instead of replacing the word in every page | Current |
-| D-041 | 2026-12-07 | Before 1.0.0 the version of the Co-op kit moves one minor step per phase: a phase's changes go under the next minor version in HISTORY.md, unreleased, which docs/kit.md of the template takes at the phase's first change, and the version gets its date when the phase closes; K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 is the release after the pilot | Current |
-| D-040 | 2026-12-07 | Project Kit Co-op is a fork of the original Project Kit at 1.23.1: its files are its own from then on, in the mould of the original and with the records of this project at the root, no new version of the original is taken, and nothing goes back to it as a routine; the branch upstream/project-kit stays as the record of what was imported | Current |
-| D-039 | 2026-12-08 | When both kits are on one machine, the rules and skills of the user are the original's: the Co-op kit takes its own rules out of a file that has the original's, does not add its skills there, and counts the defaults of either kit | Current |
-| D-038 | 2026-12-07 | The plan is approved for development: the approved state is the first commit of main in brahm/project-kit-co-op, with no earlier history, and phase K0 starts | Current |
-| D-037 | 2026-12-07 | The kit is under the MIT licence, the same as the original Project Kit | Current |
+| D-047 | 2026-12-08 | The dashboard history that the CI records after each merge (`history.tsv`, `snapshot.tsv`, `changes.tsv`) lives on a branch named `kit-data`, at its root, written by the `record` job of `checks.yml` with the workflow's token; the ruleset `coop-kit: kit-data` lets only GitHub Actions and the repository's admins create, update or delete it | Current |
+| D-046 | 2026-12-08 | `docs/team.toml` holds no contact information of a person. A member is a handle, a language and a time zone; `team.py check` refuses any other field. It replaces D-042. | Current |
+| D-045 | 2026-12-08 | The CI checks only that a branch is not `main` and is written in lower case letters, digits, `.`, `_`, `-` and `/`. A prefix per person or per item is left to the team. | Current |
+| D-044 | 2026-12-08 | The hooks of the agents keep refusing `gh pr create` and `gh pr ready` while the change has no code review recorded. The step of `checks.yml` that fails such a pull request is the guarantee D-012 asks for. | Current |
+| D-043 | 2026-12-07 | The rules and the skills keep the word "owner". One sentence at the top of the template's `AGENTS.md` and of the user-level rules says that the owner is the leader of `docs/team.toml` and that a report goes to whoever asked for the work. | Current |
+| D-041 | 2026-12-07 | One minor version per phase: the changes of a phase go under the next minor version, unreleased, and it gets its date when the phase closes. K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 stays the release after the pilot. | Current |
+| D-040 | 2026-12-07 | Project Kit Co-op is a fork of the original at 1.23.1. Its files are its own from then on, no new version of the original is taken, and nothing goes back to it as a routine. It replaces D-034, whose import into the mould of the original stays as it was done. | Current |
+| D-039 | 2026-12-08 | When the original's rules are in a file of the user, the Co-op kit takes its own out of it, does not add its skills, and counts the defaults of either kit. Assumed, not contested. | Current |
+| D-038 | 2026-12-07 | The plan is approved for development. The approved state is the first commit of `main` in brahm/project-kit-co-op, and phase K0 starts. | Current |
+| D-037 | 2026-12-07 | The kit is under the MIT licence, the same as the original Project Kit. | Current |
 | D-035 | 2026-12-07 | The Co-op kit installs beside the original on the same machine, with its own command (`coop-kit`), home folder, variables and markers, and has its own version: 0.1.0 at the start and 1.0.0 at the release after the pilot; `docs/kit.md` says which version of the original it stands on | Current |
-| D-033 | 2026-12-07 | The project is named Project Kit Co-op, with no Portuguese version of the name, and lives in a new repository, brahm/project-kit-co-op, which starts with no history of versions or pull requests | Current |
-| D-032 | 2026-12-07 | This repository is in en-US with a Portuguese version, in the same mould as the original Project Kit | Current |
-| D-031 | 2026-12-07 | Who pays the automatic review is defined by the team: with one developer it is their account; when more developers join, the team decides whose account is used | Current |
-| D-030 | 2026-12-07 | The target is Project Kit Co-op, a kit separate from the original Project Kit, for several people, machines and coding agents on the same repository, because team support inside the original would add a complexity that solo developers do not need; done means the `In` rows of docs/inventory/main.tsv built and validated in a pilot | Current |
-| D-029 | 2026-12-07 | On the team dashboard, the Distribution view joins the agent's suggestion, on top, and the board per person, below; the choice was made on the prototype of the branch prototype/painel-do-time | Current |
+| D-033 | 2026-12-07 | The project is named Project Kit Co-op, with no Portuguese version of the name, and lives in a new repository, brahm/project-kit-co-op, which starts with no history of versions or pull requests. | Current |
+| D-032 | 2026-12-07 | The repository is in en-US with a Portuguese version, in the same mould as the original Project Kit. | Current |
+| D-031 | 2026-12-07 | The team defines it. With one developer it is their account. When more developers join, the team decides whose account is used. | Current |
+| D-030 | 2026-12-07 | The target is Project Kit Co-op, a kit separate from the original Project Kit. | Current |
+| D-029 | 2026-12-07 | In the Distribution view of the team dashboard, the agent's suggestion stays on top and the board per person below. | Current |
 | D-028 | 2026-12-07 | Each collaborator uses their own account and the kit reads no quota and no invoice of any provider: capacity is declared in days per week in docs/team.toml, a spent quota is a notice from the collaborator, consumption per person appears only as load, and quality is counted per agent, never as a ranking of people | Current |
 | D-027 | 2026-12-07 | No outside coordination tool becomes a dependency of the kit; ideas from agent-sync, Beads, ccpm and Backlog.md come in: the atomic claim through git, dependencies and the ready item, the local board and the summary of the team | Current |
 | D-026 | 2026-12-07 | The dashboard keeps no state of its own and acts in two levels: published, where the action becomes a sentence for the agent and a link to the service, and local (`dashboard.py --serve`, only on 127.0.0.1), where the action is applied through the git and the login of whoever opened it; a service token in the browser, the service's native board and a coordination server stay out | Current |
 | D-025 | 2026-12-07 | The distribution of the work is a record of the project: the inventory gains the columns `owner` (who does the item) and `depends` (which item it depends on); the leader distributes and redistributes, and each collaborator takes a ready item that has no owner; what is in progress stays in the branch and the PR (D-011) | Current |
-| D-024 | 2026-12-07 | The purpose: the kit empowers amateurs and solo programmers in building software; the version for squads, now Project Kit Co-op, coordinates a large project so that several collaborators divide the work, each on their own Pro or Max account or that of whichever provider they use, and reach a result faster | Current |
-| D-023 | 2026-12-07 | Three adjustments to the agreement enter the plan: a time for the leader to answer, the wait of the proposals measured with a trigger to loosen the policy, and the repeated failure of a check by one agent or model treated as a lesson | Current |
+| D-024 | 2026-12-07 | The kit empowers amateurs and solo programmers in building software. The version for squads coordinates a large project so that several collaborators divide the work, each on their own account, and reach a result faster. | Current |
+| D-023 | 2026-12-07 | The leader has an agreed time to answer a proposal, and after it the author seeks the agreement of the others. The dashboard measures the wait of the proposals and warns when it asks for a looser policy. A check that fails repeatedly in the PRs of the same agent or model becomes a lesson and a guard. | Current |
 | D-022 | 2026-12-07 | Working with several collaborators requires git and a shared remote; a folder without git or the files of a Claude Project stay with one collaborator | Current |
 | D-021 | 2026-12-07 | Sessions are recorded per person in docs/dashboard/sessions/ and added up on the dashboard; the team can turn the record off | Current |
 | D-020 | 2026-12-07 | GitLab and Gitea stay as options, delivered after GitHub, each with the guarantee the service offers; cloud sessions exist only with GitHub; Gitea leaves if the automatic review does not run in its CI | Current |
@@ -59,9 +62,9 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
-| D-042 | 2026-12-07 | A member of `docs/team.toml` may give an `email`, git's `user.email`, as the third way to know who the collaborator of a session is, after `COOP_KIT_MEMBER` and the login of the service's CLI | Replaced by D-046 |
+| D-042 | 2026-12-07 | A member of `docs/team.toml` may give an `email`, git's `user.email`. It is the third way to know who the collaborator of a session is. | Replaced by D-046 |
+| D-036 | 2026-12-07 | No pull request and no version is opened until Brahm approves the plan for development. | Replaced by D-038 |
 | D-034 | 2026-12-07 | The repository becomes the source of the kit in the mould of the original (`project-template`, `install.sh`, `user-level`, `desktop`, `tools`, `site`, `assets`), imported from Project Kit 1.22.0 as one commit on a branch that follows the original, one commit per version, so that each new version arrives by merge and the history of commits and pull requests of the original stays out; the records of this project and the installed kit that runs it stay at the root | Replaced by D-040 |
-| D-036 | 2026-12-07 | No pull request and no version is opened until the owner approves the plan for development | Replaced by D-038 |
 | D-010 | 2026-12-02 | The repository of this project is in pt-BR; whatever is taken to brahm/project-kit is translated to English | Replaced by D-032 |
 | D-009 | 2026-12-02 | The automatic review of the team mode is paid by an API key of the organisation, not by a member's personal plan | Replaced by D-031 |
 | D-008 | 2026-12-02 | Session metrics stay out of the repository; publishing them added up per person is opt-in | Replaced by D-021 |
@@ -69,4 +72,4 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 | D-006 | 2026-12-02 | One product decider and owners per technical area, recorded in docs/team.md | Replaced by D-013 |
 | D-005 | 2026-12-02 | The team mode is designed for squads of 2 to 8 people | Replaced by D-017 |
 | D-004 | 2026-12-02 | The squad version is a team mode of the same Project Kit, not a separate kit; the solo mode is a team of one person | Replaced by D-030 |
-| D-001 | 2026-12-02 | The target is the team mode of Project Kit: several people, machines and coding agents on the same repository, with the inventory of docs/squad-kit.md built and validated in a pilot | Replaced by D-030 |
+| D-001 | 2026-12-02 | The team mode of Project Kit, done when the inventory of the plan is built and validated in a pilot. | Replaced by D-030 |

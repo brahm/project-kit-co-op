@@ -21,9 +21,10 @@ import subprocess
 import sys
 
 import ponytail
+import team
 
-COLUMNS = ['id', 'date', 'item', 'rows', 'task_set', 'reason', 'from_phase', 'to_phase', 'status',
-           'closed_by']
+COLUMNS = ['id', 'date', 'item', 'rows', 'task_set', 'reason', 'from_phase', 'to_phase', 'owner',
+           'status', 'closed_by']
 STATUSES = {'open', 'done', 'dropped'}
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PATH = ROOT / 'docs' / 'backlog' / 'deferred.tsv'
@@ -39,8 +40,12 @@ NOT_SCANNED = ['*.md', '*.mdc', 'graphify-out/*', 'scripts/check-backlog.py', 't
                'project-template/scripts/check-backlog.py', 'project-template/scripts/ponytail.py', 'site/*']
 
 
-def check(rows, phase=None):
-    """Returns the list of problems found in the rows of the register."""
+def check(rows, phase=None, members=None):
+    """Returns the list of problems found in the rows of the register.
+
+    MEMBERS, the handles of docs/team.toml, are the owners a row may name;
+    None leaves the owner unchecked (team.py check reports a broken team).
+    """
     problems, seen = [], set()
     for n, row in enumerate(rows, start=1):
         where = f'row {n} ({row.get("id") or "no id"})'
@@ -54,6 +59,9 @@ def check(rows, phase=None):
         for col in ('item', 'task_set', 'reason', 'from_phase', 'to_phase'):
             if not (row[col] or '').strip(' -'):
                 problems.append(f'{where}: {col} is empty')
+        if members is not None and row['owner'] != '-' and row['owner'] not in members:
+            problems.append(f'{where}: owner {row["owner"]!r} is not a member of docs/team.toml; '
+                            'name one, or write - while nobody has taken it')
         if row['status'] not in STATUSES:
             problems.append(f'{where}: status must be one of {sorted(STATUSES)}')
         elif row['status'] != 'open' and not (row['closed_by'] or '').strip(' -'):
@@ -113,7 +121,11 @@ def main(argv):
     if reader.fieldnames != COLUMNS:
         sys.exit(f'{PATH}: the columns must be {COLUMNS}')
     rows = list(reader)
-    problems = check(rows, phase) + check_markers(rows, tracked_files())
+    try:
+        members = set(team.handles(team.load()))
+    except ValueError:
+        members = None
+    problems = check(rows, phase, members) + check_markers(rows, tracked_files())
     problems += [f"{s['file']}:{s['line']}: shortcut names no trigger; write "
                  f"'shortcut: <the limit>, <when to upgrade>'"
                  for s in ponytail.shortcuts(ROOT) if not s['trigger']]

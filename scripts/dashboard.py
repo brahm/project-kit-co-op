@@ -12,10 +12,13 @@ Usage: scripts/dashboard.py [--out FILE] [--artifact FILE] [--record]
   --artifact FILE  write it as a fragment without <html>, <head> and
                    <body>, the form a hosted page such as a claude.ai
                    Artifact is published in
-  --record         add or replace today's row of docs/dashboard/history.tsv
-                   and log what changed status since the last record in
-                   changes.tsv (the first record writes snapshot.tsv and
-                   scope.tsv: where the status and the scope started)
+  --record         add or replace today's row of history.tsv and log what
+                   changed status since the last record in changes.tsv
+                   (the first record writes snapshot.tsv and scope.tsv:
+                   where the status and the scope started), all in
+                   docs/dashboard. The CI runs it after each merge and
+                   keeps the three on the branch kit-data, which only it
+                   writes; a work branch does not record
   --check          only check that the sources agree, and write nothing
   --date           the day the page is generated for (default: today in
                    the time zone of config.toml); for tests
@@ -44,15 +47,17 @@ Every number on the page is read from a file of the repository:
   docs/roadmap.md               the phases and their estimates in days
   docs/dashboard/phases.tsv     which phases started and ended
   docs/dashboard/forecast.tsv   the estimate of the plan, in days
-  docs/dashboard/history.tsv    one row per day the dashboard was recorded
-  docs/dashboard/snapshot.tsv   the status of everything at the first record
-  docs/dashboard/changes.tsv    what changed status since, record by record
+  history.tsv                   one row per day the dashboard was recorded
+  snapshot.tsv                  the status of everything at the first record
+  changes.tsv                   what changed status since, record by record
+                                (these three on the branch kit-data, or in
+                                docs/dashboard without the CI)
   docs/dashboard/scope.tsv      where the scope started and each change of
                                 it, with its price (--scope)
   docs/backlog/deferred.tsv     what was left undone
   docs/decisions.md             the decisions, and those assumed by an
                                 agent that the maker has not confirmed yet
-  docs/dashboard/sessions.tsv   how the agent worked in each session
+  docs/dashboard/sessions/      how the agent worked in each session, a file per member
                                 (scripts/sessions.py, run by a hook)
   `shortcut:` comments          the deliberate shortcuts in the code
   docs/security/*.tsv           the security audits and the open findings
@@ -68,8 +73,8 @@ Pull requests open at the same time all write these records, so each
 change is written as one more row and no total is stored: the status of
 everything is the first snapshot with the changes after it, and the
 scope is its first row plus the items each later row adds or cuts. Two
-branches that both append merge without conflict (`merge=union` in
-.gitattributes), and the sums stay right.
+branches that both append merge without conflict (`merge=records` in
+.gitattributes, scripts/records.py), and the sums stay right.
 """
 import argparse
 import collections
@@ -88,6 +93,7 @@ import zoneinfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HERE = ROOT / 'docs' / 'dashboard'
+DATA_BRANCH = 'kit-data'   # written only by the CI, after each merge
 
 # The states of an item in scope, in the order the bars stack them. `done`
 # is the only one that counts as finished.
@@ -95,7 +101,7 @@ STATES = ['done', 'review', 'partial', 'started', 'missing']
 STATUS_TO_STATE = {'Partial': 'partial', 'Started': 'started', 'Missing': 'missing'}
 PHASE_STATUSES = ['not-started', 'in-progress', 'done']
 HISTORY_COLUMNS = ['date', 'in_scope', *STATES, 'backlog_open', 'forecast']
-SCOPE_COLUMNS = ['date', 'decision', 'items', 'days', 'tokens', 'by', 'what']
+SCOPE_COLUMNS = ['date', 'decision', 'items', 'change', 'days', 'tokens', 'by', 'branch', 'what']
 
 # The words of the page, per language. Add a language by copying a block.
 # A pair is a phrase with a count: its singular and its plural.
@@ -309,7 +315,7 @@ LABELS = {
         'w-cost-note': 'The dollar value is what the same tokens would cost at API prices: Pro and Max plans do not bill it, and sessions without a price (Codex) are left out. show_cost = false in config.toml hides it.',
         'w-tests-none': 'no test run recorded', 'w-task': 'Task', 'w-time-c': 'Time', 'w-reuse-c': 'Reuse',
         'w-tests-c': 'Tests', 'w-none': 'No session recorded yet. Claude Code and Codex record one at the end of every turn.',
-        'w-note': 'Recorded at the end of each Claude Code and Codex session (docs/dashboard/sessions.tsv). Other agents do not appear here, but their shortcuts are in the ledger below.',
+        'w-note': 'Recorded at the end of each Claude Code and Codex session (docs/dashboard/sessions/, a file per member). Other agents do not appear here, but their shortcuts are in the ledger below.',
         't-pass': '{n} passed', 't-fail': '{n} failed', 't-stale': 'no test since the change', 't-none': 'not run',
         'd-title': 'Deliberate shortcuts', 'd-count': ('{n} shortcut', '{n} shortcuts'),
         'd-lead': 'Marked <code>shortcut:</code> in the code: <b>{n}</b>.',
@@ -588,7 +594,7 @@ LABELS = {
         'w-cost-note': 'O valor em dólar é o que os mesmos tokens custariam a preço de API: os planos Pro e Max não cobram esse valor, e sessões sem preço (Codex) ficam de fora. show_cost = false no config.toml esconde.',
         'w-tests-none': 'nenhum teste registrado', 'w-task': 'Tarefa', 'w-time-c': 'Tempo', 'w-reuse-c': 'Reuso',
         'w-tests-c': 'Testes', 'w-none': 'Nenhuma sessão registrada ainda. O Claude Code e o Codex registram uma ao fim de cada turno.',
-        'w-note': 'Registrado ao fim de cada sessão do Claude Code e do Codex (docs/dashboard/sessions.tsv). Outros agentes não aparecem aqui, mas seus atalhos estão na lista abaixo.',
+        'w-note': 'Registrado ao fim de cada sessão do Claude Code e do Codex (docs/dashboard/sessions/, um arquivo por membro). Outros agentes não aparecem aqui, mas seus atalhos estão na lista abaixo.',
         't-pass': '{n} passaram', 't-fail': '{n} falharam', 't-stale': 'sem teste após a mudança', 't-none': 'não rodou',
         'd-title': 'Atalhos deliberados', 'd-count': ('{n} atalho', '{n} atalhos'),
         'd-lead': 'Marcados com <code>shortcut:</code> no código: <b>{n}</b>.',
@@ -666,8 +672,30 @@ LABELS = {
 def read_tsv(path):
     """The rows of a TSV file as dicts, without the `#` lines of its header."""
     with open(path, newline='', encoding='utf-8') as f:
-        lines = [line for line in f if not line.startswith('#')]
+        return tsv_rows(f.read())
+
+
+def tsv_rows(text):
+    lines = [line for line in text.splitlines(keepends=True) if not line.startswith('#')]
     return list(csv.DictReader(lines, delimiter='\t', quoting=csv.QUOTE_NONE))
+
+
+def read_recorded(name):
+    """The rows of a file the CI records after each merge (history, snapshot or changes): the copy
+    in docs/dashboard when there is one (a project without the CI, or the CI as it records), else
+    the one on the data branch, which only the CI writes."""
+    if (HERE / name).exists():
+        return read_tsv(HERE / name)
+    # The local branch serves until the first push of a project that records.py migrate converted.
+    for ref in (f'origin/{DATA_BRANCH}', DATA_BRANCH):
+        try:
+            done = subprocess.run(['git', '-C', str(ROOT), 'show', f'{ref}:{name}'],
+                                  capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return []
+        if done.returncode == 0:
+            return tsv_rows(done.stdout)
+    return []
 
 
 def write_tsv(path, columns, rows):
@@ -697,7 +725,7 @@ def read_history():
     Two branches that recorded the same day both keep their row when they
     merge; the later one in the file stands for the day.
     """
-    return sorted({r['date']: r for r in read_tsv(HERE / 'history.tsv')}.values(), key=lambda r: r['date'])
+    return sorted({r['date']: r for r in read_recorded('history.tsv')}.values(), key=lambda r: r['date'])
 
 
 def to_num(value):
@@ -959,8 +987,8 @@ def load_changes(snap, today):
     empty snapshot is the first record: the starting point, with nothing
     counted as a change. Returns (all the changes, the ones still to record).
     """
-    logged = read_tsv(HERE / 'changes.tsv')
-    old = {(r['kind'], r['id']): r['state'] for r in read_tsv(HERE / 'snapshot.tsv')}
+    logged = read_recorded('changes.tsv')
+    old = {(r['kind'], r['id']): r['state'] for r in read_recorded('snapshot.tsv')}
     if old:
         old.update(((r['kind'], r['id']), r['to']) for r in logged)
     pending = []
@@ -1003,6 +1031,8 @@ def load_scope(in_scope, today):
                      'the items as a number: where the scope started on the first row, then + or - the items each change adds or cuts')
         change = int(cell) - scope if totals else int(cell)
         r['items'] = f'{change:+d}' if n else str(change)
+        for key in ('change', 'branch'):          # columns a ledger before kit 0.3.0 did not have
+            r[key] = r.get(key) or '-'
         scope += change
         r['scope'] = str(scope)
     return rows
@@ -1017,7 +1047,46 @@ def scope_lag(ledger, in_scope):
             '`python3 scripts/dashboard.py --scope "what changed and why" [--decision D-nnn] [--days N]`')
 
 
-def add_scope(args, ledger, in_scope, done, today):
+def git(*args):
+    """The output of a git command at the root, or None when it fails."""
+    try:
+        done = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def merge_base():
+    """The commit this branch left the default branch of origin at, or None."""
+    for name in ((git('symbolic-ref', '--short', 'refs/remotes/origin/HEAD') or '').strip(), 'origin/main',
+                 'origin/master'):
+        found = name and git('merge-base', name, 'HEAD')
+        if found:
+            return found.strip()
+    return None
+
+
+def scope_change(base, items, tracks):
+    """(entered, left, named) since the commit BASE: the ids that entered and left the scope,
+    and the ids the rows that scope.tsv gained since then name in `change` (+ID or -ID)."""
+    before = set()
+    for track in tracks:
+        before |= {r['id'] for r in tsv_rows(git('show', f'{base}:docs/inventory/{track}.tsv') or '')
+                   if (r.get('scope') or '').strip() == 'In'}
+    now = {i['id'] for i in items if i['scope'].strip() == 'In'}
+    old = set((git('show', f'{base}:docs/dashboard/scope.tsv') or '').splitlines())
+    path = HERE / 'scope.tsv'
+    named = set()
+    if 'change' in tsv_columns(path):
+        at = tsv_columns(path).index('change')
+        for line in path.read_text(encoding='utf-8').splitlines():
+            cells = line.split('\t')
+            if line not in old and not line.startswith('#') and len(cells) > at:
+                named |= set(cells[at].split()) - {'-'}
+    return now - before, before - now, named
+
+
+def add_scope(args, ledger, in_scope, done, today, change='-'):
     """Adds to the ledger the change of scope the agent describes. Returns its row."""
     what = ' '.join(args.scope.split())
     if not what:
@@ -1028,22 +1097,30 @@ def add_scope(args, ledger, in_scope, done, today):
         sys.exit(f'--decision {decision}: docs/decisions.md has no such decision')
     # Without a decision of the maker behind it, the change is the agent's.
     by = args.by or ('agent' if decision == '-' or 'assumed' in known[decision]['status'].lower() else 'maker')
+    path = HERE / 'scope.tsv'
+    if len(ledger) == 1 and not (path.exists() and read_tsv(path)):
+        # Nothing recorded yet: the sentence says where the scope starts (start-project).
+        row = ledger[0] | {'decision': decision, 'by': by, 'what': what, 'change': '-', 'branch': '-',
+                           'days': '-' if args.days is None else str(args.days)}
+        write_tsv(path, SCOPE_COLUMNS, [row])
+        return row
     delta = in_scope - int(ledger[-1]['scope'])
     # The price in tokens is an estimate: what an item cost so far, times the items added or cut.
     import sessions
-    spent = sum(to_num(r.get('tokens')) for r in sessions.read_rows(HERE / 'sessions.tsv'))
-    row = {'date': today.isoformat(), 'decision': decision, 'items': f'{delta:+d}', 'scope': str(in_scope),
-           'days': '-' if args.days is None else str(args.days),
-           'tokens': str(round(delta * spent / done)) if done and spent else '-', 'by': by, 'what': what}
+    spent = sum(to_num(r.get('tokens')) for r in sessions.read_all())
+    row = {'date': today.isoformat(), 'decision': decision, 'items': f'{delta:+d}', 'change': change,
+           'scope': str(in_scope), 'days': '-' if args.days is None else str(args.days),
+           'tokens': str(round(delta * spent / done)) if done and spent else '-', 'by': by,
+           'branch': (git('branch', '--show-current') or '').strip() or '-', 'what': what}
     write_tsv(HERE / 'scope.tsv', SCOPE_COLUMNS, ledger + [row])
     return row
 
 
 def load_sessions(tz, today):
-    """The rows of sessions.tsv up to today, oldest first, each with its start in the page's time zone."""
+    """The rows of every sessions file up to today, oldest first, each with its start in the page's time zone."""
     import sessions
     rows = []
-    for r in sessions.read_rows(HERE / 'sessions.tsv'):
+    for r in sessions.read_all():
         try:
             at = datetime.datetime.fromisoformat(r['started'].replace('Z', '+00:00')).astimezone(tz)
         except (KeyError, ValueError, AttributeError, TypeError):
@@ -1952,7 +2029,7 @@ def risks_block(c):
 
 
 def sessions_block(c, days=30):
-    """How the agent worked: the latest sessions of docs/dashboard/sessions.tsv and what they add up to."""
+    """How the agent worked: the latest sessions of docs/dashboard/sessions/ and what they add up to."""
     t, o = c.t, []
     w = o.append
     first = c.today - datetime.timedelta(days=days - 1)
@@ -2730,7 +2807,12 @@ def main():
     recorded = [r for r in read_history() if r['date'] < today.isoformat()]
     ledger = load_scope(in_scope, today)
     if args.scope is not None:
-        row = add_scope(args, ledger, in_scope, totals['done'], today)
+        base = merge_base()
+        if base:
+            entered, left, named = scope_change(base, items, cfg['tracks'])
+            change = ' '.join([*(f'+{i}' for i in sorted(entered) if f'+{i}' not in named),
+                               *(f'-{i}' for i in sorted(left) if f'-{i}' not in named)]) or '-'
+        row = add_scope(args, ledger, in_scope, totals['done'], today, change if base else '-')
         print(f'docs/dashboard/scope.tsv: the scope went from {ledger[-1]["scope"]} to {row["scope"]} items '
               f'({"no decision" if row["decision"] == "-" else row["decision"]}, by the {row["by"]}): {row["what"]}')
         return
@@ -2759,7 +2841,7 @@ def main():
         write_tsv(HERE / 'changes.tsv', ['date', 'kind', 'id', 'from', 'to'], changes)
         # Where the status and the scope started is written once; after it,
         # only rows are added, which two branches can both do.
-        if not read_tsv(HERE / 'snapshot.tsv'):
+        if not read_recorded('snapshot.tsv'):
             write_tsv(HERE / 'snapshot.tsv', ['kind', 'id', 'state'],
                       [{'kind': k, 'id': i, 'state': v} for (k, i), v in sorted(snap.items())])
         if tsv_columns(HERE / 'scope.tsv') != SCOPE_COLUMNS or not read_tsv(HERE / 'scope.tsv'):

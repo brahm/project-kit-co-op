@@ -17,6 +17,8 @@ naming it in `docs/dashboard/config.toml`.
 | `status` | `Done`, `Partial`, `Started` (the base exists, the item does not work yet) or `Missing` |
 | `review` | `-`, or why the status must be checked again (the target changed, the check was not against the reference) |
 | `phase` | The phase of [roadmap.md](../roadmap.md) that owns the row; `done` for rows finished before the plan; `-` when out of scope |
+| `owner` | The member of [team.toml](../team.toml) who does the item, by handle, or `-` while it waits in the queue |
+| `depends` | The ids of the items it needs done first, separated by commas, or `-` |
 | `note` | How the item works today, how it was checked, what is missing, or its page in [specs](../specs/README.md) |
 
 An item **counts as done** only when `scope` is `In`, `status` is `Done`

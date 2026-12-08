@@ -10,6 +10,9 @@
 #      the files of .github/CODEOWNERS waits for the owner. From two
 #      members of docs/team.toml on, a pull request also needs the approval
 #      of another person and a branch up to date with main, with no bypass.
+#      A second ruleset, "coop-kit: kit-data", lets only GitHub Actions and
+#      the admins write the branch kit-data, where the CI records the
+#      dashboard's history.
 #
 # Usage: scripts/setup-github.sh [--repo owner/name] [--check NAME]...
 #            [--replace-token] [--no-token] [--no-rules] [--dir DIR] [--dry-run]
@@ -156,6 +159,7 @@ rules_step() {
     [ -n "${RULES_FAILED:-}" ] && return
     say "Ruleset \"$RULESET_NAME\": $action. Changes to the default branch need a pull request"
     say "  whose checks pass (${CHECKS//$'\n'/; })$team; a change to the files of CODEOWNERS waits for the owner."
+    say '  The branch kit-data, the history of the dashboard, is written only by the CI and the admins.'
 }
 rules_failed() {
     RULES_FAILED=1

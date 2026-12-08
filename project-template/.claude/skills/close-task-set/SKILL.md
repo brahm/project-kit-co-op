@@ -50,7 +50,9 @@ whole life of the project.
 11. **Pull request**: its description starts with `Requested-by: LOGIN`
     (who asked; `scripts/team.py who` names you) and `Agent: NAME`, then
     follows `.github/pull_request_template.md`, which `gh pr create
-    --body` does not read. Once it is open, read the comment
+    --body` does not read. Before opening it, run the CI's check of
+    it: `python3 scripts/check-pr.py --branch NAME --base origin/main
+    --head HEAD --body-file FILE`. Once it is open, read the comment
     of `.github/workflows/review.yml` and record it for the dashboard
     (`python3 scripts/review.py record --ci <PR>`). Fix what is critical,
     high or medium, or answer in the pull request why a finding is wrong;

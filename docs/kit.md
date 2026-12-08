@@ -8,7 +8,7 @@ project, and how the project and the template stay in step.
 | | |
 | --- | --- |
 | Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
-| Kit version | 0.2.0 |
+| Kit version | 0.3.0 |
 | Original | Project Kit 1.23.1 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit
@@ -24,14 +24,21 @@ project, and how the project and the template stay in step.
 | `scripts/review.py`, `.opencodereview/rule.json` and `docs/review.toml` | The code review's deterministic half: the files of the change and the rules of each (`prepare`), the second opinion of another provider when the project turns it on (`cross`, [below](#the-cross-review)), the record of the result in `docs/dashboard/reviews.tsv` (`record`), and the gate of the hooks (`gate`) ([below](#the-review-before-the-pull-request)) | Before every pull request, and in CI |
 | `scripts/ponytail.py` and `docs/review.md` | The ledger of deliberate `shortcut:` comments (`debt`), the rules for subagents (`context`), and how a change or the repository is reviewed | `debt` in the state report, the checks and the dashboard; the review at the end of every set of tasks and in CI; the audit when a phase closes |
 | `.claude/skills/security-audit/`, `security-review`, `docs/security/` and `scripts/security.py` | The security method of [security-audit](https://github.com/cloudflare/security-audit-skill) (Cloudflare, MIT), which prevails over every other rule on security: a finding needs a crossed trust boundary and a concrete result, and is checked by an agent that did not find it. `security.py` keeps the register of audits and findings, with no detail that shows how to exploit them ([security/README.md](security/README.md)) | The review of the security of every set of tasks; a full audit when a phase closes (`quick`, on what changed), in a phase named `Security audit` and when the kit is adopted (`standard`, the whole repository); the register in the state report, the checks and the dashboard |
-| `scripts/sessions.py` | Reads the transcript of a Claude Code or Codex session and writes its row of `docs/dashboard/sessions.tsv`: agent time, turns, tokens and what they were spent on (building, checking, fixing), code reuse, the last test run; no prompt text | At the end of every turn, by a hook |
-| `scripts/dashboard.py` and `docs/dashboard/` | The page the maker reads, in three views (today, scope and decisions, cost and trust), generated from the records: `--record` writes the records of the day, `--scope` a change of scope with its price, and `--check` stops while the sources disagree or a change of scope has no row ([dashboard/README.md](dashboard/README.md)) | `--record` when a set of tasks ends; `--scope` when a row enters or leaves the scope; `--check` in `check-all.sh`; the page on every push to `main` that changes a source |
+| `scripts/sessions.py` | Reads the transcript of a Claude Code or Codex session and writes its row in the file of the session's member, `docs/dashboard/sessions/HANDLE.tsv` (`record_sessions = false` in `docs/team.toml` turns it off): agent time, turns, tokens and what they were spent on (building, checking, fixing), code reuse, the last test run; no prompt text | At the end of every turn, by a hook |
+| `scripts/dashboard.py` and `docs/dashboard/` | The page the maker reads, in three views (today, scope and decisions, cost and trust), generated from the records: `--record` writes the records of the day (the CI runs it after each merge and keeps them on the branch `kit-data`), `--scope` a change of scope with its price, and `--check` stops while the sources disagree or a change of scope has no row ([dashboard/README.md](dashboard/README.md)) | `--record` by the CI after each merge (the `record` job of `checks.yml`), or by hand in a project without the CI; before: when a set of tasks ends; `--scope` when a row enters or leaves the scope; `--check` in `check-all.sh`; the page on every push to `main` that changes a source |
 | `scripts/status.py` | The state of the project in a few lines, so that an agent does not read five pages to learn it, with the skill the state calls for (`start-project`, `close-phase`, `capture-lesson`) | At the start of a session, by a hook, an extension or a plugin of each agent that has one |
 | `docs/brain/` and `scripts/brain.py` | The Second Brain: what the project knows, one note per subject; `find` searches the notes and the records at once, `index` lists the notes, `check` keeps them well formed ([brain/README.md](brain/README.md)) | `find` before a task; the notes are written by `update-brain` as the agent learns |
 | `scripts/code-graph.sh` | Optional: a graph of the code, built by [Graphify](https://github.com/Graphify-Labs/graphify) from the code alone, with no model, so that the agent asks it which functions a task touches and who calls them instead of reading files one by one ([below](#the-code-graph)) | When a task touches code the agent has not read; built in seconds by each session, never committed |
 | `scripts/check-all.sh` | Every check: the language's, the backlog, the dashboard sources, the docs, the records, the licences | Once before a set of tasks ends, and in CI |
 | `scripts/check-docs.py` | Links between pages resolve, ids cited exist, the decision log is well formed, no placeholder is left | In `check-all.sh` |
-| `scripts/check-records.py` | The dashboard was recorded, and a change comes with its HISTORY line and its project log entry | In `check-all.sh` and on pull requests |
+| `scripts/check-records.py` | A change comes with its HISTORY line and its project log entry, or their fragments; the `owner` of an inventory item is in the team and its `depends` name items that exist, in no circle | In `check-all.sh` and on pull requests |
+| `scripts/records.py` | The merge driver of the record TSVs (`merge=records` in `.gitattributes`): joins two branches row by row, by the id in the first column, so a row both changed alike comes out once and two different changes of a row are a conflict; `install` sets it in the clone, from a copy in the git directory that a merged branch cannot change; `migrate` converts, once, the records of a project made with an older kit or the original Project Kit | `install` by `status.py` at the start of every session; the driver by git when `main` is merged into a branch (`close-task-set`); `migrate` by `update-from-template` |
+| `changes/`, `docs/log/` and `scripts/fragments.py` | The HISTORY lines and the project log entry of each set of tasks, in files of their own, so that two pull requests open at once never conflict on them; `history VERSION` folds `changes/` into HISTORY.md, `log` folds `docs/log/` into the timeline; `check` keeps the fragments well formed | A fragment per set of tasks (`close-task-set`); `log` when a phase closes (`close-phase`); `history` at a release; `check` in `check-all.sh` and the CI |
+| `docs/team.toml` and `scripts/team.py` | Who is in the project, who leads it and who agrees to each class of change. `team.py` checks the file, says who the collaborator of a session is (`who`), who must agree to a change and whether they did (`agreement`), adds a member (`add`), and writes `.github/CODEOWNERS` with the leader (`codeowners`) | `check` in `check-all.sh`; `codeowners` by `init-project.sh` and again when the leader changes; `add` by the installer's `--member` |
+| `docs/decisions/` and `scripts/decisions.py` | One page per decision, with who proposed it, its pull request, its reason and its consequences, so that two decisions taken at once never conflict; `index` writes the tables of `docs/decisions.md` from the pages | `index` after a page is added or changed (`record-decision`); `index --check` in `check-all.sh` and the CI |
+| `scripts/ids.py` | The ids of the records (`D-`, `B-`, `L-` and the inventory's) across the branches of the team: `next` gives the next free one, looking at `main` and the branches of the open pull requests; `check` names an id that another branch also took; `renumber` gives a row another id and changes its citations | `next` when a row is added (`record-decision`, `defer-work`, `capture-lesson`, `plan-task-set`); `check` before taking `main` (`close-task-set`) |
+| `scripts/check-pr.py` | The conventions of a pull request: `Requested-by` (a member) and `Agent` in its description, the name of its branch, the subjects of its commits ([CONTRIBUTING.md](../CONTRIBUTING.md)) | On every pull request, in CI |
+| `scripts/forge.py` | The one place where the scripts talk to the repository service: the repository, its recent pull requests, who approves one, the comments of the CI, a secret, and the protection of `main`. GitHub is its only backend so far | Called by `dashboard.py`, `review.py record --ci` and `setup-github.sh` |
 | `scripts/setup-github.sh` | Turns the automatic review on for the GitHub repository: the secret of the owner's Claude plan and the rules of `main` ([below](#the-automatic-review)) | Once, by the owner on their computer; again when the token expires |
 | `.github/workflows/review.yml` and `scripts/review-report.py` | A model reviews every file of the change by its rules, posts the coverage, the findings and the behaviour changes on the pull request, and fails the check on a critical or high finding ([below](#the-automatic-review)) | On every push to a pull request |
 | `docs/` | The goals, decisions, plan, standards and records | Opened when a task touches them |
@@ -111,7 +118,7 @@ owner's computer with the GitHub CLI (`gh`) signed in, and can be run
 again at any time (the kit's `install.sh` runs it for a new project):
 it offers to run `claude setup-token`, reads the token without showing
 it or writing it anywhere, saves it as the secret, and writes the
-ruleset `coop-kit: main` of steps 2 and 3. By hand, the steps are:
+ruleset `coop-kit: main` of steps 2 and 3, and the ruleset of step 4. By hand, the steps are:
 
 1. Give the workflow the subscription's token. On a computer where
    Claude Code is installed, run `claude setup-token`, sign in with the
@@ -142,6 +149,11 @@ ruleset `coop-kit: main` of steps 2 and 3. By hand, the steps are:
    merges it with the rule's bypass, knowing why. So the ruleset asks
    for no approval count, and lets the repository's admins bypass it
    only through a pull request, never by a direct push.
+4. The CI records the dashboard's history on the branch `kit-data`
+   (`docs/dashboard/README.md`). A ruleset `coop-kit: kit-data` on
+   `refs/heads/kit-data` restricts creation, updates, deletion and force
+   pushes, with GitHub Actions and the repository's admins as the only
+   bypass, so that no collaborator rewrites that history outside review.
 
 GitHub Free has no rulesets for private repositories. There the review
 still comments on every pull request, but cannot stop a merge; making the

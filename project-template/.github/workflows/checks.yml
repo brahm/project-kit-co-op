@@ -94,8 +94,13 @@ jobs:
         run: |
           git fetch -q origin kit-data:refs/remotes/origin/kit-data || echo 'No kit-data yet: this is its first record'
           python3 scripts/dashboard.py --record --no-prs
+          # dashboard.py writes snapshot.tsv only on the first record; after it, the recorded one stays.
+          blob() {
+              if [ -f "docs/dashboard/$1.tsv" ]; then git hash-object -w "docs/dashboard/$1.tsv"
+              else git rev-parse "origin/kit-data:$1.tsv"; fi
+          }
           tree=$(for f in history snapshot changes; do
-              printf '100644 blob %s\t%s.tsv\n' "$(git hash-object -w "docs/dashboard/$f.tsv")" "$f"
+              printf '100644 blob %s\t%s.tsv\n' "$(blob "$f")" "$f"
           done | git mktree)
           parent=$(git rev-parse -q --verify origin/kit-data || true)
           if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then

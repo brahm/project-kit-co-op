@@ -133,16 +133,40 @@ def ruleset(name, checks, approvals_needed=0, team=False):
     }
 
 
-def protect(repo, name, checks, approvals_needed=0, team=False):
-    """Writes the protection NAME of the default branch; 'created' or 'updated'."""
+DATA_RULESET = 'coop-kit: kit-data'
+
+
+def data_ruleset():
+    """The protection of the branch kit-data, which the record job of checks.yml writes: only
+    GitHub Actions, and the admins who push it once after records.py migrate, change it."""
+    return {
+        'name': DATA_RULESET,
+        'target': 'branch',
+        'enforcement': 'active',
+        'conditions': {'ref_name': {'include': ['refs/heads/kit-data'], 'exclude': []}},
+        'bypass_actors': [{'actor_id': 15368, 'actor_type': 'Integration', 'bypass_mode': 'always'},
+                          {'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'always'}],
+        'rules': [{'type': 'creation'}, {'type': 'update'}, {'type': 'deletion'}, {'type': 'non_fast_forward'}],
+    }
+
+
+def save(repo, body):
+    """Writes the ruleset BODY, found by its name; 'created' or 'updated'."""
     found = _run(['api', f'repos/{repo}/rulesets?includes_parents=false',
-                  '--jq', f'.[] | select(.name == {json.dumps(name)}) | .id']).split()
-    body = json.dumps(ruleset(name, checks, approvals_needed, team))
+                  '--jq', f'.[] | select(.name == {json.dumps(body["name"])}) | .id']).split()
     if found:
-        _run(['api', '-X', 'PUT', f'repos/{repo}/rulesets/{int(found[0])}', '--input', '-'], stdin=body)
+        _run(['api', '-X', 'PUT', f'repos/{repo}/rulesets/{int(found[0])}', '--input', '-'], stdin=json.dumps(body))
         return 'updated'
-    _run(['api', '-X', 'POST', f'repos/{repo}/rulesets', '--input', '-'], stdin=body)
+    _run(['api', '-X', 'POST', f'repos/{repo}/rulesets', '--input', '-'], stdin=json.dumps(body))
     return 'created'
+
+
+def protect(repo, name, checks, approvals_needed=0, team=False):
+    """Writes the protection NAME of the default branch and the one of kit-data; what happened
+    to the first ('created' or 'updated')."""
+    action = save(repo, ruleset(name, checks, approvals_needed, team))
+    save(repo, data_ruleset())
+    return action
 
 
 def main(argv):

@@ -119,7 +119,7 @@ owner's computer with the GitHub CLI (`gh`) signed in, and can be run
 again at any time (the kit's `install.sh` runs it for a new project):
 it offers to run `claude setup-token`, reads the token without showing
 it or writing it anywhere, saves it as the secret, and writes the
-ruleset `coop-kit: main` of steps 2 and 3. By hand, the steps are:
+ruleset `coop-kit: main` of steps 2 and 3, and the ruleset of step 4. By hand, the steps are:
 
 1. Give the workflow the subscription's token. On a computer where
    Claude Code is installed, run `claude setup-token`, sign in with the
@@ -150,6 +150,11 @@ ruleset `coop-kit: main` of steps 2 and 3. By hand, the steps are:
    merges it with the rule's bypass, knowing why. So the ruleset asks
    for no approval count, and lets the repository's admins bypass it
    only through a pull request, never by a direct push.
+4. The CI records the dashboard's history on the branch `kit-data`
+   (`docs/dashboard/README.md`). A ruleset `coop-kit: kit-data` on
+   `refs/heads/kit-data` restricts creation, updates, deletion and force
+   pushes, with GitHub Actions and the repository's admins as the only
+   bypass, so that no collaborator rewrites that history outside review.
 
 GitHub Free has no rulesets for private repositories. There the review
 still comments on every pull request, but cannot stop a merge; making the

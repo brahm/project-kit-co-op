@@ -20,7 +20,8 @@ going yourself: the owner should not have to write the rule.
    `docs/engineering.md`.
 4. **Make the guard in the same change**, and show that it works: the
    new check fails on the old mistake.
-5. **Add the row** to `docs/lessons.md` with the next free `L-nnn`: what
+5. **Add the row** to `docs/lessons.md` with the next free `L-nnn`
+   (`python3 scripts/ids.py next L --fetch`): what
    went wrong, the cause, the guard and where it is, status `guarded`.
    If you cannot make the guard now, the status is `open` and the row
    comes back when the phase closes.
