@@ -7,6 +7,11 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.6.0 (unreleased)
+
+* Fixed: `forge.py` reads the repository from the origin remote before it
+  asks the service, which needs GraphQL (B-044) (#46).
+
 ## Changes in 0.5.0 (2026-12-08)
 
 * Fixed: The records check waits while a pull request is a draft, so the
