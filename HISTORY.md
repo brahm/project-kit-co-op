@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Changed: No pull request records the dashboard any more: after each
+  merge into `main`, the job `record` of `checks.yml` records it on the
+  branch `kit-data`, which only the CI writes, and `dashboard.py` reads
+  the history from there. `check-records.py` no longer asks for
+  `--record`, and the first `--scope` of a project says where its scope
+  starts (#22).
 * Changed: Each decision is a page of its own in `docs/decisions/`, with
   who proposed it, its pull request, its reason and its consequences;
   `docs/decisions.md` is its index, written by `scripts/decisions.py`

@@ -12,10 +12,13 @@ Usage: scripts/dashboard.py [--out FILE] [--artifact FILE] [--record]
   --artifact FILE  write it as a fragment without <html>, <head> and
                    <body>, the form a hosted page such as a claude.ai
                    Artifact is published in
-  --record         add or replace today's row of docs/dashboard/history.tsv
-                   and log what changed status since the last record in
-                   changes.tsv (the first record writes snapshot.tsv and
-                   scope.tsv: where the status and the scope started)
+  --record         add or replace today's row of history.tsv and log what
+                   changed status since the last record in changes.tsv
+                   (the first record writes snapshot.tsv and scope.tsv:
+                   where the status and the scope started), all in
+                   docs/dashboard. The CI runs it after each merge and
+                   keeps the three on the branch kit-data, which only it
+                   writes; a work branch does not record
   --check          only check that the sources agree, and write nothing
   --date           the day the page is generated for (default: today in
                    the time zone of config.toml); for tests
@@ -44,9 +47,11 @@ Every number on the page is read from a file of the repository:
   docs/roadmap.md               the phases and their estimates in days
   docs/dashboard/phases.tsv     which phases started and ended
   docs/dashboard/forecast.tsv   the estimate of the plan, in days
-  docs/dashboard/history.tsv    one row per day the dashboard was recorded
-  docs/dashboard/snapshot.tsv   the status of everything at the first record
-  docs/dashboard/changes.tsv    what changed status since, record by record
+  history.tsv                   one row per day the dashboard was recorded
+  snapshot.tsv                  the status of everything at the first record
+  changes.tsv                   what changed status since, record by record
+                                (these three on the branch kit-data, or in
+                                docs/dashboard without the CI)
   docs/dashboard/scope.tsv      where the scope started and each change of
                                 it, with its price (--scope)
   docs/backlog/deferred.tsv     what was left undone
@@ -88,6 +93,7 @@ import zoneinfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HERE = ROOT / 'docs' / 'dashboard'
+DATA_BRANCH = 'kit-data'   # written only by the CI, after each merge
 
 # The states of an item in scope, in the order the bars stack them. `done`
 # is the only one that counts as finished.
@@ -666,8 +672,26 @@ LABELS = {
 def read_tsv(path):
     """The rows of a TSV file as dicts, without the `#` lines of its header."""
     with open(path, newline='', encoding='utf-8') as f:
-        lines = [line for line in f if not line.startswith('#')]
+        return tsv_rows(f.read())
+
+
+def tsv_rows(text):
+    lines = [line for line in text.splitlines(keepends=True) if not line.startswith('#')]
     return list(csv.DictReader(lines, delimiter='\t', quoting=csv.QUOTE_NONE))
+
+
+def read_recorded(name):
+    """The rows of a file the CI records after each merge (history, snapshot or changes): the copy
+    in docs/dashboard when there is one (a project without the CI, or the CI as it records), else
+    the one on the data branch, which only the CI writes."""
+    if (HERE / name).exists():
+        return read_tsv(HERE / name)
+    try:
+        done = subprocess.run(['git', '-C', str(ROOT), 'show', f'origin/{DATA_BRANCH}:{name}'],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return tsv_rows(done.stdout) if done.returncode == 0 else []
 
 
 def write_tsv(path, columns, rows):
@@ -697,7 +721,7 @@ def read_history():
     Two branches that recorded the same day both keep their row when they
     merge; the later one in the file stands for the day.
     """
-    return sorted({r['date']: r for r in read_tsv(HERE / 'history.tsv')}.values(), key=lambda r: r['date'])
+    return sorted({r['date']: r for r in read_recorded('history.tsv')}.values(), key=lambda r: r['date'])
 
 
 def to_num(value):
@@ -959,8 +983,8 @@ def load_changes(snap, today):
     empty snapshot is the first record: the starting point, with nothing
     counted as a change. Returns (all the changes, the ones still to record).
     """
-    logged = read_tsv(HERE / 'changes.tsv')
-    old = {(r['kind'], r['id']): r['state'] for r in read_tsv(HERE / 'snapshot.tsv')}
+    logged = read_recorded('changes.tsv')
+    old = {(r['kind'], r['id']): r['state'] for r in read_recorded('snapshot.tsv')}
     if old:
         old.update(((r['kind'], r['id']), r['to']) for r in logged)
     pending = []
@@ -1028,6 +1052,13 @@ def add_scope(args, ledger, in_scope, done, today):
         sys.exit(f'--decision {decision}: docs/decisions.md has no such decision')
     # Without a decision of the maker behind it, the change is the agent's.
     by = args.by or ('agent' if decision == '-' or 'assumed' in known[decision]['status'].lower() else 'maker')
+    path = HERE / 'scope.tsv'
+    if len(ledger) == 1 and not (path.exists() and read_tsv(path)):
+        # Nothing recorded yet: the sentence says where the scope starts (start-project).
+        row = ledger[0] | {'decision': decision, 'by': by, 'what': what,
+                           'days': '-' if args.days is None else str(args.days)}
+        write_tsv(path, SCOPE_COLUMNS, [row])
+        return row
     delta = in_scope - int(ledger[-1]['scope'])
     # The price in tokens is an estimate: what an item cost so far, times the items added or cut.
     import sessions
@@ -2759,7 +2790,7 @@ def main():
         write_tsv(HERE / 'changes.tsv', ['date', 'kind', 'id', 'from', 'to'], changes)
         # Where the status and the scope started is written once; after it,
         # only rows are added, which two branches can both do.
-        if not read_tsv(HERE / 'snapshot.tsv'):
+        if not read_recorded('snapshot.tsv'):
             write_tsv(HERE / 'snapshot.tsv', ['kind', 'id', 'state'],
                       [{'kind': k, 'id': i, 'state': v} for (k, i), v in sorted(snap.items())])
         if tsv_columns(HERE / 'scope.tsv') != SCOPE_COLUMNS or not read_tsv(HERE / 'scope.tsv'):

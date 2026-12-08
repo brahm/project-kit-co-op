@@ -300,7 +300,7 @@ valendo a cada pull request.
   fronteira de confiança cruzada e de um resultado concreto; crítico e
   alto são corrigidos antes do merge.
 - **Ao fim de cada conjunto de atividades**, atualizar o inventário, o
-  painel (`scripts/dashboard.py --record`), o log do projeto (o quê, por
+  as fontes do painel (o CI o registra depois do merge), o log do projeto (o quê, por
   quê, desdobramentos, consequências) e o `HISTORY.md` (uma linha por
   mudança, no estilo do HISTORY do Textpattern).
 - **As decisões são do maker**, registradas com id, nunca apagadas.

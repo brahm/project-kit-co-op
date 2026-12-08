@@ -29,13 +29,12 @@ whole life of the project.
    repeated, it has a row and a guard (`capture-lesson`).
 6. **Second Brain**: the notes of the subjects you touched still say the
    truth, and what this work taught is written (`update-brain`).
-7. **Dashboard**: run
-   `python3 scripts/dashboard.py --record --artifact _site/dashboard.html`,
-   commit what it wrote in `docs/dashboard/`. If it stops because the
-   scope changed, record the change first with the `--scope` command it
-   names.
-   If the owner has a hosted page (see `docs/dashboard/README.md`),
-   republish the file **at the same address**; never create a second page.
+7. **Dashboard**: the CI records it after the merge. If
+   `python3 scripts/dashboard.py --check` stops because the scope
+   changed, record the change with the `--scope` command it names. If the
+   owner has a hosted page (see `docs/dashboard/README.md`), write it with
+   `--artifact _site/dashboard.html` and republish it **at the same
+   address**; never create a second page.
 8. **Project log** (`docs/project-log.md`): a dated timeline entry: what
    was done with its pull requests, what changed, each decision with its
    reason, what followed and the consequences, and what was left undone
@@ -60,7 +59,7 @@ whole life of the project.
     the main branch into yours with git: the records join by themselves
     (`.gitattributes`). Read what joined in HISTORY.md and the project
     log; an id still found twice is a row both changed: keep the right
-    one. Then run `--record` and `scripts/check-all.sh` again and push.
+    one. Then run `scripts/check-all.sh` again and push.
 13. **Report** with `report-to-owner`, with the verdict of both reviews.
 
 The prose of steps 6, 8 and 9, the commit messages and the pull request

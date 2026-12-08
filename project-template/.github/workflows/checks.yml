@@ -72,3 +72,35 @@ jobs:
         run: python3 scripts/review.py check --strict --base "origin/$BASE" --head "$HEAD"
       - name: REUSE compliance
         uses: fsfe/reuse-action@v5
+
+  # After each merge into main, the dashboard is recorded on the branch
+  # kit-data, which only this job writes: history.tsv, snapshot.tsv and
+  # changes.tsv, so that no pull request writes them.
+  record:
+    name: Record the dashboard on the data branch
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 100
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Record and push to kit-data
+        run: |
+          git fetch -q origin kit-data:refs/remotes/origin/kit-data || echo 'No kit-data yet: this is its first record'
+          python3 scripts/dashboard.py --record --no-prs
+          tree=$(for f in history snapshot changes; do
+              printf '100644 blob %s\t%s.tsv\n' "$(git hash-object -w "docs/dashboard/$f.tsv")" "$f"
+          done | git mktree)
+          parent=$(git rev-parse -q --verify origin/kit-data || true)
+          if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then
+              echo 'Nothing changed since the last record'; exit 0
+          fi
+          commit=$(git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit-tree "$tree" ${parent:+-p "$parent"} -m "Record the dashboard at ${GITHUB_SHA::12}")
+          git push -q origin "$commit:refs/heads/kit-data"
