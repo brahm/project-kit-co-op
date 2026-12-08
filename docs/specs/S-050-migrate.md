@@ -14,8 +14,10 @@ with one command, run once, without losing a row or a reason.
 - AC-2. When `docs/decisions/` has no page, it writes one per row of
   `docs/decisions.md` (both tables), with the row's date and status and
   the section of the project log "Decisions, with their reasons and
-  consequences" that names it; a section that names two decisions goes
-  to both. It removes that section from the log and writes the index.
+  consequences" that names it ("D-004 to D-007" names four); a page
+  whose section is shared starts with its own row's sentence. It removes
+  from the log the subsections it moved, keeps one that names no
+  decision, and writes the index.
 - AC-3. It moves `docs/dashboard/sessions.tsv` to the leader's file in
   `docs/dashboard/sessions/`.
 - AC-4. When neither `kit-data` nor `origin/kit-data` exists, it commits

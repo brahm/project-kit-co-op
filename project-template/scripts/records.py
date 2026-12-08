@@ -27,9 +27,10 @@ own line merge does the work.
 what it did: the new columns of the inventory, the backlog and the scope
 ledger, filled with `-`; one page per decision in docs/decisions/, from
 the table of docs/decisions.md and the section "Decisions, with their
-reasons" of the project log, which it then removes; the sessions file
-moved to the leader's file; and the files of the dashboard's history
-committed to a local branch kit-data, to push, and taken off docs/.
+reasons" of the project log, which it then removes but for a subsection
+that names no decision; the sessions file moved to the leader's file;
+and the files of the dashboard's history committed to a local branch
+kit-data, to push, and taken off docs/.
 
 git keeps the driver in its configuration, which a clone does not carry,
 so `install` runs whenever scripts/status.py does (at the start of every
@@ -157,23 +158,43 @@ def add_columns(path, after, names):
     return True
 
 
+def decision_ids(heading):
+    """The ids a heading of the log names before its colon: "D-004 to D-007" names four."""
+    names = heading.split(':')[0]
+    ids = set(re.findall(r'D-\d{3,}', names))
+    for a, b in re.findall(r'D-(\d{3,}) to D-(\d{3,})', names):
+        ids |= {f'D-{n:0{len(a)}d}' for n in range(int(a), int(b) + 1)}
+    return ids
+
+
 def decision_pages(index, log):
-    """{id: text of its page} from the rows of the old decisions.md and the sections of the log."""
-    sections = {}
+    """({id: text of its page}, the log without the sections it took) from the rows of the old
+    decisions.md and the section of the log "Decisions, with their reasons"; a subsection that
+    names no decision stays in the log."""
     part = re.search(r'^## Decisions, with their reasons.*?$(.*?)(?=^## |\Z)', log, re.M | re.S)
+    sections, kept = {}, []
     for m in re.finditer(r'^### (.+?)\n(.*?)(?=^### |\Z)', part[1] if part else '', re.M | re.S):
-        for d in re.findall(r'D-\d{3,}', m[1].split(':')[0]):
+        ids = decision_ids(m[1])
+        if not ids:
+            kept.append(m[0])
+        for d in ids:
             title = re.sub(r'\s*\([^)]*\)\s*$', '', m[1].split(':', 1)[-1]).strip()
-            sections[d] = (title, m[2].strip())
+            sections[d] = (title, m[2].strip(), len(ids) == 1)
     pages = {}
     for row in re.finditer(r'^\| (D-\d{3,}) \| (\S+) \| (.+) \| ([^|]+) \|$', index, re.M):
         did, date, decision, status = row[1], row[2], row[3].replace('\\|', '|'), row[4].strip()
-        title, body = sections.get(did, ('', ''))
+        title, body, alone = sections.get(did, ('', '', True))
         title = title or ' '.join(decision.split()[:8])
-        text = body if '**Decision.**' in body else f'**Decision.** {decision}' + (f'\n\n{body}' if body else '')
+        if alone and '**Decision.**' in body:
+            text = body
+        else:              # the row says this decision; a section shared with others follows it whole
+            text = f'**Decision.** {decision}' + (f'\n\nFrom the project log:\n\n{body}' if body else '')
         pages[did] = (f'# {did}: {title}\n\n| Date | Status | Proposed by | Pull request |\n'
                       f'| --- | --- | --- | --- |\n| {date} | {status} | - | - |\n\n{text}\n')
-    return pages
+    if part:
+        heading = log[part.start():part.start(1)]
+        log = log[:part.start()] + (heading + '\n\n' + ''.join(kept) if kept else '') + log[part.end():]
+    return pages, log
 
 
 def migrate():
@@ -201,14 +222,13 @@ def migrate():
     folder, index, log = ROOT / 'docs/decisions', ROOT / 'docs/decisions.md', ROOT / 'docs/project-log.md'
     if index.exists() and not list(folder.glob('D-*.md')):
         log_text = log.read_text(encoding='utf-8') if log.exists() else ''
-        pages = decision_pages(index.read_text(encoding='utf-8'), log_text)
+        pages, log_text = decision_pages(index.read_text(encoding='utf-8'), log_text)
         if pages:
             folder.mkdir(exist_ok=True)
             for did, text in pages.items():
                 (folder / f'{did}.md').write_text(text, encoding='utf-8')
             if log.exists():
-                log.write_text(re.sub(r'^## Decisions, with their reasons.*?(?=^## |\Z)', '', log_text,
-                                      flags=re.M | re.S), encoding='utf-8')
+                log.write_text(log_text, encoding='utf-8')
             subprocess.run([sys.executable, str(ROOT / 'scripts/decisions.py'), 'index'], check=True,
                            capture_output=True)
             done.append(f'docs/decisions/: {len(pages)} pages, from docs/decisions.md and the project log')

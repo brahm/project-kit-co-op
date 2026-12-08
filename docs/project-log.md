@@ -43,6 +43,12 @@ project kit on the same repository.
 - The dashboard reads the local `kit-data` branch when `origin` has none
   yet, so a converted project shows its history before the push.
 - `update-from-template` runs it after taking the scripts.
+- A dry run on this repository's own records found two gaps before the
+  merge: a heading that names a range ("D-004 to D-012") gave pages to
+  its two ends only, and a subsection naming no decision was dropped
+  with the section. Ranges are expanded, a shared section follows the
+  row's own sentence on each page, and a subsection with no id stays in
+  the log. The test covers both.
 - Nothing left undone. This repository is its first real user, at the
   close of S1.
 

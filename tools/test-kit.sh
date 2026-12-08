@@ -1340,15 +1340,17 @@ printf 'session\tagent\n' >docs/dashboard/sessions.tsv && rm -f docs/dashboard/s
 rm docs/decisions/D-*.md
 sed -i '/^## Current/,$d' docs/decisions.md
 printf '## Current\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n| D-002 | 2026-11-02 | Out-of-scope items keep their row | Current |\n| D-001 | 2026-11-01 | The target is a notes app | Current |\n\n## Replaced\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n' >>docs/decisions.md
-sed -i 's/^## What changed direction/## Decisions, with their reasons and consequences\n\n### D-001: the target (2026-11-01)\n\n**Decision.** The target is a notes app.\n\n**Why.** Ana asked for it.\n\n&/' docs/project-log.md
+sed -i 's/^## What changed direction/## Decisions, with their reasons and consequences\n\n### D-001 to D-002: the start (2026-11-01)\n\n**Decision.** The target is a notes app.\n\n**Why.** Ana asked for it.\n\n### What Ana confirmed (2026-11-02)\n\n- Both.\n\n&/' docs/project-log.md
 git add -A && git commit -qm 'An older project'
 out=$(python3 scripts/records.py migrate)
 has "$out" 'docs/decisions/: 2 pages'
 head -n 3 docs/inventory/main.tsv | tail -n 1 | grep -q $'phase\towner\tdepends\tnote' || fail 'the inventory columns'
-has "$(cat docs/decisions/D-001.md)" '# D-001: the target'
+has "$(cat docs/decisions/D-001.md)" '# D-001: the start'
 has "$(cat docs/decisions/D-001.md)" '**Why.** Ana asked for it.'
-has "$(cat docs/decisions/D-002.md)" '**Decision.** Out-of-scope items keep their row'
-! grep -q '^## Decisions, with their reasons' docs/project-log.md || fail 'the decisions stayed in the log'
+has "$(cat docs/decisions/D-002.md)" '**Decision.** Out-of-scope items keep their row'   # the row first,
+has "$(cat docs/decisions/D-002.md)" '**Why.** Ana asked for it.'                       # then the range's section
+has "$(sed -n '/^## Decisions, with/,/^## What changed/p' docs/project-log.md)" '### What Ana confirmed'
+! grep -q '^### D-001' docs/project-log.md || fail 'a section moved to its pages stayed in the log'
 [ -f docs/dashboard/sessions/ana.tsv ] && [ ! -e docs/dashboard/sessions.tsv ] || fail 'the sessions file was not moved'
 has "$(git show kit-data:history.tsv)" '2026-11-01'
 [ ! -e docs/dashboard/history.tsv ] || fail 'the history stayed in docs/dashboard'
