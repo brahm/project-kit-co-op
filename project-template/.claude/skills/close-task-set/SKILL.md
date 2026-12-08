@@ -55,14 +55,12 @@ whole life of the project.
     (`python3 scripts/review.py record --ci <PR>`). Fix what is critical,
     high or medium, or answer in the pull request why a finding is wrong;
     a low one not taken that is worth keeping goes to `defer-work`.
-12. **Main moved?** When another pull request was merged while yours was
-    open (yours shows a conflict, or its records lag), merge the main
-    branch into yours with git: the records join by themselves
+12. **Main moved?** First `python3 scripts/ids.py check --fetch`: an id
+    another branch also took gets the `renumber` it prints. Then merge
+    the main branch into yours with git: the records join by themselves
     (`.gitattributes`). Read what joined in HISTORY.md and the project
-    log. An id the checks find twice is a row both changed (keep the
-    right one) or a number both took (give yours the next free one, and
-    change where you cited it). Then run `--record` and
-    `scripts/check-all.sh` again and push.
+    log; an id still found twice is a row both changed: keep the right
+    one. Then run `--record` and `scripts/check-all.sh` again and push.
 13. **Report** with `report-to-owner`, with the verdict of both reviews.
 
 The prose of steps 6, 8 and 9, the commit messages and the pull request

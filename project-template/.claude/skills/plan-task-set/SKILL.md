@@ -20,8 +20,9 @@ written plan.
    those files. Without `uv` it says so: read the code directly.
 2. **Find each piece of work in the inventory** (`grep` the id or the
    words in `docs/inventory/*.tsv`): its id, scope, status and phase.
-   Work without a row gets a new row (next free id, `scope` In, `status`
-   Missing, the phase it belongs to) and its line in the scope ledger
+   Work without a row gets a new row (its id from `python3 scripts/ids.py
+   next PREFIX --fetch`, `scope` In, `status` Missing, the phase it
+   belongs to) and its line in the scope ledger
    (`python3 scripts/dashboard.py --scope "what entered and why"`).
    Work that is `Out: ...` is not
    done: tell the owner and stop that part. A `TODO` or a note met in
