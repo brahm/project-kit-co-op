@@ -9,6 +9,13 @@ skill).
 
 ## Changes in 0.4.0 (unreleased)
 
+* Added: The skill `propose-change`, and a team section in rule 3: in a
+  team the owner's part is decided by the approval of the pull request,
+  and a change of scope above `proposal_days` goes first as a proposal
+  of records only (#36).
+* Changed: Past `response_days` without the leader's answer, the term
+  beside `leader` in a policy counts the others but the leader, and the
+  `Agreement` check says whom to ask (D-048) (#36).
 * Added: In a team, the `Agreement` check keeps a comment on the pull
   request with each class, who must agree and the assumed decisions
   that approving confirms (#35).

@@ -1293,6 +1293,7 @@ a="$*"; n=${a#*/crew/*/}; n=${n%%[!0-9]*}
 case "$*" in
     'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') cat "$CREW_GH/reviews-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
+    'api repos/ana/crew/pulls/'*' --jq .created_at') echo 2026-12-01T09:00:00Z ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
     'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
@@ -1327,6 +1328,19 @@ git checkout -qb bia/rules && echo '- One more rule.' >>AGENTS.md && cp docs/dec
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
+# S-059: past response_days, only the leader can agree to the rules: the owner is told it is late.
+must_fail 'a silent leader' 'proposal is late' check --author bia --pr 2
+python3 - <<'PY' || fail 'the way round a silent leader'
+import datetime, sys
+sys.path.insert(0, 'scripts')
+import agreement as a, team as t
+crew = {'leader': 'ana', 'member': [{'handle': h} for h in ('ana', 'bia', 'joao')]}
+assert not t.holds(crew, 'leader or all', 'bia', ['joao'])           # before response_days, the leader
+assert t.holds(crew, 'leader or all', 'bia', ['joao'], late=True)    # after it, the others but the leader
+assert not t.holds(crew, 'leader or all', 'bia', [], late=True)
+assert not t.holds(dict(crew, member=crew['member'][:2]), 'leader or all', 'bia', [], late=True)
+assert a.working_days(datetime.date(2026, 12, 4), datetime.date(2026, 12, 8)) == 2
+PY
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
 check --author bia --pr 2 >/dev/null || fail 'the approval of the leader for the rules'
 must_fail 'an assumed decision no peer has seen' 'MISSING assumed' check --author ana --approved ''

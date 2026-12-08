@@ -22,8 +22,8 @@ S-018	Coordination	scripts/overlap.py: open PRs that touch the same files or the
 S-019	Coordination	Skill handoff-work: a handoff note between people or agents in the PR	In	Missing	-	S3	-	-	-
 S-020	Coordination	status.py shows the team and opens the session by the person's queue: their next ready item, the ready ones without an owner, who is on what, overlaps, stale claims and who passed the work-in-progress limit; close-task-set points to the next ready item	In	Missing	-	S3	-	-	-
 S-021	Coordination	docs/working-agreements.md: size of a PR, time to review, work-in-progress limit	In	Missing	-	S3	-	-	-
-S-022	Agreement	Rule 3 of AGENTS.md in three levels (needs agreement, assumed, the how), in a team section of at most fifteen lines	In	Missing	-	S2	-	-	D-019. The section is always there: a separate kit (D-030) no longer has to hide it from a solo project
-S-023	Agreement	Skill propose-change: opens the proposal, marks who gives the agreement and goes on with the rest; record-decision adapted	In	Missing	-	S2	-	-	D-018
+S-022	Agreement	Rule 3 of AGENTS.md in three levels (needs agreement, assumed, the how), in a team section of at most fifteen lines	In	Done	-	S2	brahm	-	D-019. The section is always there: a separate kit (D-030) no longer has to hide it from a solo project
+S-023	Agreement	Skill propose-change: opens the proposal, marks who gives the agreement and goes on with the rest; record-decision adapted	In	Done	-	S2	brahm	-	D-018
 S-024	Contracts	docs/contracts/ with versioned schemas, an owner and a contract test; contracts check in the CI	In	Missing	-	S5	-	-	-
 S-025	Contracts	Skill change-contract with expand-contract and a notice to the consumers	In	Missing	-	S5	-	-	-
 S-026	Engineering	Patterns of parallel work in engineering.md (vertical slices, contract-first, expand-contract, trunk-based, flags, no central registers, migrations by timestamp)	In	Missing	-	S5	-	-	-
@@ -42,7 +42,7 @@ S-038	Base	The kit in a repository of its own: the source of Project Kit 1.22.0 
 S-039	Scope	File locks or claims committed to the repository	Out: the live state stays in branches and PRs	Missing	-	-	-	-	Kept on record (D-011)
 S-040	Agreement	Change classes detected from the diff against the base: scope, decision, plan, architecture and contract, rules of the kit, dependency, assumed	In	Done	-	S2	brahm	-	docs/plan.md, the change classes
 S-041	Agreement	Agreement check in the CI: compares the approvals of the PR with the policy of team.toml read from the base branch, and is required by the protection of main	In	Done	-	S2	brahm	-	D-018
-S-042	Agreement	Proposal before the code: a change of scope above the set price goes in a PR of records only, and the work cites the proposal	In	Missing	-	S2	-	-	D-018
+S-042	Agreement	Proposal before the code: a change of scope above the set price goes in a PR of records only, and the work cites the proposal	In	Done	-	S2	brahm	-	D-018
 S-043	Records	The scope ledger (scope.tsv) keeps the change, who proposed it and the PR; the check compares the change of the PR with that of the inventory	In	Done	-	S1	-	-	Today it keeps the total, which two parallel PRs record wrong
 S-044	Propagation	status.py lists what was agreed since the last session and since the base of the branch, and what that touches in the current work	In	Missing	-	S2	-	-	D-013
 S-045	Propagation	A job after the merge warns the open PRs that the agreed change touches and marks them needs-sync	In	Done	-	S2	brahm	-	D-013
@@ -59,7 +59,7 @@ S-055	Services	Gitea backend: Gitea Actions workflows, branch protection through
 S-056	Services	Parity test: the same list of guarantees checked on GitHub, GitLab and Gitea, which decides whether Gitea stays	In	Missing	-	S6	-	-	D-020
 S-057	Scope	Several collaborators on a project without git, or with only the files of a Claude Project	Out: there is no shared repository	Missing	-	-	-	-	Kept on record (D-022)
 S-058	Scope	Bitbucket, Forgejo and other repository services	Out: outside the three services considered	Missing	-	-	-	-	Kept on record (D-016)
-S-059	Agreement	Time for the leader to answer (response_days in team.toml): after it, the check and status.py guide the author to seek the agreement of the others	In	Missing	-	S2	-	-	D-023
+S-059	Agreement	Time for the leader to answer (response_days in team.toml): after it, the check and status.py guide the author to seek the agreement of the others	In	Partial	-	S2	brahm	-	D-023
 S-060	Propagation	The dashboard measures the wait of the proposals per class and raises the risk of stalled proposals, with what to do: raise the price limit or loosen a class	In	Missing	-	S2	-	-	D-023
 S-061	Agents	A required check that fails repeatedly in the PRs of the same agent or model becomes a warning in status.py and calls capture-lesson; the count is never per person	In	Missing	-	S6	-	-	D-023
 S-062	Records	Columns owner and depends in the inventory: who does each item and which item it depends on; check-records refuses an owner outside the team and a circular dependency; a deferred item goes back to the queue without an owner	In	Done	-	S1	-	-	D-025

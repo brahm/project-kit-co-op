@@ -19,7 +19,10 @@ organise.
    belong to the owner: ask once, with the options and the one you
    recommend, and keep working on the rest. What the owner left
    unspecified and the work needs, settle yourself, write it down as an
-   assumed decision with its reason, and list it in your report.
+   assumed decision with its reason, and list it in your report. In a
+   project whose `docs/team.toml` has more than one member, the owner's
+   part holds only once the people it names approve the pull request:
+   follow the `propose-change` skill.
 4. **Specify before building**, as much as the work needs: acceptance
    criteria a test can check, and a look at what an owner tends to leave
    out (failures, limits, data, security, accessibility). A small fix

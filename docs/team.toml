@@ -14,7 +14,9 @@ timezone = "America/Sao_Paulo"
 # Who gives the agreement, per class of change. `leader` is the leader,
 # who also counts when they are the author; `all` is all the others;
 # `majority` is most of the others; `peers:N` is any N others. The author
-# never counts as a peer. Join two with " or ".
+# never counts as a peer. Join two with " or ". Past `response_days`
+# without the leader, the term beside `leader` counts the others but the
+# leader: the way round a silent leader.
 [agreement]
 scope = "leader or all"
 decision = "leader or all"
