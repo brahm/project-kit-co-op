@@ -52,3 +52,4 @@ to the wrong place (D-033).
 | --- | --- | --- |
 | `scripts/check-backlog.py`, `scripts/ponytail.py` | `tools/test-kit.sh`, the template's copies of these two scripts and `site/` are not scanned for markers | They name `TODO` and `shortcut:` without being markers, and the test suite writes wrong ones on purpose, to see the checks refuse them. These scripts are the installed kit's, so `update-from-template` keeps the lines |
 | `scripts/check-docs.py` | Placeholders are not looked for under `project-template/` and `tools/` | The template's placeholders are filled when a project is made from it, and the tools that make and test projects name them; here they are the product |
+| `.github/workflows/checks.yml` | The licence check runs `reuse lint` 6.3.0 by pipx, not `fsfe/reuse-action@v5` | reuse 5 stops at the placeholders of `project-template/REUSE.toml`, which the root `REUSE.toml` overrides; reuse 6 reads them only where they apply |
