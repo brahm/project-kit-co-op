@@ -316,6 +316,12 @@ cross_step() {  # cross_step DIR: writes the choice in DIR/docs/review.toml
             || return 0
         value=on
     fi
+    # A link in the repository may lead elsewhere: the kit writes only inside it.
+    if ! python3 -c 'import os, sys; sys.exit(not os.path.realpath(sys.argv[1]).startswith(os.path.realpath(sys.argv[2]) + os.sep))' \
+            "$file" "$1"; then
+        say 'Cross review: not written, docs/review.toml leads outside the project.'
+        return 0
+    fi
     [ -f "$file" ] || cp "$TEMPLATE/docs/review.toml" "$file"
     python3 - "$file" "$([ "$value" = on ] && echo true || echo false)" <<'PY'
 import re, sys
@@ -548,10 +554,23 @@ def walk(s_dir):
             yield s
 
 
+root = os.path.realpath(dst)
+
+
+def outside(p):
+    """Whether writing P would land outside the project: a link on its way leads elsewhere."""
+    real = os.path.realpath(p)
+    return real != root and not real.startswith(root + os.sep)
+
+
 for s in walk(src):
     rel = s.relative_to(src)
     d = dst / rel
     name = rel.as_posix()
+    # A repository can hold links to anywhere (.claude -> ~/.claude): the kit writes only inside it.
+    if outside(d) or (name.startswith('.github/workflows/') and outside(d.with_name('kit-' + d.name))):
+        kept.append(name + ' (a link leads outside the project: left alone)')
+        continue
     if not os.path.lexists(d):
         copy(s, d)
         added.append(name)

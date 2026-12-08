@@ -33,6 +33,28 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the three security leads of K0 (B-007 to B-009)
+
+- S-001 is confirmed, medium, and fixed. Run locally with a scratch
+  home, `install.sh existing` on a repository whose `.claude` linked to
+  that home's `.claude` wrote the kit's allow list and hooks into the
+  user's own `settings.json`. Those hooks then run in every project the
+  user opens. The merge of the installer now writes nothing whose real
+  path leaves the project and lists it as left alone, and the choice of
+  the cross review checks the same before it writes. The kit test tries
+  both with links to outside files.
+- S-002 and S-003 are rejected. Both need a pull request from a branch
+  of the repository itself, since GitHub gives no secrets to a fork and
+  the review skips one. Its author therefore has write access, and the
+  `pull_request` event runs the workflow of the pull request itself, so
+  they could change `review.yml` directly to the same end. Neither
+  crosses a boundary that write access has not already crossed; under
+  D-014 every collaborator has it. What is left: an automation token
+  with write access but without the `workflow` scope could reach the
+  token of the review through the fallback or through the checkout's
+  settings. The kit gives such a token to nobody, so this is noted here
+  and not built against.
+
 ### 2026-12-08: the team scenario of the test suite (S-080)
 
 - `tools/test-kit.sh` makes a project of two members, ana (the leader)

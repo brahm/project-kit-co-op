@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Fixed: `install.sh existing` no longer writes through a link of the
+  repository that leads outside it, such as `.claude` pointing to the
+  user's own `~/.claude`, which put the kit's permissions and hooks in
+  the settings of the user (#17).
 * Added: The kit's test suite has a team scenario: two people clone one
   local remote, their pull requests both write the records, the second
   takes `main` in without a conflict, and the approval of the leader on
