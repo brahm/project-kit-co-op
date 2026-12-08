@@ -33,6 +33,20 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the README and the manuals of the Co-op kit
+
+- README.md and LEIA-ME.md open with what the Co-op kit is and what
+  version 0.1.0 holds, add teams to "Who it is for", and gain a section
+  on when the original is the better choice. The rest stays the
+  original's text, which describes what both kits share, so that each
+  new version of the original still merges (S-076).
+- The manuals and the agent's procedure use the Co-op name, and say
+  that a project of the original is left as it is.
+- The landing page is not published until phase S7. The links to the
+  guides go to the original's site, with a note to type `coop-kit`
+  where they say `agent-kit`, and the Website link was taken out
+  (assumed: the address of the Co-op site would show nothing).
+
 ### 2026-12-08: the checks of the kit under the new name
 
 - The automatic review of the CI read the template's decision log, which

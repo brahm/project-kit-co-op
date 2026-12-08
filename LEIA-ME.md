@@ -1,29 +1,38 @@
-> **Este é o Project Kit Co-op**, o Project Kit para um time, feito a
-> partir do [Project Kit](https://github.com/brahm/project-kit) original
-> 1.22.0. Ele está em construção: nada aqui se instala ainda como o kit
-> Co-op, e o texto abaixo ainda descreve o original até o fim da fase K0.
-> Leia [o plano](docs/plan.md) e o [roadmap](docs/roadmap.md), em inglês.
-> Licença: MIT, como a do original (D-037).
+# Project Kit Co-op
 
-# Project Kit
-
-[Site](https://brahm.github.io/project-kit-co-op/) ·
 [English](README.md) ·
 [Manual de instalação](INSTALACAO.md) ·
-[Guias](https://brahm.github.io/project-kit-co-op/guias/) ·
+[Guias (do original)](https://brahm.github.io/project-kit/guias/) ·
 [Histórico](HISTORY.md)
 
-O Project Kit é um modelo de projeto e um conjunto de regras para
-desenvolver software com agentes de código, tirados de um projeto real em
-que o maker decide e aprova e um modelo de IA planeja, escreve o código,
-os testes e a documentação. Funciona com Claude Code, Codex CLI, Gemini
+O Project Kit Co-op é o Project Kit para um time: várias pessoas,
+máquinas e agentes de código trabalhando no mesmo repositório. Ele é
+feito a partir do [Project Kit](https://github.com/brahm/project-kit)
+1.22.0 original, um modelo de projeto e um conjunto de regras para
+desenvolver software com agentes de código, e mantém tudo o que ele faz
+para um maker: planos, decisões registradas, duas revisões de código em
+cada pull request, auditorias de segurança, um painel de progresso e a
+memória do que o projeto aprendeu, tudo rodando sozinho. O que ele
+acrescenta serve a um projeto grande dividido entre colaboradores, cada
+um na sua própria conta, para que cheguem ao resultado mais cedo.
+
+**A versão 0.1.0 é a base.** Ela se instala como `coop-kit`, ao lado do
+original, e funciona como ele. O que um time precisa chega nas próximas
+fases do [roadmap](docs/roadmap.md): registros que não dão conflito no
+merge, uma mudança de escopo que só vale com o acordo dos outros, o
+trabalho dividido entre os colaboradores, o time no painel, GitLab e
+Gitea ao lado do GitHub, e a passagem de um projeto do original. O
+[plano](docs/plan.md), em inglês, dá o motivo de cada uma. Até lá, o
+resto desta página descreve o que os dois kits têm em comum.
+
+O kit funciona com Claude Code, Codex CLI, Gemini
 CLI, GitHub Copilot, Cursor, Pi, OpenCode e qualquer outro agente que lê o
 `AGENTS.md`, no seu computador ou na nuvem, e com os Projetos do Claude e
 os apps desktop do Claude e do ChatGPT. Também roda em outros modelos:
 OpenRouter, DeepSeek, GLM, Kimi, MiniMax ou um modelo no seu próprio
 computador ([Outros modelos](#outros-modelos-e-ia-local)). Os guias passo
 a passo, com os comandos para copiar e uma ilustração de cada tela, estão
-na página [Guias](https://brahm.github.io/project-kit-co-op/guias/). Nos termos usados para agentes, o
+na página [Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`). Nos termos usados para agentes, o
 kit é um harness, e boa parte dele faz o grounding do agente nos
 registros do próprio projeto ([Harness e grounding](#harness-e-grounding)).
 
@@ -39,6 +48,22 @@ e português do Brasil).
 | **Devs solo** | O processo de um time, sem montar nada: revisão, auditoria, registros e painel. |
 | **Planos Claude Pro e Max** | Tudo roda na sua assinatura, com o `claude setup-token`. Nenhuma chave de API. |
 | **Outros planos e modelos** | Os planos do ChatGPT (Codex) e do Copilot, os planos de programação de outros fornecedores ou um modelo no seu computador, com o que cada um deixa de fora dito de antemão ([Outros modelos](#outros-modelos-e-ia-local)). |
+| **Times de até oito pessoas** | Um repositório dividido entre colaboradores que começam juntos ou entram com o tempo, em máquinas diferentes, cada um com o agente que preferir. É o que as fases depois da 0.1.0 constroem. |
+
+## Quando o original é a melhor escolha
+
+O Project Kit continua sendo o kit de uma pessoa, e o Co-op é o kit de
+um projeto dividido entre várias (D-030, em [decisions.md](docs/decisions.md)).
+Escolha o original quando uma pessoa constrói o projeto e ninguém mais
+deve entrar, ou quando você quer um kit já lançado: o Co-op está na
+0.1.0, e os recursos de time chegam fase a fase.
+
+Um projeto que começa no original pode passar para o Co-op quando entra
+a segunda pessoa: o `coop-kit migrate` vai assumi-lo com o histórico
+(fase S6 do roadmap). Os dois kits convivem no mesmo computador. Cada um
+tem o seu comando, a sua pasta, as suas variáveis e os seus marcadores,
+as regras do seu usuário são escritas uma vez só, e o instalador do
+Co-op deixa um projeto do original como está.
 
 ## Começo rápido
 
@@ -81,7 +106,7 @@ Code, Codex, Gemini CLI, Copilot, Cursor, OpenCode ou Pi, no terminal ou
 num app desktop, ou uma thread de um Projeto do Claude) e cole
 
 ```text
-Instale o Project Kit (https://github.com/brahm/project-kit-co-op) nesta pasta:
+Instale o Project Kit Co-op (https://github.com/brahm/project-kit-co-op) nesta pasta:
 leia https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 e siga o procedimento. O que eu quero construir: ...
 ```
@@ -101,7 +126,7 @@ Você precisa de `bash`, `git`, Python 3.11 ou mais novo, do `gh` e do
 Claude Code num plano Pro ou Max; opcionalmente do `uv`, para o grafo do
 código. O manual, [INSTALACAO.md](INSTALACAO.md), tem todos os casos, as
 opções, o Windows e como atualizar. A página
-[Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso com
+[Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`) mostra cada caso com
 os comandos para copiar e uma ilustração de cada tela, e o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md) cobre outros modelos e IA local.
 
@@ -114,7 +139,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
 | `tools/`, `AGENTS.md`, `HISTORY.md` | Para trabalhar no próprio kit: as regras, o script que refaz os .zip, o teste que cria um projeto a partir do modelo e as versões do kit | Quem altera o kit |
-| `site/` | A página do kit, [brahm.github.io/project-kit](https://brahm.github.io/project-kit-co-op/), em português do Brasil e em inglês, com tema claro e escuro | O GitHub Pages do kit |
+| `site/` | A página do kit, em português do Brasil e em inglês, com tema claro e escuro; ainda a do original até a fase S7 | Ainda não publicada |
 
 ## Como ele funciona
 
@@ -519,9 +544,13 @@ do modelo numa pasta temporária, roda as verificações e testa cada
 proteção contra o erro que ela existe para pegar. O CI roda o mesmo
 teste.
 
-A página em `site/` é montada pelo `tools/build-site.py` e publicada no
-GitHub Pages a cada push na `main` (`.github/workflows/site.yml`). O
-build lê a versão do `HISTORY.md`, as skills do modelo e os grupos delas
+Uma nova versão do original entra pela rotina do
+[docs/upstream.md](docs/upstream.md), que também lista cada arquivo do
+original que o Co-op mudou, e por quê.
+
+A página em `site/` é montada pelo `tools/build-site.py`. Ela ainda
+mostra o original e não é publicada: a página do Co-op, com o guia de um
+time, chega na fase S7, e com ela o workflow que a publica. O build lê a versão do `HISTORY.md`, as skills do modelo e os grupos delas
 da tabela do `README.md`, e os créditos da seção Credits do mesmo
 arquivo; uma mudança em qualquer um deles chega à página sem editá-la.
 
@@ -532,6 +561,10 @@ conferido em 16/11/2026; se um agente não pegar o seu arquivo, veja onde
 ele lê hoje e mude o link.
 
 ## De onde veio, e o que ficou de fora
+
+O Project Kit Co-op é feito a partir do [Project Kit](https://github.com/brahm/project-kit)
+1.22.0, do mesmo autor, e recebe cada nova versão dele. O original veio
+do Desk:
 
 As regras, os documentos, o registro de pendências, o painel e o script
 vêm do repositório do [Desk](https://brahm.github.io/desk/), tornados genéricos. Ficou de fora o que é só
@@ -546,9 +579,9 @@ modelos de PR e de issue: os daqui seguem o CONTRIBUTING.md dele.
 
 ## Créditos
 
-O Project Kit foi idealizado por
+O Project Kit e o Project Kit Co-op foram idealizados por
 [Wagner Brahm](https://github.com/brahm), que também escreveu o conjunto
-de regras em que ele se apoia, vindo das boas práticas de uma carreira em
+de regras em que eles se apoiam, vindo das boas práticas de uma carreira em
 desenvolvimento de software. As fontes abaixo deram ao kit as suas skills
 e os seus métodos.
 

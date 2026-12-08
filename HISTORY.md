@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.1.0 (unreleased)
 
+* Changed: The README, the LEIA-ME and the manuals present Project Kit
+  Co-op: what it is, who it is for, when the original is the better
+  choice, and what happens in a project of the original. The guides
+  point to the original's site until the Co-op kit has its own (#5).
 * Fixed: The automatic review of this repository's pull requests reads
   the project's own decisions, review page and scripts, not the
   template's, whose decision log is empty (#4).

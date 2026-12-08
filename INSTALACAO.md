@@ -2,8 +2,8 @@
 
 (English: [INSTALL.md](INSTALL.md).)
 
-O Project Kit é o ponto de partida para projetos feitos com agentes de
-código. Este manual é para o maker que instala o kit, e cobre os três
+O Project Kit Co-op é o ponto de partida para projetos que um time faz
+com agentes de código. Este manual é para o maker que instala o kit, e cobre os três
 casos: um projeto novo, um projeto que já está em andamento, e manter o
 kit e os seus projetos atualizados. O jeito mais simples é um prompt para
 o seu agente de código; por baixo, tudo é feito por um script só, o
@@ -11,7 +11,7 @@ o seu agente de código; por baixo, tudo é feito por um script só, o
 Pro ou Max, sem chave de API. Para rodar nos modelos de outro fornecedor
 ou num modelo do seu computador, veja o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md). A página
-[Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso passo
+[Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`) mostra cada caso passo
 a passo, com os comandos para copiar e uma ilustração de cada tela em que
 você age.
 
@@ -69,7 +69,7 @@ um Projeto do Claude. Você não precisa informar pasta nem repositório.
 Cole:
 
 ```text
-Instale o Project Kit (https://github.com/brahm/project-kit-co-op) nesta pasta:
+Instale o Project Kit Co-op (https://github.com/brahm/project-kit-co-op) nesta pasta:
 leia https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 e siga o procedimento. O que eu quero construir: ...
 ```
@@ -83,7 +83,9 @@ pergunta uma vez só o que não consegue descobrir, roda o
 `install.sh auto` com todos os valores e, na mesma conversa, começa o
 projeto a partir do seu briefing ou adota o kit no seu código. Para
 atualizar, cole o mesmo prompt num projeto que já tem o kit: ele roda o
-`install.sh update` e a skill `update-from-template`.
+`install.sh update` e a skill `update-from-template`. Um projeto do
+Project Kit original fica como está, e o agente avisa: passá-lo para o
+Co-op é o `coop-kit migrate`, que chega numa versão futura.
 
 Antes de tudo, o agente confere onde está rodando:
 
