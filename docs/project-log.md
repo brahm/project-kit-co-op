@@ -47,6 +47,11 @@ project kit on the same repository.
 - The README and LEIA-ME are the original's with a note on top, because
   the test suite and the landing page read the skills from them. Their
   text for the Co-op kit is S-076, in this phase.
+- The project's checks (`check-backlog.py`, `ponytail.py`,
+  `check-docs.py`) now leave out the product's placeholders and the test
+  suite's planted markers.
+- Left for later in K0: the automatic review in the CI reads the
+  template's decisions instead of this project's (B-001, with S-074).
 
 ### 2026-12-07: the plan approved, and phase K0 started
 
