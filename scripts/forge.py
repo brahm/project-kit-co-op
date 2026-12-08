@@ -8,7 +8,7 @@ Usage:
   scripts/forge.py login                                the login the service's CLI is signed in as
   scripts/forge.py [--repo R] prs                       the pull requests changed last, as JSON
   scripts/forge.py [--repo R] approvals PR              who approves pull request PR now
-  scripts/forge.py [--repo R] approve PR                approve pull request PR as this login
+  scripts/forge.py [--repo R] approve PR [--commit SHA] approve pull request PR as this login, at SHA
   scripts/forge.py [--repo R] review PR                 post standard input on PR as a review that
                                                         only comments
   scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
@@ -116,9 +116,11 @@ def draft(repo, head, base, title, body, ready=False):
     return _run(['api', '-X', 'POST', f'repos/{repo}/pulls', '--input', '-', '--jq', '.html_url'], stdin=text).strip()
 
 
-def approve(repo, pr):
-    """Approves pull request PR as the login of the CLI; the service refuses the author's own."""
-    _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '-f', 'event=APPROVE'])
+def approve(repo, pr, commit=None):
+    """Approves pull request PR as the login of the CLI; the service refuses the author's own. With
+    COMMIT, the approval is of that commit, the one the person saw, and not of one pushed since."""
+    _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '-f', 'event=APPROVE',
+          *(['-f', f'commit_id={commit}'] if commit else [])])
 
 
 def review(repo, pr, body):
@@ -168,10 +170,10 @@ def merged(repo, since):
 
 def open_prs(repo, base):
     """The open pull requests into the branch BASE: number, title, url (its page on the service),
-    author, opened (YYYY-MM-DD), draft, head (the name of its branch) and own (that branch is in
-    this repository, not in a fork)."""
+    author, opened (YYYY-MM-DD), draft, head (the name of its branch), sha (its last commit) and own
+    (that branch is in this repository, not in a fork)."""
     jq = ('.[] | {number, title, url: .html_url, author: .user.login, opened: .created_at[:10], draft, '
-          'head: .head.ref, own: (.head.repo.full_name == .base.repo.full_name)}')
+          'head: .head.ref, sha: .head.sha, own: (.head.repo.full_name == .base.repo.full_name)}')
     out = _run(['api', '-X', 'GET', f'repos/{repo}/pulls', '-f', 'state=open', '-f', f'base={base}',
                 '-f', 'per_page=100', '--paginate', '--jq', jq])
     return [json.loads(line) for line in out.splitlines() if line.strip()]
@@ -293,6 +295,13 @@ def protect(repo, name, checks, approvals_needed=0, team=False):
     return action
 
 
+def commit_id(text):
+    """TEXT when it is the full id of a commit, for argparse."""
+    if not re.fullmatch(r'[0-9a-f]{40}', text):
+        raise argparse.ArgumentTypeError(f'{text[:50]!r} is not the full id of a commit')
+    return text
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--repo')
@@ -302,7 +311,9 @@ def main(argv):
     sub.add_parser('prs')
     a = sub.add_parser('approvals')
     a.add_argument('pr', type=int)
-    sub.add_parser('approve').add_argument('pr', type=int)
+    v = sub.add_parser('approve')
+    v.add_argument('pr', type=int)
+    v.add_argument('--commit', type=commit_id)
     sub.add_parser('review').add_argument('pr', type=int)
     s = sub.add_parser('secret')
     s.add_argument('name')
@@ -325,7 +336,7 @@ def main(argv):
         elif args.cmd == 'approvals':
             print('\n'.join(approvals(repo, args.pr)))
         elif args.cmd == 'approve':
-            approve(repo, args.pr)
+            approve(repo, args.pr, args.commit)
             print(f'#{args.pr} approved')
         elif args.cmd == 'review':
             body = sys.stdin.read()

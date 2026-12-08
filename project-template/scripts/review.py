@@ -44,6 +44,7 @@ after the review do not make it stale while a fix to the code does.
 import argparse
 import datetime
 import fnmatch
+import hashlib
 import importlib.util
 import json
 import os
@@ -166,13 +167,16 @@ def fingerprint(base, head=None):
     if not diff.strip():
         return ''
     # patch-id leaves out line numbers and blob hashes, which a merge of the main branch moves though
-    # the change is the same, and keeps the context, so a reviewed line moved in its file is new.
+    # the change is the same; it keeps the context lines, so a reviewed line with new neighbours is new.
     # --verbatim keeps the whitespace too (git 2.39): in Python and YAML, indentation is the program.
     done = subprocess.run(['git', '-C', str(ROOT), 'patch-id', '--verbatim'], input=diff,
                           capture_output=True, text=True)
     if done.returncode or not done.stdout.split():
         raise RuntimeError(f'git patch-id: {done.stderr.strip() or "no id"}')
-    return done.stdout.split()[0][:16]
+    # The same lines moved to another function or section keep their context, so the heading git names
+    # after each hunk's line numbers joins the hash (S-024 of the security register).
+    places = ''.join(f'{p}\n' for p in re.findall(r'^@@ [^@]* @@(.*)$', diff, re.M))
+    return hashlib.sha1(f'{done.stdout.split()[0]}\n{places}'.encode()).hexdigest()[:16]
 
 
 def ocr_plan(ocr, base, rule):
