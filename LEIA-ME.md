@@ -134,7 +134,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 
 | Pasta | O que é | Para quê |
 | --- | --- | --- |
-| `project-template/` | Um repositório para começar projetos novos: `AGENTS.md` (a fonte única das regras), `CLAUDE.md` apontando para ele, `docs/` (objetivos, decisões, arquitetura, roteiro, verificação, padrões de engenharia, especificações, inventário, pendências, log do projeto, lições, estilo de escrita, painel e o Second Brain), `HISTORY.md`, `CONTRIBUTING.md`, 29 skills, hooks de sessão, scripts, modelos de PR e de issue, CI com revisão automática de cada pull request, `REUSE.toml` e `init-project.sh` | Cada repositório novo |
+| `project-template/` | Um repositório para começar projetos novos: `AGENTS.md` (a fonte única das regras), `CLAUDE.md` apontando para ele, `docs/` (objetivos, decisões, arquitetura, roteiro, verificação, padrões de engenharia, especificações, inventário, pendências, log do projeto, lições, estilo de escrita, painel e o Second Brain), `HISTORY.md`, `CONTRIBUTING.md`, 30 skills, hooks de sessão, scripts, modelos de PR e de issue, CI com revisão automática de cada pull request, `REUSE.toml` e `init-project.sh` | Cada repositório novo |
 | `user-level/` | As suas regras de trabalho para todos os projetos, os seus padrões para projetos novos e `install-user.sh`, que os instala com as skills no Claude Code, no Codex e no Pi sem sobrescrever seus arquivos | Seu computador, uma vez |
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
@@ -363,6 +363,7 @@ perguntar" ou "nenhum".
 | `claim-work` | Num time, antes da primeira mudança de um item: `team.py claim` empurra o branch `item/id`, e o git recusa quem chega depois; recusa item de outro dono, dependência aberta ou claim acima do limite |
 | `handoff-work` | Um item em andamento muda de mãos, ou uma sessão acaba com ele pela metade: a nota de passagem no pull request dele, para o próximo seguir no mesmo branch |
 | `sync-with-main` | O main andou sob um branch em andamento (o estado, a etiqueta `needs-sync`, o `overlap.py`, ou antes da revisão): o main entra por merge, os conflitos se resolvem por regra, as verificações rodam de novo |
+| `change-contract` | Muda um contrato sobre o qual outros constroem: expandir, migrar cada consumidor, contrair, cada passo um pull request que não quebra ninguém, com a versão elevada e os consumidores nomeados |
 | `join-project` | Num time, chega uma pessoa ou uma máquina nova, ou o time muda: `coop-kit join` sem mexer em arquivo do projeto, e `coop-kit member` num pull request |
 | `defer-work` | Algo ficou sem fazer ou mudou de fase |
 | `validate-against-reference` | Antes de dar um comportamento por pronto |

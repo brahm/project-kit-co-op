@@ -11,6 +11,7 @@ person.
 | [working-agreements.md](working-agreements.md) | How a team works together: the size of a pull request, the time to review, the items in progress per person |
 | [decisions.md](decisions.md) | Every decision of the project, and the ones each replaced: the index of [decisions/](decisions/), one page per decision with its reason |
 | [architecture.md](architecture.md) | The parts of the system, their boundaries and how data flows, with diagrams |
+| [contracts](contracts/README.md) | What the parts share and change apart: one folder per contract, with its owner, version and test |
 | [roadmap.md](roadmap.md) | The phases, what each delivers, and how a phase is run and closed |
 | [verification.md](verification.md) | What the work is checked against, where, and how the result is recorded |
 | [engineering.md](engineering.md) | The defaults of design, code, tests, security and review that nobody should have to repeat |

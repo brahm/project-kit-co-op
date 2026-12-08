@@ -7,6 +7,16 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.7.0 (unreleased)
+
+* Added: `docs/contracts/`, one folder per contract with its version,
+  owner, consumers and test, and `scripts/check-contracts.py` in
+  `check-all.sh` and the CI (S-024) (#53).
+* Added: The skill `change-contract`: expand, migrate, contract, each a
+  pull request that breaks no consumer (S-025) (#53).
+* Added: "Working in parallel" in `docs/engineering.md`: the patterns
+  that keep fronts from colliding (S-026) (#53).
+
 ## Changes in 0.6.0 (2026-12-08)
 
 * Fixed: `tools/test-kit.sh` parses every workflow as YAML, after the

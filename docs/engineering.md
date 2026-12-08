@@ -146,6 +146,29 @@ Delete this section if the project has none.
   not rewritten.
 - The main branch always passes `scripts/check-all.sh`.
 
+## Working in parallel
+
+When several people or agents change the project at once, these keep
+their work from colliding:
+
+- **Vertical slices.** Organise the code by feature, so that one item
+  touches one area from end to end and two items seldom share a file.
+- **Ports and adapters.** The parts meet at interfaces; a vendor, the
+  storage or another front sits behind one.
+- **The contract before the code.** What two fronts share is written
+  first in [docs/contracts](contracts/README.md), with its owner, version
+  and test; each side builds against it.
+- **A change of interface in three steps.** Expand (the new form beside
+  the old), migrate each consumer, contract (remove the old form): no
+  step breaks anyone (`change-contract`).
+- **Small pull requests merged often** into main, never a branch that
+  lives for weeks.
+- **An unfinished feature behind a flag**, merged switched off.
+- **No central register edited by hand.** One file per entry (a
+  decision, a migration, a route) instead of one list everyone edits.
+- **Migrations named by their date and time**, never by a sequence
+  number two branches would both take.
+
 ## Reviewing a change
 
 Before the pull request of a set of tasks, review the whole change with

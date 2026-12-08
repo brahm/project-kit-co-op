@@ -373,6 +373,19 @@ python3 -c 'import sys; sys.path.insert(0, "scripts"); import fragments as f
 out = f.fold_history("# History\n\n## Changes in 0.2.0 (unreleased)\n\n* Added: a.\n", "0.2.0", "2026-12-08", "* Added: b.\n")
 assert out.count("## Changes in 0.2.0") == 1 and "(2026-12-08)" in out and "a." in out, out' || fail 'a release of the version marked unreleased'
 python3 scripts/check-records.py >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the folded records'
+# S-024: a contract keeps a version, an owner of the team and a test that passes; a change raises its version.
+lead=$(python3 -c 'import tomllib; print(tomllib.load(open("docs/team.toml", "rb"))["leader"])')
+contract() { printf 'version = "%s"\nowner = "%s"\nconsumers = ["web"]\ntest = "%s"\n' "$1" "${2:-$lead}" "${3:-true}" >docs/contracts/orders/contract.toml; }
+mkdir -p docs/contracts/orders && echo '{"type": "object"}' >docs/contracts/orders/schema.json && contract 1.0.0 \
+    && git add docs/contracts && git commit -qm 'Add the contract orders' && python3 scripts/check-contracts.py --base HEAD --run >/dev/null \
+    || fail 'a good contract'
+echo '{"type": "array"}' >docs/contracts/orders/schema.json
+must_fail 'a contract changed without its version' 'its version is still 1.0.0' python3 scripts/check-contracts.py --base HEAD
+contract 2.0.0 && python3 scripts/check-contracts.py --base HEAD >/dev/null || fail 'a contract changed with its version'
+contract 2.0 && must_fail 'a version that is not semantic' 'is not MAJOR.MINOR.PATCH' python3 scripts/check-contracts.py
+contract 2.0.0 zed && must_fail 'an owner outside the team' "owner 'zed' is not a member" python3 scripts/check-contracts.py
+contract 2.0.0 "$lead" false && must_fail 'a contract test that fails' 'its test failed (false)' python3 scripts/check-contracts.py --run
+git rm -rqf docs/contracts/orders && git commit -qm 'Remove the contract orders'
 # Pages that stopped agreeing.
 cp docs/goals.md "$WORK/goals.md"
 echo 'See [the plan](missing-page.md) and D-999.' >>docs/goals.md
