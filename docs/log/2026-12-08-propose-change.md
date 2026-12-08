@@ -12,7 +12,7 @@
 - The `Agreement` check tells the author, after `response_days` working
   days without the leader, whom else to ask, or to tell the owner the
   proposal is late (S-059).
-- Assumed D-048: past `response_days`, the term beside `leader` in a
+- D-048, assumed and then confirmed by Brahm: past `response_days`, the term beside `leader` in a
   policy counts the others but the leader and needs at least one of
   them. The plan read `all` with the leader in it, which made the way
   round a silent leader impossible; a first version opened that way at
