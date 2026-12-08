@@ -380,6 +380,21 @@ agenda o painel. No Free, o GitLab não exige aprovação: o job
 arquivo da CI se ele não ficar num projeto que só o líder muda. Os
 detalhes estão em `docs/kit.md`, "GitLab".
 
+## A parte do Gitea
+
+No Gitea, o `.gitea/workflows` roda as mesmas verificações, o acordo, a
+revisão e o painel (como artefato: o Gitea não tem Pages). Ponha
+`service = "gitea"` no `docs/team.toml`, ligue o Actions no repositório
+e, na raiz do projeto, como admin:
+
+```sh
+GITEA_TOKEN=... coop-kit gitea     # ou digitado quando pedir; GITEA_URL se o servidor não é o host do remoto
+```
+
+Ele salva o segredo da revisão e protege a `main` com as verificações
+`Checks`, `Agreement` e `Review`, e num time uma aprovação. Os detalhes
+estão em `docs/kit.md`, "Gitea".
+
 ## Um time
 
 O líder acrescenta cada pessoa, num pull request, e cada pessoa prepara

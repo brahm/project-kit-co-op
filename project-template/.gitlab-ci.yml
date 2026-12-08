@@ -51,7 +51,7 @@ variables:
       # The address with a token, for git alone; the remote keeps the one without.
       AUTH_URL="$CI_SERVER_PROTOCOL://gitlab-ci-token:$CI_JOB_TOKEN@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git"
       git remote set-url origin "$CI_PROJECT_URL.git"
-      BASE=${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}
+      export BASE=${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}
       git fetch -q "$AUTH_URL" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
       git fetch -q "$AUTH_URL" "+refs/heads/kit-data:refs/remotes/origin/kit-data" || echo 'No kit-data yet.'
       git worktree add -q --detach /tmp/base "origin/$BASE"
@@ -113,63 +113,11 @@ Review:
   rules:
     - if: $CI_MERGE_REQUEST_IID && $CI_MERGE_REQUEST_DRAFT != "true" && $CI_MERGE_REQUEST_TITLE !~ /^Draft:/
   script:
+    # The base branch's script; the merge request that brings it uses its own.
     - |
-      if [ -z "${ANTHROPIC_API_KEY:-}${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-        echo 'Automatic review skipped: CLAUDE_CODE_OAUTH_TOKEN is not set (setup-gitlab.sh, docs/kit.md).'; exit 0
-      fi
-      T=/tmp/review && mkdir -p $T
-      # The rules, the prompt, the schema and the scripts of the target branch:
-      # a merge request cannot change how it is reviewed.
-      for f in .opencodereview/rule.json .opencodereview/prompt.md .opencodereview/schema.json scripts/review.py scripts/review-report.py; do
-        cp "/tmp/base/$f" "$T/" 2>/dev/null || cp "$f" "$T/"
-      done
-      npm install --global --no-fund --no-audit "@alibaba-group/open-code-review@$OCR_VERSION" >/dev/null 2>&1 \
-          || echo 'The ocr CLI could not be installed: the files are chosen with git.'
-      npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" >/dev/null
-      REVIEW_ROOT="$PWD" python3 -I $T/review.py prepare --base "origin/$BASE" --rule $T/rule.json --out $T/plan
-      mkdir -p .review/base
-      for f in AGENTS.md docs/review.md .claude/skills/open-code-review .claude/skills/security-review .claude/skills/security-audit; do
-        git archive "origin/$BASE" "$f" 2>/dev/null | tar -x -C .review/base 2>/dev/null \
-            || { [ ! -e "$f" ] || cp -R --parents "$f" .review/base/; }
-      done
-      cp $T/plan/plan.json $T/plan/rules.md .review/
-      git diff --no-ext-diff --no-textconv --no-color "origin/$BASE...HEAD" >.review/change.diff
-      git log --format='%h %s%n%n%b' "origin/$BASE..HEAD" >.review/commits.txt
-      # The same change as the last review saw, and it did not block: that review stands (B-021, B-043).
-      fingerprint=$(REVIEW_ROOT="$PWD" python3 -I $T/review.py print .review/change.diff | cut -c1-40)
-      (cd /tmp/base && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import forge
-      print(forge.ci_comments(sys.argv[1], int(sys.argv[2]), "<!-- automatic-review -->"))' \
-          "$CI_PROJECT_PATH" "$CI_MERGE_REQUEST_IID") >$T/last.md || : >$T/last.md
-      if FINGERPRINT="$fingerprint" python3 -I -c 'import json, os, re, sys
-      found = re.findall(r"<!-- review-data (\{[^<>]*\}) -->", open(sys.argv[1], encoding="utf-8").read())
-      last = json.loads(found[-1]) if found else {}
-      sys.exit(0 if os.environ["FINGERPRINT"] and last.get("fingerprint") == os.environ["FINGERPRINT"]
-               and not (last.get("critical") or last.get("high")) else 1)' $T/last.md; then
-        echo 'The change is the one the last review saw (the same fingerprint): that review stands.'; exit 0
-      fi
-      PR="$CI_MERGE_REQUEST_IID" REPO="$CI_PROJECT_PATH" python3 -I -c 'import os, sys
-      text = open(sys.argv[1], encoding="utf-8").read()
-      print(text.replace("$PR", os.environ["PR"]).replace("$REPO", os.environ["REPO"]))' $T/prompt.md >$T/prompt.txt
-      # The model reads the checkout and nothing else, without the CI's token.
-      env -u GITLAB_TOKEN -u COOP_KIT_TOKEN -u CI_JOB_TOKEN claude -p --output-format json \
-          --json-schema "$(cat $T/schema.json)" --strict-mcp-config --allowedTools 'Read(./**),Grep,Glob' \
-          --disallowedTools 'Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Read(./.git/**),Read(//proc/**),Read(//etc/**),Read(//tmp/**),Read(//root/**),Read(//run/**),Read(//var/**)' \
-          <$T/prompt.txt >$T/answer.json || true
-      python3 -I -c 'import json, sys
-      try:
-          print(json.dumps(json.load(open(sys.argv[1])).get("structured_output") or {}))
-      except ValueError:
-          print("{}")' $T/answer.json >$T/review.json
-      status=0
-      python3 -I $T/review-report.py $T/review.json --out $T/review.md --repo "$CI_PROJECT_PATH" \
-          --commit "$CI_COMMIT_SHA" --engine "$(python3 -I -c 'import json; print(json.load(open(".review/plan.json"))["engine"])')" \
-          --secret-env ANTHROPIC_API_KEY --secret-env CLAUDE_CODE_OAUTH_TOKEN --secret-env COOP_KIT_TOKEN \
-          --secret-env CI_JOB_TOKEN || status=$?
-      (cd /tmp/base && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import forge
-      body = open(sys.argv[3], encoding="utf-8").read().split("\n", 1)[1]
-      forge.comment(sys.argv[1], int(sys.argv[2]), "<!-- automatic-review -->", body)' \
-          "$CI_PROJECT_PATH" "$CI_MERGE_REQUEST_IID" $T/review.md)
-      if [ "$status" != 0 ]; then echo 'The automatic review blocks this merge request: see its comment.'; exit 1; fi
+      script=/tmp/base/scripts/review-ci.sh
+      [ -f "$script" ] || script=scripts/review-ci.sh
+      PR="$CI_MERGE_REQUEST_IID" REPO="$CI_PROJECT_PATH" COMMIT="$CI_COMMIT_SHA" BASE_TREE=/tmp/base bash "$script"
 
 # After each merge into main: the dashboard recorded on kit-data, the
 # checks that failed in the merge request just merged, and the notice to the

@@ -188,8 +188,9 @@ Plan:         install.sh existing /home/ana/projects/my-site
 
 A remote on GitLab gets the same through its CI: run `coop-kit gitlab`
 in the project afterwards ([INSTALL.md](INSTALL.md#the-gitlab-part)).
-A remote on another host gets everything but that part (the automatic
-review and the rules of `main`). With `gh` not signed
+On Gitea, add `service = "gitea"` to `docs/team.toml` and run
+`coop-kit gitea`. A remote on another host gets everything but that part
+(the automatic review and the rules of `main`). With `gh` not signed
 in, that part is skipped too: sign in (`gh auth login`) and run
 `coop-kit github`.
 

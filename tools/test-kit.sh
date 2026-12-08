@@ -769,7 +769,8 @@ has "$(cat "$WORK/site/index.html")" '#7</a> Squash the plan'
 
 step 'The automatic review posts what it found, and blocks what must be fixed'
 # L-006: a workflow that is not valid YAML never runs, and its required check never reports.
-for f in "$KIT"/.github/workflows/*.yml "$KIT"/project-template/.github/workflows/*.yml "$KIT"/project-template/.gitlab-ci.yml; do
+for f in "$KIT"/.github/workflows/*.yml "$KIT"/project-template/.github/workflows/*.yml "$KIT"/project-template/.gitlab-ci.yml \
+         "$KIT"/project-template/.gitea/workflows/*.yml; do
     ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$f" 2>/dev/null || python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$f" \
         || fail "$f is not valid YAML"
 done
@@ -848,9 +849,16 @@ except ImportError:                     # the runner's Ruby reads YAML too, as f
 assert ci['.coop-kit']['environment']['name'] == 'coop-kit' and 'sha256sum -c' in ci['.coop-kit']['before_script'][0]
 assert 'extends' not in ci['Checks'] and 'environment' not in ci['Checks']
 assert ci['Agreement']['script'][0].startswith('cd /tmp/base') and 'python3 -I scripts/agreement.py' in ci['Agreement']['script'][0]
-review = ci['Review']['script'][0]
-assert 'cp "/tmp/base/$f"' in review and "--allowedTools 'Read(./**),Grep,Glob'" in review and 'env -u GITLAB_TOKEN' in review
+assert ci['Review']['script'][0].startswith('script=/tmp/base/scripts/review-ci.sh')
+# review-ci.sh, the review of GitLab and Gitea: the base's files, a read-only model without the CI's tokens.
+review = open('scripts/review-ci.sh').read()
+assert 'cp "$BASE_TREE/$f"' in review and "--allowedTools 'Read(./**),Grep,Glob'" in review and 'Read(./.git/**)' in review
 assert not re.search(r'python3 (?!-I)', review), 'the review runs Python that imports from the checkout'
+# S-055: on Gitea the agreement and the review run from the base branch's workflow files.
+for name in ('agreement', 'review'):
+    wf = open(f'.gitea/workflows/{name}.yml').read()
+    assert 'pull_request_target:' in wf and '\n  pull_request:' not in wf, f'.gitea/workflows/{name}.yml'
+assert 'persist-credentials: false' in open('.gitea/workflows/review.yml').read()
 PY
 # S-031: the files of one person are ignored, and a commit of one is refused.
 { git check-ignore -q AGENTS.local.md && git check-ignore -q .claude/settings.local.json; } || fail 'a personal file is not ignored'

@@ -1,0 +1,46 @@
+# The Agreement check on Gitea Actions (S-055), as .github/workflows/
+# agreement.yml: the approvals of a pull request against the policy of
+# docs/team.toml. pull_request_target runs this file and the scripts of the
+# base branch, so a pull request cannot change its own ruler; its commits
+# are only read by git. Gitea starts no run when someone approves: run the
+# check again from the pull request after an approval.
+name: Agreement
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  agreement:
+    name: Agreement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: "3.12"
+      - name: Check the agreement of the team
+        env:
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          GITEA_URL: ${{ github.server_url }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if [ ! -f scripts/agreement.py ]; then
+            echo "The base branch has no scripts/agreement.py yet; nothing to check."
+            exit 0
+          fi
+          git fetch -q origin "refs/pull/$PR/head"
+          python3 -I scripts/agreement.py check --base "origin/$BASE" --head "$HEAD" \
+              --pr "$PR" --repo "$GITHUB_REPOSITORY" --author "$AUTHOR" --comment
+          # The label needs-sync comes off once the branch brought the base in (propagation.yml).
+          if [[ ",$LABELS," == *,needs-sync,* ]]; then
+            python3 -I scripts/agreement.py synced --base "origin/$BASE" --head "$HEAD" \
+                --pr "$PR" --repo "$GITHUB_REPOSITORY"
+          fi

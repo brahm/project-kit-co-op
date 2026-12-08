@@ -22,6 +22,9 @@
 #   install.sh gitlab [DIR]            the same on GitLab: the CI's token, the
 #                                      secret of the review, the protection
 #                                      of main (scripts/setup-gitlab.sh)
+#   install.sh gitea [DIR]             the same on Gitea: the secret of the
+#                                      review, the protection of main
+#                                      (scripts/setup-gitea.sh)
 #   install.sh user [options]          only the rules and skills for your user
 #                                      (user-level/install-user.sh)
 #   install.sh join [DIR]              prepares you and this machine to work in
@@ -160,7 +163,7 @@ KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/ki
 usage() { awk 'NR > 1 { if (!/^#/) exit; print }' "$KIT/install.sh"; }   # the header, whole
 COMMAND=auto
 case "${1:-}" in
-    new|existing|update|migrate|github|gitlab|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
+    new|existing|update|migrate|github|gitlab|gitea|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
     member)
         COMMAND=member
         case "${2:-}" in add|remove|leader|payer) ;; *) printf 'install.sh: member needs add, remove, leader or payer\n' >&2; exit 2 ;; esac
@@ -271,7 +274,7 @@ team_step() {  # team_step DIR: the members given with --member, and a warning w
     [ "$GITHUB" = 0 ] || return 0
     say ''
     say "WARNING: the team has $size members, and nothing here stops a merge into main without"
-    say '  the approval of another person: the kit protects main with install.sh github or install.sh gitlab.'
+    say '  the approval of another person: the kit protects main with install.sh github, gitlab or gitea.'
     say '  On another service, protect main there by hand, as docs/kit.md says.'
     say ''
 }
@@ -816,6 +819,14 @@ cmd_gitlab() {
     "$TEMPLATE/scripts/setup-gitlab.sh" --dir "$dir"
 }
 
+cmd_gitea() {
+    local dir=${TARGET:-.}
+    dir=$(cd "$dir" && pwd)
+    refuse_original "$dir"
+    step 'Gitea: the automatic review and the protection of main'
+    "$TEMPLATE/scripts/setup-gitea.sh" --dir "$dir"
+}
+
 # Without git the files are the project. A Claude Project's cloud threads
 # read the CLAUDE.md of a repository, not of its files, so they learn of the
 # kit from the Project instructions.
@@ -922,7 +933,7 @@ detect() {
         PLAN+=(--no-github)
         case $HOST in
             gitlab.*) NOTES+=("the remote is on $HOST: later, at the root of the project, install.sh gitlab turns on its CI and the rules of main") ;;
-            *) NOTES+=("the remote is on $HOST: the automatic review and the rules of main are made for GitHub and GitLab (docs/kit.md); the rest of the kit works as it is") ;;
+            *) NOTES+=("the remote is on $HOST: on Gitea, add service = \"gitea\" to docs/team.toml and run install.sh gitea; elsewhere the automatic review and the rules of main are not set, and the rest of the kit works as it is") ;;
         esac
     elif [ "$GH" != 'signed in' ] && { [ "$HOST" = github ] || [ "${PLAN[0]}" = new ]; }; then
         PLAN+=(--no-github)
@@ -1017,6 +1028,7 @@ case "$COMMAND" in
     migrate) cmd_migrate ;;
     github) cmd_github ;;
     gitlab) cmd_gitlab ;;
+    gitea) cmd_gitea ;;
     member) cmd_member ;;
     join) cmd_join ;;
     auto) cmd_auto ;;

@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: a project on Gitea gets `.gitea/workflows` with the checks, the
+  agreement and the review from the base branch, and the dashboard as an
+  artifact; `coop-kit gitea` (`scripts/setup-gitea.sh`) saves the
+  review's secret and protects `main` (S-055) (#64).
+* Changed: the review outside GitHub is `scripts/review-ci.sh`, which the
+  GitLab job runs too (#64).
 * Added: a project on GitLab gets `.gitlab-ci.yml` with the checks, the
   agreement, the automatic review and the dashboard, and
   `coop-kit gitlab` (`scripts/setup-gitlab.sh`) sets its tokens and

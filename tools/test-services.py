@@ -341,5 +341,69 @@ rule = json.loads(next(b for m, p, b in log if (m, p) == ('PATCH', f'{R}/branch_
 same((rule['enable_push'], rule['required_approvals'], rule['status_check_contexts'], rule['block_on_outdated_branch']),
      (False, 1, ['Checks / *'], True), 'Gitea: the protection of main')
 same(json.loads(log[-1][2])['rule_name'], 'kit-data', 'Gitea: kit-data protected')
-server.shutdown()
 print('ok: every operation on Gitea')
+
+# setup-gitea.sh, with the team of the project the kit's test made.
+(pathlib.Path('docs') / 'team.toml').write_text(
+    'service = "gitea"\n' + (SCRIPTS.parent / 'docs' / 'team.toml').read_text())
+pathlib.Path('.gitea/workflows').mkdir(parents=True)
+done = subprocess.run([str(SCRIPTS / 'setup-gitea.sh'), '--dir', '.'], capture_output=True, text=True,
+                      stdin=subprocess.DEVNULL)
+said = done.stdout + done.stderr
+for words in ['Repository: ana/demo', 'Secret CLAUDE_CODE_OAUTH_TOKEN: already set, kept', 'Protection of main: updated',
+              'cannot be deleted or rewritten', 'Done.']:
+    same(words in said, True, f'setup-gitea.sh says "{words}": {said}')
+rule = json.loads([b for m, p, b in log if (m, p) == ('PATCH', f'{R}/branch_protections/main')][-1])
+same(rule['status_check_contexts'], ['Checks / Backlog, dashboard, pages, records and licences (pull_request)',
+                                     'Agreement / Agreement (pull_request_target)', 'Review / Review (pull_request_target)'],
+     'setup-gitea.sh: the checks of main')
+print('ok: setup-gitea.sh')
+
+# scripts/review-ci.sh, the review of GitLab and Gitea, on a change with a fake claude.
+review = WORK / 'review-ci'
+review.mkdir()
+for f in ('scripts', '.opencodereview', 'AGENTS.md', 'docs'):
+    subprocess.run(['cp', '-R', str(SCRIPTS.parent / f), str(review / f)], check=True)
+(review / 'docs' / 'team.toml').write_text('service = "gitea"\n' + (review / 'docs' / 'team.toml').read_text())
+os.chdir(review)
+git = lambda *a: subprocess.run(['git', *a], check=True, capture_output=True, text=True).stdout
+git('init', '-q', '-b', 'main')
+git('remote', 'add', 'origin', 'https://git.example.org/ana/demo.git')
+git('add', '-A')
+git('commit', '-qm', 'Start')
+git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+git('worktree', 'add', '-q', '--detach', str(WORK / 'review-base'), 'origin/main')
+git('checkout', '-qb', 'item/s-001')
+pathlib.Path('app.py').write_text('print("hello")\n')
+git('add', 'app.py')
+git('commit', '-qm', 'Add the app')
+fakes = WORK / 'claude-bin'
+fakes.mkdir()
+(fakes / 'claude').write_text(f'''#!{sys.executable}
+# A fake claude: read-only, without a token of the CI, answering with what the plan lists.
+import json, os, sys
+args = ' '.join(sys.argv[1:])
+assert "Read(./**),Grep,Glob" in args and 'Read(./.git/**)' in args and '--json-schema' in args, args
+leaked = [v for v in ('GITEA_TOKEN', 'GITLAB_TOKEN', 'COOP_KIT_TOKEN', 'CI_JOB_TOKEN') if v in os.environ]
+assert not leaked, leaked
+prompt = sys.stdin.read()
+assert 'pull request #5 of ana/demo' in prompt, prompt[:200]
+plan = json.load(open('.review/plan.json'))
+files = [f['path'] for f in plan['preview']['reviewable_files']]
+print(json.dumps({{'structured_output': {{'summary': 'Fine.', 'coverage': {{'reviewed': files, 'skipped': []}},
+                                         'findings': [], 'behavior_changes': []}}}}))
+''')
+(fakes / 'claude').chmod(0o755)
+(fakes / 'npm').write_text('#!/bin/sh\nexit 1\n')
+(fakes / 'npm').chmod(0o755)
+before = len(log)
+done = subprocess.run(['bash', str(SCRIPTS / 'review-ci.sh')], capture_output=True, text=True, env={
+    **os.environ, 'PATH': f'{fakes}:{os.environ["PATH"]}', 'BASE': 'main', 'PR': '5', 'REPO': 'ana/demo',
+    'COMMIT': git('rev-parse', 'HEAD').strip(), 'BASE_TREE': str(WORK / 'review-base'),
+    'CLAUDE_CODE_OAUTH_TOKEN': 'sk-ant-oat01-review', 'CLAUDE_CODE_VERSION': '0'})
+same(done.returncode, 0, f'review-ci.sh: {done.stdout}{done.stderr}')
+posted = [json.loads(b)['body'] for m, p, b in log[before:] if (m, p) == ('POST', f'{R}/issues/5/comments')]
+same(len(posted) == 1 and posted[0].startswith('<!-- automatic-review -->\n'), True, f'review-ci.sh posts one review: {posted}')
+same('sk-ant' in posted[0], False, 'review-ci.sh: a secret in the comment')
+server.shutdown()
+print('ok: review-ci.sh')

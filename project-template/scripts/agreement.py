@@ -63,7 +63,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 RULES = tuple(p.casefold() for p in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/', '.github/', '.opencode/',
                                      '.pi/', '.opencodereview/', 'scripts/', 'docs/team.toml', 'docs/review.toml',
                                      'docs/review.md', 'docs/working-agreements.md', 'docs/kit.md',
-                                     'mise.toml', '.devcontainer/', '.gitlab-ci.yml'))
+                                     'mise.toml', '.devcontainer/', '.gitlab-ci.yml', '.gitea/'))
 PLAN = ('docs/roadmap.md', 'docs/dashboard/forecast.tsv')
 ARCHITECTURE = ('docs/architecture.md', 'docs/contracts/')
 MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'Cargo.toml', 'go.mod', 'Gemfile',

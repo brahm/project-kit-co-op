@@ -1,0 +1,44 @@
+# The automatic review on Gitea Actions (S-055): scripts/review-ci.sh of the
+# base branch runs the Claude Code CLI read-only on the pull request, by the
+# base branch's rules, prompt and schema, and keeps one comment on it. A
+# critical or high finding fails the check. pull_request_target runs this
+# file from the base branch, so a pull request cannot turn its review off.
+# Needs the secret CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY), which
+# scripts/setup-gitea.sh saves; without it the review is skipped with a notice.
+name: Review
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  review:
+    name: Review
+    if: ${{ !startsWith(github.event.pull_request.title, 'WIP:') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          fetch-depth: 0               # every branch, the base among them
+          persist-credentials: false   # no token left in .git/config for the model to read
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: "3.12"
+      - name: Review the change
+        env:
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          GITEA_URL: ${{ github.server_url }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          PR: ${{ github.event.pull_request.number }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          OCR_VERSION: 1.14.6
+          CLAUDE_CODE_VERSION: 2.1.332
+        run: |
+          git worktree add -q --detach "$RUNNER_TEMP/base" "origin/$BASE"
+          script="$RUNNER_TEMP/base/scripts/review-ci.sh"
+          [ -f "$script" ] || script=scripts/review-ci.sh   # the pull request that brings it
+          REPO="$GITHUB_REPOSITORY" BASE_TREE="$RUNNER_TEMP/base" bash "$script"

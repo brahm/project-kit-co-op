@@ -58,8 +58,9 @@ decides whether Gitea stays (D-020).
 ### Gitea (S-055)
 
 - AC-7. The template's workflows run on Gitea Actions (`.gitea/workflows`
-  with the same jobs), the automatic review runs the agent's CLI there
-  instead of the GitHub action, and the dashboard is kept as an artifact
+  with the same jobs; the agreement and the review on
+  `pull_request_target`, from the base branch, D-056), the automatic
+  review runs the agent's CLI there instead of the GitHub action, and the dashboard is kept as an artifact
   of the run (or published on a host of the team, named in
   `docs/dashboard/README.md`).
 - AC-8. `setup-gitea.sh` (and `coop-kit gitea`) saves the review's

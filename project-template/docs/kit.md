@@ -44,6 +44,8 @@ project, and how the project and the template stay in step.
 | `scripts/check-pr.py` | The conventions of a pull request: `Requested-by` (a member) and `Agent` in its description, the name of its branch, the subjects of its commits ([CONTRIBUTING.md](../CONTRIBUTING.md)) | On every pull request, in CI |
 | `scripts/forge.py` | The one place where the scripts talk to the repository service: the repository, its recent pull requests, who approves one, the comments of the CI, a secret, the protection of `main`, and the checks that failed in a merged pull request (`failures`, which the CI records on `kit-data` so that `status.py` asks for a lesson when one fails in three pull requests of the same agent). It talks to GitHub through `gh`, GitLab through `glab api` and Gitea through its API with `GITEA_TOKEN`, by `service` in `docs/team.toml` or the host of the remote (`forge.py service` says which) | Called by `dashboard.py`, `review.py record --ci` and `setup-github.sh` |
 | `scripts/setup-github.sh` | Turns the automatic review on for the GitHub repository: the secret of the owner's Claude plan and the rules of `main` ([below](#the-automatic-review)) | Once, by the owner on their computer; again when the token expires |
+| `scripts/setup-gitea.sh` and `.gitea/workflows/` | The same on Gitea: the secret of the review and the protection of `main` ([below](#gitea)) | Once, by the leader on their computer (`coop-kit gitea`) |
+| `scripts/review-ci.sh` | The automatic review outside GitHub: the base branch's copy runs the Claude Code CLI read-only and keeps one comment on the pull request | By the CI of GitLab and Gitea, on every push to a pull request |
 | `scripts/setup-gitlab.sh` and `.gitlab-ci.yml` | The same on GitLab: the CI's token, the secret of the review, the protection of `main`, and the CI file kept where a merge request cannot change it ([below](#gitlab)) | Once, by the leader on their computer (`coop-kit gitlab`) |
 | `.github/workflows/review.yml` and `scripts/review-report.py` | A model reviews every file of the change by its rules, posts the coverage, the findings and the behaviour changes on the pull request, and fails the check on a critical or high finding ([below](#the-automatic-review)) | On every push to a pull request |
 | `mise.toml` and `.devcontainer/` | The versions of Python, `gh` and `ocr` the scripts and the CI use, for [mise](https://mise.jdx.dev); the optional container has the same. The workflows pin the same Python and `ocr`: change them together | `mise install` once per machine; the container when someone opens it |
@@ -77,7 +79,7 @@ agent reading what the rules point to.
 ## The files that come from the kit
 
 `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/`, `scripts/`,
-`.github/`, `.gitlab-ci.yml`, `.opencodereview/prompt.md` and `schema.json`, `.gitattributes`, `.pi/extensions/`, `.opencode/plugins/`, and in `docs`: `README.md`, `engineering.md`,
+`.github/`, `.gitlab-ci.yml`, `.gitea/`, `.opencodereview/prompt.md` and `schema.json`, `.gitattributes`, `.pi/extensions/`, `.opencode/plugins/`, and in `docs`: `README.md`, `engineering.md`,
 `writing-style.md`, `kit.md`, and the `README.md` of `backlog`, `brain`,
 `dashboard`, `inventory`, `security` and `specs` (after taking the one of `brain`, run
 `python3 scripts/brain.py index` to list the project's notes in it). The
@@ -223,6 +225,30 @@ host, or when `docs/team.toml` says `service = "gitlab"`.
 
 GitLab starts no pipeline when someone approves: after an approval, run
 the pipeline of the merge request again so that `Agreement` sees it.
+
+## Gitea
+
+On Gitea, `.gitea/workflows` replaces `.github/workflows` (Gitea reads
+only one of the two folders): `Checks` (with the record on `kit-data`
+and the agreement's notice after a merge), `Agreement`, `Review` and
+`Dashboard`. `Agreement` and `Review` run on `pull_request_target`, so
+the workflow files and the scripts are the base branch's and a pull
+request cannot rewrite its own ruler; the review runs
+`scripts/review-ci.sh` with the Claude Code CLI. Gitea has no Pages: the
+dashboard is the artifact `dashboard` of each run, or a team publishes
+it on a host of its own and names it in `docs/dashboard/README.md`.
+
+`docs/team.toml` must say `service = "gitea"`: a Gitea host cannot be
+told from its name (D-054). `scripts/setup-gitea.sh` (`coop-kit gitea`),
+run by an admin of the repository with `GITEA_TOKEN` (an access token,
+kept nowhere) and `GITEA_URL` when the server is not the remote's host,
+saves the secret of the review and protects `main`: no push, `Checks`,
+`Agreement` and `Review` required by the names Gitea gives them, and in
+a team one approval, dismissed by a later push, on a branch up to date,
+that an admin cannot merge around. Actions must be on in the repository,
+with a runner labelled `ubuntu-latest`. Gitea starts no run when someone
+approves: run `Agreement` again after an approval. A draft is a title
+that starts with `WIP:`.
 
 ## The review before the pull request
 
