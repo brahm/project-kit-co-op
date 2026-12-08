@@ -33,6 +33,167 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the close of phase S2, agreement and propagation (#39)
+
+- S2 delivered the `Agreement` check and its comment (#34, #35), the
+  notice to the affected pull requests (#35), `propose-change` and the
+  way round a silent leader (D-048, #36), what was agreed in `status.py`
+  and the turn cards of the dashboard (#37), and the maintenance of the
+  S1 audit (#38). The kit is 0.4.0.
+- The security audit (quick, run-4) found nine leads, all checked by a
+  verifier that did not find them, none run on GitHub. The serious one,
+  S-013: the `Agreement` check runs the workflow of the pull request it
+  judges, so in a team a pull request could pass its own required check
+  and merge a change that waits for the leader with any one approval.
+  Brahm chose D-049 among three options: code owner review stays on in a
+  team, and `docs/team.toml` names a `deputy`, the second owner of the
+  leader's files, by default the first member after the leader. The
+  deputy alone can now approve a member's change to `.github/`, and a
+  note's owner or the leader must approve a change to a note. Each team
+  project runs `setup-github.sh --no-token` again; this repository has
+  one member, and its ruleset does not change.
+- Seven other leads were fixed here with their tests: decision text
+  edited in place, agent plugin folders and `docs/review.md` outside the
+  rules class, paths compared with their case, a base edit that kept a
+  pass, the state line spoofed by a title, CODEOWNERS hand lines that
+  overrode the leader, raw terminal escapes in `team.py` errors. S-014,
+  the late path counted from the opening, went to B-036 (S3).
+- The ponytail audit ([2026-12-08-s2](audits/2026-12-08-s2.md)) found
+  15 findings; 1 to 6 and 13 were fixed here, among them a team of one
+  that could never merge a bot's pull request and the review fingerprint
+  that ignored indentation. The rest went to B-037 to B-041 in S3.
+- Lesson L-004: a workflow that a pull request runs cannot guard that
+  pull request; the guard is the test that keeps code owner review on.
+- S2 took 1 day of its 8: the estimate is now 52 working days, between
+  36 and 81.
+
+### 2026-12-08: rule 3 in a team, and the proposal (S-022, S-023, S-042, S-059, #36)
+
+- Rule 3 of `AGENTS.md` (template and project) gained a team section:
+  the owner's part is decided by the approval of the pull request, what
+  is assumed is confirmed by it, the how waits for nobody, and silence is
+  never agreement. The copies in `user-level/`, `desktop/`, `README.md`
+  and `LEIA-ME.md` changed with it.
+- New skill `propose-change`, named by rule 2, `plan-task-set` and
+  `record-decision`. A change of scope above `proposal_days`, or of the
+  plan or the architecture, goes first in a pull request of records only
+  (S-042).
+- The `Agreement` check tells the author, after `response_days` working
+  days without the leader, whom else to ask, or to tell the owner the
+  proposal is late (S-059).
+- D-048, assumed and then confirmed by Brahm: past `response_days`, the term beside `leader` in a
+  policy counts the others but the leader and needs at least one of
+  them. The plan read `all` with the leader in it, which made the way
+  round a silent leader impossible; a first version opened that way at
+  once, and the test of a team of three showed it let one collaborator
+  agree to a change of scope.
+- Left undone: the notice of `status.py` for a late proposal (S-059 stays
+  `Partial`) goes with S-060 in the next pull request of this phase.
+
+### 2026-12-08: the notice of an agreed change (S-045, S-047, B-010, #35)
+
+- `forge.py` gained `comment` (posts the CI's comment on a pull request,
+  or updates its own), `open_prs`, `files` and `label` (B-010).
+- In a team, the `Agreement` check keeps one comment on the pull request
+  with each class, who must agree and the assumed decisions that
+  approving confirms (S-047, D-019).
+- `propagation.yml`: after a push to `main` that holds a class, each open
+  pull request that changes one of the same files gets a comment and the
+  label `needs-sync`; the label comes off once the pull request has
+  `main` in its history (S-045).
+- Assumed, in the spec S-045: a pull request is affected when it changes
+  a file the agreed change changed.
+- `synced` runs on `pull_request_target`, so it can take the label off a
+  fork's pull request; it runs the base branch's script and reads the
+  pull request's commits only as data.
+- Left undone: nothing of these rows. The check at the sync, which fails
+  on a row that left the scope or a replaced decision, is S-017 (S3).
+- The check failed on this pull request: the base's `agreement.py` did not
+  know `--comment`. The workflow now passes the flag only when the base's
+  script lists it, and lesson L-003 records the skew, which had already
+  failed #34.
+
+### 2026-12-08: maintenance of S2 (B-026, B-030, B-031, B-033, #38)
+
+- The review fingerprint is now the `git patch-id --stable` of the diff
+  with its usual context: a merge of main still leaves it alone, and an
+  added line moved in its file now needs a new review (B-026). Its test
+  failed with the old fingerprint first.
+- The records driver gained tests for a row deleted on one side and
+  changed on the other, a row deleted on one side only, and differing
+  headers (B-030, the part of the tests).
+- `fragments.py history` folds a section of the same version marked
+  (unreleased) instead of refusing it (B-031).
+- B-033: `setup-github.sh` checks the project's team file with the kit's
+  own `team.py`, so a project's older copy no longer decides the
+  ruleset, and a team that does not pass the check still saves none (a
+  first try read only the size, and test-kit caught that it saved a
+  ruleset for a team whose leader was not a member); `install.sh`
+  prints a looked-at leader without control characters; `team.py
+  codeowners --write` keeps the lines written by hand and leaves out
+  notes whose owner is not a member or whose path would break the file;
+  `checks.yml`, `dashboard.yml`, `agreement.yml` and `propagation.yml`
+  pin their actions by commit.
+- Left undone: the helpers written in several scripts (the other half of
+  B-030) move to S3 as B-035, since S3 rewrites several of those scripts.
+
+### 2026-12-08: the ruleset of kit-data on a personal repository (#32)
+
+- `setup-github.sh` failed on this repository with "Actor GitHub
+  Actions integration must be part of the ruleset source or owner
+  organization": GitHub takes an app as the bypass of a ruleset only in
+  a repository of an organization.
+- Brahm chose to block deletion and force pushes of `kit-data` on a
+  personal repository, which needs no bypass (D-047). `forge.py` asks
+  GitHub who owns the repository and keeps the full ruleset, with
+  GitHub Actions and the admins as its only bypass, for organizations.
+- Left undone: Brahm runs `scripts/setup-github.sh --no-token` again
+  after the merge (B-034).
+
+### 2026-12-08: the ruleset of kit-data saved on GitHub (#33)
+
+- Brahm ran `scripts/setup-github.sh --no-token` after #32, and
+  `gh api repos/brahm/project-kit-co-op/rules/branches/kit-data` lists
+  `deletion` and `non_fast_forward`. B-034 is done and the security lead
+  S-008 is fixed.
+
+### 2026-12-08: the Agreement check (S-040, S-041, #34)
+
+- `scripts/agreement.py` classes a change by its diff against the base,
+  never by what its author declares, and `.github/workflows/agreement.yml`
+  runs it from a checkout of the base branch on every pull request and
+  every review. `setup-github.sh` makes `Agreement` a required check.
+- Three security leads of the S0 audit are fixed: the required checks
+  count only from GitHub Actions (S-004, B-022), a push after an
+  approval dismisses it in a team (S-005, B-012), and the automatic
+  review reads its instructions from the base branch (S-007, B-024).
+  B-013 closes too: a change of the rules class now waits for the leader.
+- Assumed: a push dismissing the approval follows D-018 (main only holds
+  what was agreed); the manifests of dependencies are a fixed list.
+- Left undone: the comment listing the assumed decisions (S-047) and
+  the notice to affected pull requests (S-045), next with B-010.
+
+The first run of the check failed on this pull request itself: the base
+branch had no `scripts/agreement.py` yet. The workflow now passes with a
+notice when the base has no checker, since no agreement is in force there.
+
+### 2026-12-08: what was agreed, whose turn it is, and the wait (S-044, S-046, S-059, S-060, #37)
+
+- `agreement.py` gained `agreed` (the commits of a branch that hold a
+  class), `waits` (the open pull requests that wait, read from the
+  comment of their check, which now ends with a hidden state line),
+  `movers` (who can move one, by the policy and D-048) and `waited` (the
+  wait of the merged ones). `forge.open_prs` returns the number, title,
+  author and opening date.
+- In a team, `status.py` lists what was agreed since the last session of
+  the clone or the base of the branch, what it touches of the branch,
+  and the proposals that wait for the member or that they wait on, with
+  the step of `propose-change` past `response_days`. This closes S-059.
+- In a team, the dashboard shows each waiting proposal in Your turn and
+  the risk of stalled proposals with the median wait per class.
+- Left undone: choosing the person in the browser belongs to the team
+  dashboard (S-066), later in the plan.
+
 ### 2026-12-08: the close of phase S1, records without conflict (#31)
 
 - The root project runs the kit 0.3.0: the template's S1 scripts and

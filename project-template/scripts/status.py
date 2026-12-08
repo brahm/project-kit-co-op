@@ -181,8 +181,8 @@ def digest():
                    + (f'; last commit {short(last)}' if last else '') + '.')
     try:
         out += team_lines(today)
-    except SystemExit as stop:          # git or the team file refused: the rest of the state still counts
-        out.append(f'The agreements of the team are unknown: {stop.code}')
+    except (SystemExit, ValueError) as stop:   # git or the team file refused: the rest of the state counts
+        out.append(f'The agreements of the team are unknown: {getattr(stop, "code", stop)}')
     notes = [p for p in (ROOT / 'docs' / 'brain').glob('*.md') if p.name != 'README.md']
     out.append(f'Second Brain: {len(notes)} note{"" if len(notes) == 1 else "s"} in docs/brain. Before a task: '
                '`python3 scripts/brain.py find WORDS`.')

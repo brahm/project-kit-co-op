@@ -9,3 +9,12 @@ S-005	needs_validation	-	Access control	project-template/scripts	2026-12-08	audi
 S-006	needs_validation	-	Chained vulnerabilities and trust boundaries	.	2026-12-08	audit 2026-12-08	B-023	fixed	2026-12-08 #19	71f8445238e1
 S-007	needs_validation	-	Indirect injection through retrieved or ingested content	.github/workflows	2026-12-08	audit 2026-12-08	B-024	fixed	2026-12-08 #34	df2ab0c99331
 S-008	needs_validation	-	Untrusted code in a privileged workflow	project-template/scripts	2026-12-08	audit 2026-12-08	B-034	fixed	2026-12-08 #32	772fd1a27548
+S-009	needs_validation	-	Authorization and access control	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	c5da6e17225b
+S-010	needs_validation	-	Authorization and access control	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	e9979df50e72
+S-011	needs_validation	-	Indirect injection through retrieved or ingested content	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	96e90b557aeb
+S-012	needs_validation	-	Untrusted code in a privileged workflow	project-template/.github/workflows	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	25505d9dd46f
+S-013	needs_validation	-	Untrusted code in a privileged workflow	project-template/.github/workflows	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	fd7f82448a17
+S-014	needs_validation	-	Authorization and access control	project-template/scripts	2026-12-08	audit 2026-12-08	B-036	open	-	39b43772af88
+S-015	needs_validation	-	Authorization and access control	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	28d2a8f3bf2c
+S-016	needs_validation	-	Mutable and unbound build inputs	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	c720e9269fb1
+S-017	needs_validation	-	Mutable and unbound build inputs	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #39	c44bb9bb11fc

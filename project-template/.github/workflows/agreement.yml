@@ -8,7 +8,7 @@ name: Agreement
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]          # edited: a new base is judged again
   pull_request_review:
     types: [submitted, dismissed]
 
