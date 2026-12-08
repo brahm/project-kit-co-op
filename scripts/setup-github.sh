@@ -143,7 +143,9 @@ rules_step() {
     while IFS= read -r check; do [ -z "$check" ] || args+=(--check "$check"); done <<<"$CHECKS"
     # The size of the team sets the protection (D-017): alone as before; from
     # two on, another person approves, on a branch up to date, with no bypass.
-    if ! size=$(python3 scripts/team.py size 2>&1); then
+    # The kit's team.py, beside this script, checks the project's file: its own copy may be older.
+    if ! size=$(python3 -I -c 'import pathlib, sys; sys.path.insert(0, sys.argv[1]); import team
+print(len(team.load(pathlib.Path(sys.argv[2]))["member"]))' "$HERE" "$PWD/docs/team.toml" 2>&1); then
         say "Ruleset: not saved, the team is not known: $size"
         return
     fi

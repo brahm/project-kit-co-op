@@ -825,7 +825,8 @@ import sys, tomllib
 with open(sys.argv[1], 'rb') as f:
     team = tomllib.load(f)
 n = len(team['member'])
-print(f"{n} member{'s' if n > 1 else ''}, led by {team['leader']}")
+leader = ''.join(c for c in str(team['leader']) if c.isprintable())   # a looked-at file: no terminal codes
+print(f"{n} member{'s' if n > 1 else ''}, led by {leader}")
 PY
 ) && echo "$out" || echo 'docs/team.toml does not parse (python3 scripts/team.py check)'
     elif [ "$STATE" = kit ]; then echo 'not recorded yet: docs/team.toml comes with the update of the kit'

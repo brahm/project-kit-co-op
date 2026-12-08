@@ -90,13 +90,14 @@ def problems(team):
 
 def load(path=TEAM):
     """The team, checked; raises ValueError with every problem."""
+    name = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path   # setup-github.sh reads a project's
     try:
         team = tomllib.loads(path.read_text(encoding='utf-8'))
     except FileNotFoundError:
-        raise ValueError(f'{path.relative_to(ROOT)} does not exist: take it from the template and put the '
+        raise ValueError(f'{name} does not exist: take it from the template and put the '
                          "leader's login in it (docs/kit.md, \"The files that come from the kit\")") from None
     except tomllib.TOMLDecodeError as e:
-        raise ValueError(f'{path.relative_to(ROOT)} does not parse: {e}') from None
+        raise ValueError(f'{name} does not parse: {e}') from None
     found = problems(team)
     if found:
         raise ValueError('\n'.join(found))
@@ -187,17 +188,22 @@ def add(team, handle, language=None, timezone=None):
     TEAM.write_text(new, encoding='utf-8')
 
 
-def codeowners(team):
+def codeowners(team, existing=''):
     """The text of .github/CODEOWNERS: the files that judge a change go to the leader, and each
-    note of the Second Brain that names an Owner to that member."""
+    note of the Second Brain whose Owner is a member to that member. The lines of EXISTING for
+    other paths, written by hand, are kept at the end."""
     import brain
-    notes = brain.note_owners()
+    notes = {path: owner for path, owner in brain.note_owners().items()
+             if owner in handles(team) and re.fullmatch(r'[\w./-]+', path)}
+    ours = [f"{path} @{team['leader']}" for path in OWNED] + [f'/{p} @{o}' for p, o in sorted(notes.items())]
+    hand = [line for line in existing.splitlines() if line.strip() and not line.startswith('#')
+            and line.split()[0] not in OWNED and not line.startswith('/docs/brain/')]
     return ('# Changes to the files that judge a change, and to the team, need the review of\n'
             '# the leader (docs/team.toml), once "Require review from Code Owners" is on for main;\n'
             '# a note of the Second Brain, the review of its Owner.\n'
             '# Written by scripts/team.py codeowners.\n'
-            + ''.join(f"{path} @{team['leader']}\n" for path in OWNED)
-            + ''.join(f'/{path} @{owner}\n' for path, owner in sorted(notes.items())))
+            + ''.join(f'{line}\n' for line in ours)
+            + ('# Kept as written by hand:\n' + ''.join(f'{line}\n' for line in hand) if hand else ''))
 
 
 def main(argv):
@@ -253,7 +259,8 @@ def main(argv):
     elif args.write:
         path = ROOT / '.github/CODEOWNERS'
         path.parent.mkdir(exist_ok=True)
-        path.write_text(codeowners(team), encoding='utf-8')
+        path.write_text(codeowners(team, path.read_text(encoding='utf-8') if path.exists() else ''),
+                        encoding='utf-8')
     else:
         print(codeowners(team), end='')
     return 0

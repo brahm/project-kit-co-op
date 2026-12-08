@@ -9,6 +9,16 @@ skill).
 
 ## Changes in 0.4.0 (unreleased)
 
+* Fixed: The review fingerprint is the `git patch-id` of the diff with
+  its context, so an added line moved in its file needs a new review
+  (B-026) (#38).
+* Fixed: `fragments.py history` releases a version whose section is
+  still marked (unreleased) instead of refusing it (B-031) (#38).
+* Fixed: `setup-github.sh` checks the team with the kit's `team.py`;
+  `install.sh` filters control characters out of a leader's name;
+  `team.py codeowners --write` keeps the lines written by hand and
+  leaves out notes of an unknown owner or an odd path; the workflows
+  that write pin their actions by commit (B-033) (#38).
 * Added: In a team, `status.py` lists what was agreed on main since the
   last session or the base of the branch, with what it touches of the
   branch, and the proposals that wait for the member or that they wait

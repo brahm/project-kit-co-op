@@ -315,6 +315,10 @@ has "$(sed -n '/^## Timeline/,/^###/p' docs/project-log.md)" '### 2026-11-16: F-
 [ "$(grep -m1 '^## ' HISTORY.md)" = '## Changes in 0.1.0 (2026-11-16)' ] || fail 'the release is not the first section of HISTORY.md'
 has "$(sed -n '/^## Changes in 0.1.0/,$p' HISTORY.md)" 'The project rules, the documentation skeleton'
 must_fail 'a release with nothing in it' 'nothing to release' python3 scripts/fragments.py history 0.2.0
+# B-031: the section of the same version still marked (unreleased) is folded into it, not refused.
+python3 -c 'import sys; sys.path.insert(0, "scripts"); import fragments as f
+out = f.fold_history("# History\n\n## Changes in 0.2.0 (unreleased)\n\n* Added: a.\n", "0.2.0", "2026-12-08", "* Added: b.\n")
+assert out.count("## Changes in 0.2.0") == 1 and "(2026-12-08)" in out and "a." in out, out' || fail 'a release of the version marked unreleased'
 python3 scripts/check-records.py >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the folded records'
 # Pages that stopped agreeing.
 cp docs/goals.md "$WORK/goals.md"
@@ -463,6 +467,14 @@ git clone -q . "$WORK/parallel"
     printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
     must_fail 'an id two branches both took' 'inventory ids used twice' python3 scripts/dashboard.py --check
     git checkout -q docs/inventory/main.tsv
+    # B-030: a row deleted on one side and changed on the other conflicts; a row deleted on one
+    # side only goes; differing headers are left to git's line merge.
+    python3 -c 'import sys; sys.path.insert(0, "scripts"); import records as r
+b = "id\tx\nA\t1\nB\t1\n"
+text, conflict = r.join(b, "id\tx\nA\t1\n", "id\tx\nA\t1\nB\t2\n")
+assert conflict and "=======\nB\t2\n>>>>>>>" in text, text
+assert r.join(b, "id\tx\nA\t1\n", b) == ("id\tx\nA\t1\n", False)
+assert r.join(b, "id\tx\ty\nA\t1\t-\n", b) is None' || fail 'the records driver on a deletion or a new header'
 )
 rm -rf "$WORK/parallel"
 
@@ -788,6 +800,11 @@ sed -i 's/^Owner: zed$/Owner: ana/' docs/brain/cache.md
 must_fail 'an owned note that CODEOWNERS does not name' 'has no line in .github/CODEOWNERS' python3 scripts/brain.py check
 python3 scripts/team.py codeowners --write && python3 scripts/brain.py check >/dev/null
 has "$(cat .github/CODEOWNERS)" '/docs/brain/cache.md @ana'
+# B-033: a line written by hand stays; a note whose path would break the file is left out.
+echo '/app/ @ana' >>.github/CODEOWNERS && cp docs/brain/cache.md 'docs/brain/two words.md'
+python3 scripts/team.py codeowners --write && has "$(cat .github/CODEOWNERS)" '/app/ @ana'
+! grep -q 'two words' .github/CODEOWNERS || fail 'a note path that breaks CODEOWNERS'
+rm 'docs/brain/two words.md' && sed -i '/^# Kept as written by hand:$/,$d' .github/CODEOWNERS
 rm docs/brain/cache.md && python3 scripts/brain.py index >/dev/null && python3 scripts/team.py codeowners --write
 git add -A && git commit -qm 'Work so far' && git update-ref refs/remotes/origin/main HEAD
 # The Stop hook asks once per set of changed files, and not when a note changed.
@@ -1379,6 +1396,10 @@ before=$(print_)
 git fetch -q origin && git merge -q --no-edit origin/main || fail 'the records of two people conflict'
 # Taking main changed the file both touched, not Bia's change: her review still stands.
 [ "$(print_)" = "$before" ] || fail 'the review fingerprint moved with a merge of main'
+# B-026: an added line moved elsewhere in its file is a change the review has not seen.
+put() { git checkout -q -- app.txt && sed -i "$1a an added line" app.txt; }
+put 5 && at5=$(print_) && put 25 && [ "$(print_)" != "$at5" ] || fail 'an added line moved in its file kept the review'
+git checkout -q -- app.txt
 has "$(cat changes/*.md)" 'Notes of ana' && has "$(cat changes/*.md)" 'Notes of bia'
 has "$(cat docs/log/*.md)" 'notes of ana' && has "$(cat docs/log/*.md)" 'notes of bia'
 python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null && python3 scripts/fragments.py check >/dev/null \
