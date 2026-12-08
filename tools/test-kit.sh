@@ -582,7 +582,10 @@ echo '{"transcript_path": "/nowhere.jsonl"}' | python3 scripts/sessions.py recor
 echo 'not json' | python3 scripts/sessions.py record
 python3 - <<'PY'
 import csv
-rows = list(csv.DictReader([l for l in open('docs/dashboard/sessions.tsv') if not l.startswith('#')], delimiter='\t'))
+import glob
+files = glob.glob('docs/dashboard/sessions/*.tsv')
+assert len(files) == 1 and not files[0].endswith('unknown.tsv'), files     # the file of the one member
+rows = list(csv.DictReader([l for l in open(files[0]) if not l.startswith('#')], delimiter='\t'))
 assert len(rows) == 3, rows                       # one row per session, replaced on every turn
 f, c, x = rows
 assert (c['agent'], c['turns'], c['tests'], c['reused'], c['new']) == ('claude', '1', 'pass 3', '1', '1'), c
@@ -592,9 +595,9 @@ assert (x['agent'], x['tokens'], x['tests'], x['cost_usd']) == ('codex', '9700',
 assert (c['build'], c['check'], c['fix']) == ('6200', '6200', '0'), c
 assert (f['tokens'], f['build'], f['check'], f['fix'], f['tests']) == ('18600', '0', '6200', '6200', 'fail 1'), f
 assert (x['build'], x['check'], x['fix']) == ('-', '-', '-'), x                # Codex does not log it
-assert 'add a total' not in open('docs/dashboard/sessions.tsv').read()   # no prompt text is kept
+assert 'add a total' not in open(files[0]).read()   # no prompt text is kept
 PY
-printf '<<<<<<< HEAD\nnot-a-date\tclaude\tx\n' >>docs/dashboard/sessions.tsv   # a merge gone wrong
+printf '<<<<<<< HEAD\nnot-a-date\tclaude\tx\n' >>docs/dashboard/sessions/*.tsv   # a merge gone wrong
 python3 scripts/dashboard.py --no-prs --date 2026-11-20 --out "$WORK/site/index.html" >/dev/null
 page=$(cat "$WORK/site/index.html")
 has "$page" 'Como o agente trabalhou'
@@ -619,7 +622,12 @@ git checkout -q docs/dashboard/config.toml
 has "$page" 'Nenhuma auditoria completa ainda'
 has "$page" 'github.com/cloudflare/security-audit-skill'
 [ "$(grep -io 'cloudflare' <<<"$page" | wc -l)" -le 2 ] || fail 'the dashboard names the source of the security audit outside its footer'
-git rm -qf src/util.py && git checkout -q docs/dashboard/sessions.tsv
+# S-014: the team can turn the record off.
+sed -i 's/^record_sessions = true/record_sessions = false/' docs/team.toml
+echo "{\"session_id\": \"off-1\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | python3 scripts/sessions.py record
+! grep -q '^off-1' docs/dashboard/sessions/*.tsv || fail 'a session recorded although the team turned the record off'
+git checkout -q docs/team.toml
+git rm -qf src/util.py && rm -f docs/dashboard/sessions/*.tsv
 
 step 'Decisions assumed and lessons without a guard reach the owner and the agent'
 status D-003 'Current (assumed, not contested)' && python3 scripts/decisions.py index >/dev/null
@@ -1271,6 +1279,10 @@ work ana 2 && work bia 18
 # Bia's pull request asks for Ana, the leader: no approval yet, then hers.
 approvals() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/forge.py --repo ana/crew approvals "$1" | paste -sd, -; }
 cd "$WORK/bia"
+# S-014: in a team of two, a session goes to the file of its member.
+echo "{\"session_id\": \"bia-1\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=bia python3 scripts/sessions.py record
+[ "$(ls docs/dashboard/sessions/*.tsv)" = docs/dashboard/sessions/bia.tsv ] || fail 'the session of a member went to another file'
+rm docs/dashboard/sessions/bia.tsv
 ! python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'a change agreed by nobody'
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
 python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'the approval of the leader'

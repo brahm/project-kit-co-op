@@ -70,6 +70,8 @@ def problems(team):
             out.append(f"member '{h}': no language")
     if team.get('leader') not in seen:
         out.append(f"leader {team.get('leader')!r} is not a member")
+    if not isinstance(team.get('record_sessions', True), bool):
+        out.append('record_sessions must be true or false')
     policy = team.get('agreement')
     if not isinstance(policy, dict):
         return out + ['no [agreement] table']

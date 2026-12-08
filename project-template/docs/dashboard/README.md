@@ -56,7 +56,7 @@ three are kept up to date together.
 | [`../backlog/deferred.tsv`](../backlog/README.md) | What was left undone, and the phase it moved to | By the rules of the backlog |
 | [`../decisions.md`](../decisions.md) | The decisions an agent assumed and the maker has not confirmed, each shown under "Your turn" with the sentence that confirms it; the decisions a change of scope cites | When a decision is assumed, confirmed or replaced |
 | [`reviews.tsv`](reviews.tsv) | The code reviews: one row per review, local or of the pull request, with the files reviewed and skipped, the findings by severity and category, what became of them and the behaviour changes | Only by `scripts/review.py record` (`--ci PR` for the automatic review); commit it with the set of tasks |
-| [`sessions.tsv`](sessions.tsv) | How the agent worked: one row per Claude Code or Codex session, with agent time, turns, tokens, code reuse, the last test run and, for Claude Code, the tokens spent building, checking and fixing | Only by the hook that runs `scripts/sessions.py record`; commit it with the set of tasks |
+| [`sessions/`](sessions/README.md) | How the agent worked: one file per member of the team, one row per Claude Code or Codex session, with agent time, turns, tokens, code reuse, the last test run and, for Claude Code, the tokens spent building, checking and fixing | Only by the hook that runs `scripts/sessions.py record`; commit it with the set of tasks |
 | [`../security/*.tsv`](../security/README.md) | The block "Security" and the third layer of "Trust": open findings by severity, those to validate, fixes and the time they took, the coverage of the last audit, the audits with the link to the report of each standard one, and the findings of the pull requests of the last 30 days. Only ids, classes, folders and severities, never how to exploit | By `scripts/security.py` and the security skills |
 | `shortcut:` comments in the code | The deliberate shortcuts, their limit and when to revisit them (`python3 scripts/ponytail.py debt`) | When a shortcut is taken or removed |
 | `history.tsv`, `snapshot.tsv`, `changes.tsv`, on the branch `kit-data` | One row per recorded day; the status of everything at the first record; what changed since, record by record | Only through `--record`, which the CI runs after each merge |
@@ -145,8 +145,9 @@ at each row of the ledger.
 
 ## Cost and trust
 
-Tokens come from `sessions.tsv`: the total, per week, per item done, and
-by the task (the git branch) that cost the most. "Where the tokens went"
+Tokens come from `sessions/`, every member's file added up: the total,
+per week, per item done, and by the task (the git branch) that cost the
+most. "Where the tokens went"
 splits the sessions of Claude Code into building (the steps that wrote
 files), checking (the steps that ran the tests), fixing (the edits made
 while the last test run was failing) and reading and planning (the

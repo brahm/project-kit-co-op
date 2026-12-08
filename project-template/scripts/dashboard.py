@@ -57,7 +57,7 @@ Every number on the page is read from a file of the repository:
   docs/backlog/deferred.tsv     what was left undone
   docs/decisions.md             the decisions, and those assumed by an
                                 agent that the maker has not confirmed yet
-  docs/dashboard/sessions.tsv   how the agent worked in each session
+  docs/dashboard/sessions/      how the agent worked in each session, a file per member
                                 (scripts/sessions.py, run by a hook)
   `shortcut:` comments          the deliberate shortcuts in the code
   docs/security/*.tsv           the security audits and the open findings
@@ -315,7 +315,7 @@ LABELS = {
         'w-cost-note': 'The dollar value is what the same tokens would cost at API prices: Pro and Max plans do not bill it, and sessions without a price (Codex) are left out. show_cost = false in config.toml hides it.',
         'w-tests-none': 'no test run recorded', 'w-task': 'Task', 'w-time-c': 'Time', 'w-reuse-c': 'Reuse',
         'w-tests-c': 'Tests', 'w-none': 'No session recorded yet. Claude Code and Codex record one at the end of every turn.',
-        'w-note': 'Recorded at the end of each Claude Code and Codex session (docs/dashboard/sessions.tsv). Other agents do not appear here, but their shortcuts are in the ledger below.',
+        'w-note': 'Recorded at the end of each Claude Code and Codex session (docs/dashboard/sessions/, a file per member). Other agents do not appear here, but their shortcuts are in the ledger below.',
         't-pass': '{n} passed', 't-fail': '{n} failed', 't-stale': 'no test since the change', 't-none': 'not run',
         'd-title': 'Deliberate shortcuts', 'd-count': ('{n} shortcut', '{n} shortcuts'),
         'd-lead': 'Marked <code>shortcut:</code> in the code: <b>{n}</b>.',
@@ -594,7 +594,7 @@ LABELS = {
         'w-cost-note': 'O valor em dólar é o que os mesmos tokens custariam a preço de API: os planos Pro e Max não cobram esse valor, e sessões sem preço (Codex) ficam de fora. show_cost = false no config.toml esconde.',
         'w-tests-none': 'nenhum teste registrado', 'w-task': 'Tarefa', 'w-time-c': 'Tempo', 'w-reuse-c': 'Reuso',
         'w-tests-c': 'Testes', 'w-none': 'Nenhuma sessão registrada ainda. O Claude Code e o Codex registram uma ao fim de cada turno.',
-        'w-note': 'Registrado ao fim de cada sessão do Claude Code e do Codex (docs/dashboard/sessions.tsv). Outros agentes não aparecem aqui, mas seus atalhos estão na lista abaixo.',
+        'w-note': 'Registrado ao fim de cada sessão do Claude Code e do Codex (docs/dashboard/sessions/, um arquivo por membro). Outros agentes não aparecem aqui, mas seus atalhos estão na lista abaixo.',
         't-pass': '{n} passaram', 't-fail': '{n} falharam', 't-stale': 'sem teste após a mudança', 't-none': 'não rodou',
         'd-title': 'Atalhos deliberados', 'd-count': ('{n} atalho', '{n} atalhos'),
         'd-lead': 'Marcados com <code>shortcut:</code> no código: <b>{n}</b>.',
@@ -1103,7 +1103,7 @@ def add_scope(args, ledger, in_scope, done, today, change='-'):
     delta = in_scope - int(ledger[-1]['scope'])
     # The price in tokens is an estimate: what an item cost so far, times the items added or cut.
     import sessions
-    spent = sum(to_num(r.get('tokens')) for r in sessions.read_rows(HERE / 'sessions.tsv'))
+    spent = sum(to_num(r.get('tokens')) for r in sessions.read_all())
     row = {'date': today.isoformat(), 'decision': decision, 'items': f'{delta:+d}', 'change': change,
            'scope': str(in_scope), 'days': '-' if args.days is None else str(args.days),
            'tokens': str(round(delta * spent / done)) if done and spent else '-', 'by': by,
@@ -1113,10 +1113,10 @@ def add_scope(args, ledger, in_scope, done, today, change='-'):
 
 
 def load_sessions(tz, today):
-    """The rows of sessions.tsv up to today, oldest first, each with its start in the page's time zone."""
+    """The rows of every sessions file up to today, oldest first, each with its start in the page's time zone."""
     import sessions
     rows = []
-    for r in sessions.read_rows(HERE / 'sessions.tsv'):
+    for r in sessions.read_all():
         try:
             at = datetime.datetime.fromisoformat(r['started'].replace('Z', '+00:00')).astimezone(tz)
         except (KeyError, ValueError, AttributeError, TypeError):
@@ -2025,7 +2025,7 @@ def risks_block(c):
 
 
 def sessions_block(c, days=30):
-    """How the agent worked: the latest sessions of docs/dashboard/sessions.tsv and what they add up to."""
+    """How the agent worked: the latest sessions of docs/dashboard/sessions/ and what they add up to."""
     t, o = c.t, []
     w = o.append
     first = c.today - datetime.timedelta(days=days - 1)

@@ -20,5 +20,5 @@ docs/backlog/deferred.tsv merge=records
 docs/inventory/*.tsv merge=records
 docs/security/*.tsv merge=records
 docs/dashboard/scope.tsv merge=records
-docs/dashboard/sessions.tsv merge=records
+docs/dashboard/sessions/*.tsv merge=records
 docs/dashboard/reviews.tsv merge=records
