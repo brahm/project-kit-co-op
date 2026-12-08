@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2026 project-kit-for-squads contributors
+     SPDX-License-Identifier: Apache-2.0
+
+     PROTÓTIPO DESCARTÁVEL. Pergunta: como o painel deve ficar e agir em um projeto com vários
+     colaboradores, e como o trabalho se distribui a partir dele?
+     Quatro visões do painel de hoje com a camada do time, e quatro variantes da distribuição,
+     trocadas por ?variant=D|A|B|C e pela barra no pé da página. A D, que junta a sugestão do
+     agente e o quadro por pessoa, foi a escolhida pelo owner em 2026-12-07 (D-029). O visual é o CSS do painel que
+     scripts/dashboard.py gera; os dados são inventados e ficam em memória. Suposição: como o
+     painel é uma página gerada, o protótipo é um arquivo à parte e não uma mudança no gerador. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo: painel do time</title>
+<meta name="claude:search" content="Protótipo do painel do Project Kit para squads: time agora, distribuição de itens por pessoa, acordos, propagação, ritmo e capacidade por colaborador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* The look of the kit: cream paper, ink green, hairlines and captions in small capitals.
+   The top of each view is ink, with the sentence that sums it up. */
+:root {
+  color-scheme: light; --bg: #FFF9E9; --band: #F6EED6; --panel: #FFFFFF; --ink: #0C3B37; --mut: #4F6B67;
+  --line: #E6DCC0; --line2: #C9BD9A; --faint: #E6DCC0; --blue: #3356A9; --blue-t: #3356A9; --sky: #A0BEF9;
+  --green: #5BCCAB; --green-t: #17694F; --mint: #C1F5E1; --amber: #E9A23B; --amber-t: #8A5A0B; --coral: #E0644F;
+  --coral-t: #B5432F; --hero: #0C3B37; --btn: #0C3B37; --btn-t: #FFF9E9;
+  --sans: Figtree, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0A2A26; --band: #0E322D; --panel: #113832; --ink: #EAF6F0; --mut: #A3C1BA;
+  --line: #1F4C45; --line2: #2F6159; --faint: #1F4C45; --blue: #A0BEF9; --blue-t: #A0BEF9; --green-t: #7FDDC0;
+  --mint: #1C5B4D; --amber-t: #F0BC6E; --coral-t: #F29A88; --hero: #061E1B; --btn: #EAF6F0; --btn-t: #0A2A26; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #0A2A26; --band: #0E322D; --panel: #113832; --ink: #EAF6F0; --mut: #A3C1BA;
+  --line: #1F4C45; --line2: #2F6159; --faint: #1F4C45; --blue: #A0BEF9; --blue-t: #A0BEF9; --green-t: #7FDDC0;
+  --mint: #1C5B4D; --amber-t: #F0BC6E; --coral-t: #F29A88; --hero: #061E1B; --btn: #EAF6F0; --btn-t: #0A2A26; } }
+body { margin: 0; background: var(--bg); }
+.dk { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); font-variant-numeric: tabular-nums;
+  min-height: 100vh; -webkit-font-smoothing: antialiased; }
+.dk *, .dk *::before, .dk *::after { box-sizing: border-box; }
+.dk h1, .dk h2, .dk h3, .dk p, .dk ul, .dk ol, .dk dl, .dk dd { margin: 0; }
+.dk ul, .dk ol { padding: 0; list-style: none; }
+.dk a { color: var(--blue-t); } .dk a:hover { color: var(--ink); }
+.dk :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.dk code { font-family: var(--mono); font-size: .9em; }
+.wrap { max-width: 1296px; margin: 0 auto; padding-inline: clamp(20px, 4vw, 48px); }
+.k { font: 500 11px/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.lc { text-transform: none; } .m { font-family: var(--mono); } .mut { color: var(--mut); } .small { font-size: 13px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.c-ok, .k.c-ok { color: var(--green-t); } .c-info, .k.c-info { color: var(--blue-t); }
+.c-warn, .k.c-warn { color: var(--amber-t); } .c-bad, .k.c-bad { color: var(--coral-t); }
+.st { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.4; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.t-ok { color: var(--green-t); } .t-ok .dot { background: var(--green); }
+.t-info { color: var(--blue-t); } .t-info .dot { background: var(--blue); }
+.t-warn { color: var(--amber-t); } .t-warn .dot { background: var(--amber); }
+.t-bad { color: var(--coral-t); } .t-bad .dot { background: var(--coral); }
+.t-idle { color: var(--mut); } .t-idle .dot { border: 1.5px solid var(--mut); }
+
+/* The top bar and the top of each view. Their colours are the same in both themes. */
+.top, .hero { background: var(--hero); color: #FFF9E9; --ink: #FFF9E9; --mut: #A9C4BF; --line: rgba(255, 249, 233, .28);
+  --faint: rgba(255, 249, 233, .18); --green-t: #C1F5E1; --amber-t: #F0BC6E; --blue-t: #A0BEF9; --coral-t: #F29A88;
+  --blue: #A0BEF9; }
+.top-in { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 24px;
+  padding-top: 14px; padding-bottom: 4px; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; min-width: 0; flex: 1 1 300px; }
+.brand b { font-size: 17px; }
+.brand span { font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: min(62ch, 100%); }
+.top nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.tab { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 6px; font-size: 14.5px;
+  font-weight: 600; text-decoration: none; color: var(--mut) !important; }
+.tab:hover { color: var(--ink) !important; } .tab.on { background: rgba(255, 249, 233, .14); color: var(--ink) !important; }
+#dk-theme { font: 500 11px/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut);
+  text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+#dk-theme:hover { color: var(--ink); }
+.hero { padding: 30px 0 44px; }
+.hero-in { display: flex; flex-direction: column; gap: 36px; }
+.hero-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px 72px; }
+.hero-main { flex: 999 1 560px; min-width: 0; max-width: 1000px; display: flex; flex-direction: column; gap: 16px; }
+.hero-in > .hero-main { flex: none; }
+.hero-main .k { color: var(--green-t); }
+.hero h1 { font-size: clamp(28px, 3.4vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.hero-side { flex: 1 1 280px; max-width: 360px; display: flex; flex-direction: column; gap: 16px; font-size: 16px;
+  line-height: 1.45; padding-bottom: 6px; }
+.cta { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 6px;
+  background: #E9A23B; color: #0C3B37 !important; font-size: 14px; font-weight: 700; text-decoration: none; }
+.prog { display: flex; flex-direction: column; gap: 14px; }
+.phs { display: flex; flex-wrap: wrap; gap: 14px; }
+.ph { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ph .k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ph.here .k { color: var(--ink); }
+.sgs { display: flex; gap: 3px; }
+.sg { flex: 1; height: 12px; border-radius: 2px; min-width: 2px; background: var(--faint); }
+.sg-done { background: var(--green); } .sg-review { background: var(--amber); }
+.sg-started, .sg-partial { background: var(--sky); }
+.lgd { display: flex; flex-wrap: wrap; gap: 6px 24px; color: var(--mut); }
+.signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 28px 40px; }
+.sign { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line);
+  color: var(--ink) !important; text-decoration: none; }
+.sign-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .sign-h .st { font-weight: 600; }
+.sign-n { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
+.sign-t { font-size: 14px; line-height: 1.45; color: var(--mut); }
+.sign-l { font-size: 13px; font-weight: 600; color: var(--green-t); text-decoration: underline; text-underline-offset: 3px; }
+.since { background: var(--band); border-bottom: 1px solid var(--line); }
+.since-in { padding-top: 14px; padding-bottom: 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.since p { flex: 1 1 480px; font-size: 14.5px; }
+.jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; }
+.jump { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: none; }
+.jump:hover { text-decoration: underline; } .jumps .jump { color: var(--ink); }
+
+/* A block: its title over a rule, then its content. */
+.blk { padding-top: 72px; }
+.hd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px;
+  padding-bottom: 14px; border-bottom: 2px solid var(--ink); }
+.h2 { font-size: clamp(24px, 2.6vw, 32px); line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
+.dk .lede { max-width: 66ch; margin-top: 18px; font-size: 17px; line-height: 1.5; color: var(--mut); text-wrap: pretty; }
+.dk .empty { margin-top: 24px; color: var(--mut); font-size: 16px; }
+.dk .note { margin-top: 14px; max-width: 92ch; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: clamp(18px, 2.4vw, 26px);
+  display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel h3 { font-size: 15px; font-weight: 700; }
+.blk > .panel { margin-top: 28px; } .blk > .panel.ask { margin-top: 36px; }
+.dk .h3b { font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; margin: 8px 0; }
+.scroll { overflow-x: auto; } .box { max-height: 560px; overflow-y: auto; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 12px 20px;
+  padding-top: 18px; border-top: 1px solid var(--line); }
+.facts div { display: flex; flex-direction: column; gap: 2px; } .facts b { font-size: 17px; }
+.btn { min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid var(--btn); background: var(--btn);
+  color: var(--btn-t); font: 600 14px var(--sans); cursor: pointer; }
+.btn.alt { background: transparent; color: var(--ink); }
+.dk:not(.js) [data-copy] { display: none; }
+.say { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; background: var(--band); border-radius: 8px;
+  padding: 12px 12px 12px 16px; margin-top: auto; }
+.say .m { flex: 1 1 220px; font-size: 13px; line-height: 1.5; }
+
+/* Today: now, your turn, the work. */
+.now { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 28px 40px; }
+.side-col { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-top: 16px;
+  border-top: 1px solid var(--ink); }
+.side-col h3, .turn h3 { font-size: 19px; line-height: 1.25; font-weight: 700; }
+.focus { flex: 2 1 440px; border: 2px solid var(--blue); gap: 18px; }
+.focus-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 20px; }
+.focus-h .st { font-size: 14.5px; font-weight: 700; }
+.dk .steps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; } .steps .st { font-size: 15px; }
+.turns { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
+.turn { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; display: flex;
+  flex-direction: column; gap: 10px; }
+.cols3 { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 36px 40px; }
+.wcol { flex: 1 1 280px; min-width: 0; } .wcol.wide { flex: 1.5 1 380px; display: flex; flex-direction: column; gap: 20px; }
+.wcol-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 12px;
+  border-bottom: 1px solid var(--ink); }
+.wcol-h h3 { font-size: 18px; font-weight: 700; } .sub-h { margin-top: 28px; }
+.li { display: flex; flex-direction: column; gap: 5px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.li-t { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 15.5px; font-weight: 600; }
+.li-d { font: 400 12px var(--mono); color: var(--mut); white-space: nowrap; }
+.pad-t { padding-top: 14px; }
+
+/* Lists of items, with the mark of each state. */
+.it { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line);
+  font-size: 14.5px; line-height: 1.4; }
+.mk { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.mk-done { background: var(--green); } .mk-review { background: var(--amber); } .mk-partial { background: var(--blue); }
+.mk-started { border: 3px solid var(--blue); } .mk-missing { border: 1.5px solid var(--mut); }
+.mk-out { border: 1.5px dashed var(--coral-t); } .mk-na { border: 1.5px dotted var(--mut); }
+.nm { flex: 1; min-width: 0; } .why { display: block; font-size: 13px; color: var(--mut); }
+.tg { font: 500 11px/1.4 var(--mono); color: var(--mut); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 5px;
+  white-space: nowrap; }
+.more summary { cursor: pointer; padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--blue-t); }
+
+/* Scope and decisions. */
+.deal { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 72px; }
+.deal-main { flex: 1.4 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.deal-main > div { display: flex; flex-direction: column; gap: 10px; }
+.deal > .panel { flex: 1 1 300px; gap: 12px; }
+.lead { font-size: clamp(19px, 2vw, 25px); line-height: 1.3; font-weight: 600; letter-spacing: -.012em; text-wrap: pretty; }
+.rules { display: flex; flex-direction: column; gap: 8px; }
+.rules li { display: flex; align-items: baseline; gap: 10px; } .rules .m { font-size: 12px; color: var(--mut); }
+.track-h { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+#dk-map .lgd { margin-top: 18px; }
+.map { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 36px 28px; align-items: start; }
+.mp-h { display: flex; flex-direction: column; gap: 5px; padding-bottom: 14px; margin-bottom: 10px; border-bottom: 1px solid var(--ink); }
+.mp h3 { font-size: 21px; line-height: 1.2; font-weight: 700; }
+.chart-row { margin-top: 32px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px 48px; }
+.chart-row > .panel { flex: 2.2 1 520px; }
+.read { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.rule-t { display: flex; flex-direction: column; gap: 6px; padding-top: 18px; margin-top: 8px; border-top: 1px solid var(--line); }
+.chart-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 24px; }
+.chart-h .lgd { gap: 4px 18px; }
+.key-line { width: 16px; height: 3px; background: var(--ink); flex: none; }
+.key-area { width: 12px; height: 12px; border-radius: 2px; background: var(--mint); border-top: 2px solid var(--green-t); flex: none; }
+.key-dash { width: 16px; height: 0; border-top: 2px dashed var(--blue); flex: none; }
+.burn { display: block; width: 100%; min-width: 600px; height: auto; }
+.g-grid line { stroke: var(--line); } .ax { font: 11px var(--mono); fill: var(--mut); }
+.axb { font: 700 11px var(--mono); fill: var(--ink); } .axb.c-info { fill: var(--blue-t); }
+.g-done { fill: var(--mint); } .g-done-l { fill: none; stroke: var(--green-t); stroke-width: 2; }
+.g-cone { fill: var(--sky); fill-opacity: .3; } .g-fc { fill: none; stroke: var(--blue); stroke-width: 2; stroke-dasharray: 6 4; }
+.g-ahead { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.g-scope { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.g-today { stroke: var(--ink); stroke-dasharray: 3 3; } .g-planl { stroke: var(--mut); stroke-dasharray: 2 3; }
+.g-gap { fill: none; stroke: var(--ink); } .g-mark { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.g-end { fill: var(--blue); }
+
+/* Tables. */
+.dk table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.dk th { text-align: left; font: 500 11px/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut);
+  padding: 0 10px 10px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+.dk td { padding: 14px 10px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.dk th:first-child, .dk td:first-child { padding-left: 0; } .dk th:last-child, .dk td:last-child { padding-right: 0; }
+.dk td.n, .dk th.n { text-align: right; white-space: nowrap; } .dk td.id { font-weight: 700; white-space: nowrap; } .dk td.m { white-space: nowrap; }
+.dk td.wide { min-width: 220px; } .dk td p { font-size: 14px; } .sub { font-size: 12px; color: var(--mut); }
+.lg, .bl { min-width: 860px; } .dk table.lg, .dk table.bl { margin-top: 40px; } .lg td.wide b { font-size: 16px; }
+.dk td.tot { font: 700 16px var(--mono); }
+.dk tr.sum td { border-top: 1px solid var(--ink); border-bottom: 2px solid var(--ink); font-weight: 700; }
+.dk tr.lag td { background: var(--band); color: var(--amber-t); } .dk tr.lag td:first-child { padding-left: 10px; }
+.dk tr.grp td { padding: 22px 0 8px; }
+.ask { margin-top: 36px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 20px 48px; }
+.ask > div:first-child { flex: 1.3 1 320px; display: flex; flex-direction: column; gap: 8px; }
+.ask .say { flex: 1 1 300px; margin: 0; }
+.filters { margin: 28px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters select, .filters input { font: inherit; font-size: 14px; min-height: 44px; padding: 0 12px; border-radius: 6px;
+  border: 1px solid var(--line2); background: var(--panel); color: var(--ink); min-width: 0; max-width: 100%; }
+.filters input { flex: 1 1 160px; } .count { color: var(--mut); font-size: 12px; margin-left: auto; }
+
+/* Cost and trust. */
+.figs { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 28px 40px; }
+.fig { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--ink); min-width: 0; }
+.big { font-size: 40px; line-height: 1.05; font-weight: 700; letter-spacing: -.025em; }
+#dk-trust .big { font-size: 26px; line-height: 1.15; letter-spacing: -.015em; }
+.fsub { font-size: 14.5px; color: var(--mut); }
+.wks { display: flex; align-items: flex-end; gap: 6px; min-width: 540px; }
+.wk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); text-align: center; }
+.wk-b { height: 152px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; border-bottom: 1px solid var(--line2); }
+.wk b { font-size: 11px; white-space: nowrap; } .wk i { font-style: normal; font-size: 10.5px; color: var(--mut); white-space: nowrap; }
+.wkbar { background: var(--ink); border-radius: 3px 3px 0 0; }
+.chart-row > .split { flex: 1 1 300px; gap: 0; } .split > .k { margin-bottom: 14px; }
+.sgs.tall { margin-bottom: 6px; } .sgs.tall span { height: 14px; border-radius: 2px; min-width: 2px; }
+.sp { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 40px; gap: 0 12px; align-items: baseline; padding: 10px 0;
+  border-bottom: 1px solid var(--line); }
+.sp .mut { text-align: right; } .sq { width: 10px; height: 10px; border-radius: 2px; }
+.sq-build { background: var(--ink); } .sq-check { background: var(--green); } .sq-fix { background: var(--coral); }
+.sq-plan { background: var(--sky); } .split .small { margin-top: 12px; }
+.task { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.task-h { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.task-h span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter { height: 4px; border-radius: 2px; background: var(--line); }
+.meter span { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
+.dk td .meter { margin-top: 6px; background: none; }
+.rows { margin-top: 14px; }
+.risk { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px 48px; padding: 18px 0;
+  border-bottom: 1px solid var(--line); }
+.risk > div { display: flex; flex-direction: column; gap: 4px; } .risk b { font-size: 16px; }
+.fact { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line);
+  font-size: 14px; color: var(--mut); }
+.fact b { color: var(--ink); text-align: right; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px 28px; }
+.kpi { padding-top: 12px; border-top: 1px solid var(--ink); min-width: 0; }
+.kpi .label { font: 500 11px/1.45 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.kpi .value { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; }
+.kpi .value.small { font-size: 18px; letter-spacing: 0; padding: 6px 0 2px; }
+.kpi .value small { font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--mut); }
+.kpi .value.ok { color: var(--green-t); } .kpi .value.bad, b.bad { color: var(--coral-t); }
+.kpi .note { font-size: 13px; color: var(--mut); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px 40px; align-items: start; }
+.grid2 > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.bar { display: flex; height: 12px; border-radius: 2px; overflow: hidden; background: var(--line); gap: 3px; min-width: 100px; }
+.seg { min-width: 2px; }
+.s-critical { background: var(--coral-t); } .s-high { background: var(--coral); } .s-medium { background: var(--amber); }
+.s-low, .s-info { background: var(--line2); } .s-nv { background: var(--sky); }
+.o-fixed { background: var(--green); } .o-deferred { background: var(--sky); } .o-dismissed { background: var(--line2); }
+.o-open { background: var(--coral); }
+.dk .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--mut); } .legend b { color: var(--ink); }
+.key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.sev { font-weight: 600; } .sev.critical, .sev.high { color: var(--coral-t); } .sev.medium, .sev.nv { color: var(--amber-t); }
+.cols { display: flex; align-items: flex-end; gap: 4px; height: 110px; border-bottom: 1px solid var(--line2); }
+.cols .col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; justify-content: flex-start; }
+.cols .col span { display: block; width: 100%; border-radius: 2px; margin-top: 1px; }
+.ends { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--mut); }
+.dk .words { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 0 40px; }
+.words div { padding: 14px 0; border-bottom: 1px solid var(--line); } .words dt { font-weight: 700; }
+.words dd { color: var(--mut); font-size: 14.5px; }
+.dk footer { padding-top: 64px; padding-bottom: 48px; }
+.dk .foot { color: var(--mut); font-size: 12.5px; max-width: 120ch; margin-top: 6px; }
+.dk footer .foot:first-child { padding-top: 18px; border-top: 1px solid var(--line); }
+/* With its script, the page shows one view at a time; on paper, all three. */
+.dk.js .view:not(.on) { display: none; }
+@media (max-width: 720px) { .risk { grid-template-columns: minmax(0, 1fr); } .blk { padding-top: 56px; } }
+@media (max-width: 520px) { .top nav { gap: 0; margin: 0 -8px; } .tab { padding: 0 8px; font-size: 13.5px; } }
+@media print { .dk.js .view:not(.on) { display: block; } #dk-theme, .btn, .filters, .top nav { display: none; } }
+
+/* A camada do time neste protótipo: quem está vendo, o time agora, o quadro e os acordos. */
+.top-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.who { display: inline-flex; align-items: center; gap: 8px; }
+.who select { font: 600 14px var(--sans); letter-spacing: 0; text-transform: none; min-height: 36px; padding: 0 8px;
+  border-radius: 6px; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.who select option { color: #0C3B37; background: #FFF9E9; }
+button#dk-theme { background: transparent; cursor: pointer; min-height: 36px; }
+.av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: inline-flex; align-items: center;
+  justify-content: center; font: 700 12px var(--mono); background: var(--ink); color: var(--bg); }
+.av.sm { width: 22px; height: 22px; font-size: 10px; }
+.av.p-ana { background: var(--blue); } .av.p-bruno { background: var(--green); color: #0C3B37; }
+.av.p-carla { background: var(--amber); color: #0C3B37; }
+.av.none { background: transparent; color: var(--mut); border: 1.5px dashed var(--line2); }
+
+.team { margin-top: 28px; border-top: 1px solid var(--ink); }
+.mate { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1.2fr);
+  gap: 10px 32px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.mate > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.mate > .mate-who { flex-direction: row; align-items: center; gap: 12px; }
+.mate-who b { font-size: 17px; display: block; } .mate h3 { font-size: 16px; line-height: 1.3; font-weight: 700; }
+.turn .links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13.5px; font-weight: 600; }
+.say .btn { min-height: 40px; padding: 0 14px; }
+
+.mode { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.filters .btn { min-height: 44px; }
+.tray { margin-top: 4px; background: var(--panel); border: 2px solid var(--blue); border-radius: 12px; padding: 16px 18px;
+  display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+.tray.empty { border: 1px dashed var(--line2); background: transparent; color: var(--mut); font-size: 14.5px; padding: 14px 18px; }
+.tray-l { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.tray-l li { display: flex; align-items: baseline; gap: 8px; font-size: 14.5px; }
+.tray-l li button { border: 0; background: none; color: var(--mut); font: 600 13px var(--sans); cursor: pointer; padding: 4px 6px;
+  text-decoration: underline; text-underline-offset: 3px; }
+.tray-r { flex: 1.2 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tray .say { margin: 0; }
+
+.board { margin-top: 20px; display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: 12px; align-items: start;
+  min-width: 1110px; }
+.lane { background: var(--band); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  min-height: 260px; border: 2px solid transparent; }
+.lane.over { border-color: var(--blue); }
+.lane-h { display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 12px; border-bottom: 1px solid var(--line2); }
+.lane-who { display: flex; align-items: center; gap: 10px; min-height: 36px; } .lane-who b { font-size: 16px; display: block; }
+.lane-who .sub { display: block; }
+.load { display: flex; flex-direction: column; gap: 5px; } .load .meter { height: 6px; border-radius: 3px; background: var(--line2); }
+.load .meter span { border-radius: 3px; } .load .meter span.over { background: var(--coral); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex;
+  flex-direction: column; gap: 7px; }
+.card[draggable="true"] { cursor: grab; }
+.card.blocked { border-style: dashed; border-color: var(--line2); background: transparent; } .card.blocked .card-t { color: var(--mut); }
+.card.moved { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+.card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 12px var(--mono); }
+.card-h .d { font-weight: 400; color: var(--mut); margin-left: auto; }
+.card-t { font-size: 14.5px; line-height: 1.35; font-weight: 600; }
+.card .st { font-size: 12.5px; align-items: baseline; } .card .st .dot { position: relative; top: 0; align-self: center; }
+.card select { font: 500 13px var(--sans); min-height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line2);
+  background: var(--panel); color: var(--ink); width: 100%; margin-top: 2px; }
+
+.flow { margin-top: 20px; min-width: 1060px; display: grid; grid-template-columns: 148px repeat(4, minmax(0, 1fr)); }
+.flow > .k { padding: 0 10px 10px; border-bottom: 1px solid var(--ink); }
+.flow-n { padding: 16px 10px 16px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.flow-n b { font-size: 16px; }
+.flow-c { padding: 12px 6px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); display: flex;
+  flex-direction: column; gap: 8px; min-height: 96px; }
+
+.plan { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px 48px; }
+.plan-t { flex: 2.2 1 560px; min-width: 0; } .plan > .panel { flex: 1 1 300px; gap: 14px; }
+.plan td select { font: 500 14px var(--sans); min-height: 40px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line2);
+  background: var(--panel); color: var(--ink); }
+.plan td .btn { min-height: 40px; padding: 0 14px; white-space: nowrap; }
+.ba { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 10px 0;
+  border-bottom: 1px solid var(--line); }
+.ba .nm { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
+.ba .meter { height: 6px; border-radius: 3px; background: var(--line2); } .ba .meter span { border-radius: 3px; }
+.ba .meter span.over { background: var(--coral); }
+
+.deal-who { display: flex; flex-direction: column; gap: 3px; } .deal-who .st { font-size: 13px; }
+.dk td .btn { min-height: 40px; padding: 0 14px; white-space: nowrap; }
+.dk td .tg { margin-right: 8px; }
+.wk-b span { display: block; } .sq-1 { background: var(--ink); } .sq-2 { background: var(--blue); }
+.sq-3 { background: var(--green); } .sq-4 { background: var(--amber); }
+.wk-b span:first-child { border-radius: 3px 3px 0 0; }
+
+/* O que é do protótipo e não do painel: a barra das variantes e o aviso das ações simuladas. */
+.proto { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 50; display: flex; flex-wrap: wrap;
+  justify-content: center; align-items: center; gap: 6px 12px; padding: 8px 14px; border-radius: 22px; background: #1B1B1B;
+  color: #FFFFFF; box-shadow: 0 6px 24px rgba(0, 0, 0, .35); font: 500 13px/1.3 var(--sans); width: max-content;
+  max-width: calc(100vw - 20px); }
+.proto .pk { font: 700 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #F0BC6E; }
+.proto .sepr { width: 1px; height: 22px; background: rgba(255, 255, 255, .25); }
+.proto button { min-width: 36px; min-height: 36px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .32);
+  background: transparent; color: #FFFFFF; font: inherit; cursor: pointer; padding: 0 12px; }
+.proto button[aria-pressed="true"] { background: #FFFFFF; color: #1B1B1B; border-color: #FFFFFF; }
+.proto button:focus-visible { outline: 2px solid #F0BC6E; outline-offset: 2px; }
+.proto #pv-name { min-width: 178px; text-align: center; font-weight: 700; }
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 60; background: var(--ink);
+  color: var(--bg); padding: 12px 18px; border-radius: 8px; font-size: 14.5px; line-height: 1.4;
+  width: max-content; max-width: min(600px, calc(100vw - 32px)); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
+.toast:empty { display: none; }
+.dk footer { padding-bottom: 150px; }
+@media (max-width: 900px) { .mate { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 560px) { .mate { grid-template-columns: minmax(0, 1fr); } .proto .sepr { display: none; }
+  .proto #pv-name { min-width: 150px; } }
+@media print { .proto, .toast { display: none; } }
+#dk-variant { position: relative; }
+.dk table.pt { min-width: 640px; } .pt td.wide { min-width: 170px; }
+.meter span.over { background: var(--coral); }
+.sug { margin-top: 20px; gap: 12px; } .sug-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; }
+.sug td .av { vertical-align: middle; } .sug table.pt td { padding-top: 10px; padding-bottom: 10px; }
+</style>
+</head>
+<body>
+<div class="dk" lang="pt-BR">
+<header class="top"><div class="wrap top-in">
+<div class="brand"><b>Clínica Sol · painel do time</b><span>Projeto de exemplo: agendamento de consultas, com 4 colaboradores no mesmo repositório.</span></div>
+<nav aria-label="Visões do painel"><a class="tab" href="#dk-today">Hoje</a><a class="tab" href="#dk-board">Distribuição</a><a class="tab" href="#dk-scope">Escopo e acordos</a><a class="tab" href="#dk-cost">Custo e confiança</a></nav>
+<div class="top-tools"><label class="who k" for="dk-me">Ver como <select id="dk-me"></select></label><button type="button" id="dk-theme">Tema: automático</button></div>
+</div></header>
+<main>
+
+<section class="view" id="dk-today">
+<div class="hero"><div class="wrap hero-in">
+<div class="hero-top"><div class="hero-main"><span class="k">Fase F2 Agendamento · 4 colaboradores · atualizado em 7 de dezembro de 2026 · commit <span class="lc">a41c2e7</span></span>
+<h1>O time fechou 11 itens em 7 dias. A fase F2 deve terminar em 18 de dezembro, 4 dias antes do plano.</h1></div>
+<div class="hero-side"><p id="dk-hello"></p><a class="cta" href="#dk-turn">Ver o que espera por você</a></div></div>
+<div class="prog"><div class="phs" id="dk-phs" role="img" aria-label="28 prontos, 4 em andamento, 1 em revisão, 31 por fazer"></div>
+<div class="lgd"><span class="st t-ok"><span class="dot"></span>28 prontos</span><span class="st t-info"><span class="dot"></span>4 em andamento</span><span class="st t-warn"><span class="dot"></span>1 em revisão</span><span class="st t-idle"><span class="dot"></span>31 por fazer</span></div></div>
+<div class="signs">
+<a class="sign" href="#dk-pace"><span class="sign-h"><span class="k">Prazo</span><span class="st t-ok"><span class="dot"></span>No ritmo</span></span><span class="sign-n">18 dez 2026</span><span class="sign-t">4 dias antes do plano. Pode variar de 16 a 23 de dezembro.</span><span class="sign-l">Ver o ritmo do time</span></a>
+<a class="sign" href="#dk-deals"><span class="sign-h"><span class="k">Escopo</span><span class="st t-warn"><span class="dot"></span>1 proposta parada</span></span><span class="sign-n">64 itens</span><span class="sign-t">Eram 61 há uma semana. Duas mudanças tiveram o de acordo e uma espera o líder.</span><span class="sign-l">Ver os acordos e o escopo</span></a>
+<a class="sign" href="#dk-board"><span class="sign-h"><span class="k">Time</span><span class="st t-bad"><span class="dot"></span>1 sem cota</span></span><span class="sign-n">3 de 4 ativos</span><span class="sign-t">Carla volta na quinta, 10 de dezembro. Dois itens dela estão parados e 4 itens prontos não têm dono.</span><span class="sign-l">Ver a distribuição</span></a>
+<a class="sign" href="#dk-trust"><span class="sign-h"><span class="k">Confiança</span><span class="st t-ok"><span class="dot"></span>Boa</span></span><span class="sign-n">main verde</span><span class="sign-t">Todas as checagens passam na main. Os 14 PRs da semana foram revisados por outra pessoa.</span><span class="sign-l">Ver o que garante a qualidade</span></a>
+</div></div></div>
+<div class="since"><div class="wrap since-in"><span class="k">Nos últimos 7 dias</span><p>Itens prontos: <b>11</b> · PRs integrados: <b>14</b> · Mudanças de escopo: <b>3</b> · Espera média por um de acordo: <b>5 h</b> · Sessões: <b>39</b></p></div></div>
+
+<section class="blk wrap" id="dk-now"><div class="hd"><h2 class="h2">Agora no time</h2><span class="k">lido dos ramos e dos PRs abertos, há 12 minutos</span></div>
+<p class="lede">Quem está em quê, desde quando, e o que cada um pega em seguida. Ninguém preenche nada: o painel lê os ramos, os PRs e as sessões que cada agente registra.</p>
+<div class="team" id="dk-team"></div></section>
+
+<section class="blk wrap" id="dk-turn"><div class="hd"><h2 class="h2">Sua vez</h2><span class="k" id="dk-turn-n"></span></div>
+<p class="lede">Cada pessoa vê só o que espera por ela: um de acordo, uma revisão, um ramo a sincronizar, o próximo item. Cada cartão traz a frase pronta para colar na conversa com o agente.</p>
+<div class="turns" id="dk-turns"></div></section>
+</section>
+
+<section class="view" id="dk-board">
+<div class="hero"><div class="wrap hero-in"><div class="hero-main"><span class="k">Distribuição · fase F2 Agendamento · 16 itens abertos</span>
+<h1 id="dk-board-h1">4 itens estão prontos e sem dono, e a Carla tem mais trabalho do que cota até quinta.</h1></div></div></div>
+<section class="blk wrap" id="dk-dist"><div class="hd"><h2 class="h2">Quem faz o quê</h2><span class="k" id="dk-board-n"></span></div>
+<p class="lede" id="dk-board-lede"></p>
+<div class="mode"><span class="k c-info" id="dk-mode-k"></span><span class="small mut" id="dk-mode-t"></span></div>
+<div class="filters"><label class="sr" for="dk-track">Frente</label><select id="dk-track"><option value="">Todas as frentes</option><option value="base">Base</option><option value="agenda">Agenda</option><option value="pag">Pagamentos</option><option value="notif">Notificações</option></select>
+<button type="button" class="btn alt" id="dk-suggest">Sugerir distribuição</button><span class="count m" id="dk-count"></span></div>
+<div id="dk-tray" aria-live="polite"></div>
+<div class="scroll" id="dk-variant"></div>
+<p class="small mut note">O estado de cada item não se arrasta: em andamento, em revisão e esperando de acordo vêm do ramo e do PR do item. O que se distribui aqui é o dono.</p>
+</section>
+</section>
+
+<section class="view" id="dk-scope">
+<div class="hero"><div class="wrap hero-in"><div class="hero-main"><span class="k">Escopo e acordos · 64 itens · política do time: líder, ou todos</span>
+<h1>Uma mudança de escopo espera o de acordo do líder há 1 dia, e o prazo de resposta vence hoje.</h1></div></div></div>
+<section class="blk wrap" id="dk-deals"><div class="hd"><h2 class="h2">Esperando o de acordo</h2><span class="k">3 propostas</span></div>
+<p class="lede">Mudança de escopo, de decisão ou de regra só entra na main com o de acordo que a política do time pede. A proposta é um PR aberto. Aqui aparece quem falta responder e há quanto tempo.</p>
+<div class="scroll"><table class="lg"><thead><tr><th>Mudança</th><th class="n">Custo</th><th>Quem precisa concordar</th><th>Espera</th><th></th></tr></thead><tbody id="dk-deal-rows"></tbody></table></div>
+</section>
+<section class="blk wrap" id="dk-sync"><div class="hd"><h2 class="h2">Propagação</h2><span class="k">3 mudanças nesta semana</span></div>
+<p class="lede">O que já teve o de acordo e entrou na main, e se o ramo de cada pessoa já carrega a mudança. Quem está atrás recebe o aviso ao abrir a sessão e em Sua vez.</p>
+<div class="scroll"><table class="lg"><thead><tr><th>Mudança</th><th>Brahm</th><th>Ana</th><th>Bruno</th><th>Carla</th></tr></thead><tbody>
+<tr><td class="wide"><b>A-019 saiu do escopo</b><p class="sub">D-031 · 5 de dezembro · de acordo do líder</p></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-warn"><span class="dot"></span>ramo de A-014 atrás</span></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-warn"><span class="dot"></span>ramo de N-004 atrás</span></td></tr>
+<tr><td class="wide"><b>Contrato de horários, versão 2</b><p class="sub">D-032 · 6 de dezembro · de acordo de todos</p></td><td><span class="st t-ok"><span class="dot"></span>autor</span></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-warn"><span class="dot"></span>ramo de N-004 atrás</span></td></tr>
+<tr><td class="wide"><b>Regra do kit: revisão por agente de outro fornecedor</b><p class="sub">4 de dezembro · de acordo do líder</p></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td><td><span class="st t-ok"><span class="dot"></span>em dia</span></td></tr>
+</tbody></table></div>
+<p class="small mut note">Os blocos que esta visão já tem hoje continuam abaixo: o mapa do escopo, o livro de mudanças e as decisões.</p>
+</section>
+</section>
+
+<section class="view" id="dk-cost">
+<div class="hero"><div class="wrap hero-in"><div class="hero-main"><span class="k">Custo e confiança · 4 contas, 3 fornecedores</span>
+<h1>Dividir está compensando: o time entrega 11 itens por semana, contra 4 de quem mais entrega sozinho.</h1></div></div></div>
+<section class="blk wrap" id="dk-pace"><div class="hd"><h2 class="h2">Ritmo do time</h2><span class="k">6 semanas</span></div>
+<p class="lede">Itens integrados por semana, por pessoa, e o tempo que o trabalho passa esperando. É a medida de que dividir vale a pena.</p>
+<div class="chart-row"><div class="panel"><div class="chart-h"><h3>Itens integrados por semana</h3><div class="lgd small" id="dk-wk-lgd"></div></div>
+<div class="scroll"><div class="wks" id="dk-wks"></div></div>
+<p class="small mut">Ana entrou em 9 de novembro, Bruno em 16 de novembro e Carla em 23 de novembro.</p></div>
+<div class="read"><span class="k">Onde o tempo fica</span>
+<div class="fact"><span>Da reserva do item à integração</span><b>1,8 dia</b></div>
+<div class="fact"><span>Espera por revisão</span><b>6 h</b></div>
+<div class="fact"><span>Espera por um de acordo</span><b>5 h</b></div>
+<div class="fact"><span>Parado por conflito ou ramo desatualizado</span><b>0,5 dia na semana</b></div>
+<div class="rule-t"><span class="k">Como ler</span><p class="small mut">Se a espera cresce mais que a entrega, dividir deixou de compensar. O remédio é item menor ou menos dependência entre as frentes, e não mais gente.</p></div></div></div>
+</section>
+<section class="blk wrap" id="dk-people"><div class="hd"><h2 class="h2">Capacidade e consumo por pessoa</h2><span class="k">7 dias</span></div>
+<p class="lede">Cada pessoa trabalha na própria conta. O painel soma o que o agente de cada uma registra ao fim da sessão e compara o trabalho em mãos com os dias que ela tem.</p>
+<div class="scroll"><table class="lg"><thead><tr><th>Pessoa</th><th>Agente e plano</th><th class="n">Sessões</th><th class="n">Tokens</th><th class="n">Itens em mãos</th><th>Carga até o fim da fase</th><th>Estado</th></tr></thead><tbody id="dk-people-rows"></tbody></table></div>
+<p class="small mut note">O painel não lê fatura nem cota de fornecedor nenhum, e ninguém compartilha login ou chave. Cota que acabou é aviso do próprio colaborador ao agente dele.</p>
+</section>
+<section class="blk wrap" id="dk-trust"><div class="hd"><h2 class="h2">Confiança por agente</h2><span class="k">desde o início da fase</span></div>
+<p class="lede">Todo PR passa pelas mesmas checagens, seja qual for o agente. Esta tabela mostra onde cada um tropeça, para escolher quem revisa o quê e para virar lição do projeto.</p>
+<div class="scroll"><table class="lg"><thead><tr><th>Agente</th><th>Quem usa</th><th class="n">PRs integrados</th><th class="n">Checagem falhou na 1ª vez</th><th class="n">Achados de revisão por PR</th><th>O que se repete</th></tr></thead><tbody>
+<tr><td class="id">Claude Code</td><td>Brahm, Carla</td><td class="n">19</td><td class="n">2</td><td class="n">0,9</td><td class="mut">nada acima do limite</td></tr>
+<tr><td class="id">Codex</td><td>Ana</td><td class="n">11</td><td class="n">2</td><td class="n">1,1</td><td class="mut">nada acima do limite</td></tr>
+<tr><td class="id">Gemini CLI</td><td>Bruno</td><td class="n">8</td><td class="n">4</td><td class="n">1,3</td><td><span class="st t-warn"><span class="dot"></span>cabeçalho de licença esquecido 3 vezes: virou lição L-007</span></td></tr>
+</tbody></table></div>
+<p class="small mut note">Números inventados para o exemplo. Eles não medem nenhum produto de verdade. A tabela serve para ajustar o processo, e não para comparar pessoas.</p>
+</section>
+</section>
+
+</main>
+<footer class="wrap"><p class="foot">Protótipo descartável do painel do Project Kit para squads, com dados inventados. Nada aqui lê ou muda um repositório de verdade: toda ação é simulada.</p><p class="foot">A barra escura no pé da página é do protótipo e não do painel. Ela troca a variante da distribuição e o modo das ações: publicado, em que a ação vira uma frase para o agente, ou local, em que o painel age pelo git de quem o abriu.</p></footer>
+<div class="toast" id="dk-toast" role="status" aria-live="polite"></div>
+<div class="proto" role="group" aria-label="Controles do protótipo">
+<span class="pk">Protótipo</span>
+<button type="button" id="pv-prev" aria-label="Variante anterior">←</button><span id="pv-name"></span><button type="button" id="pv-next" aria-label="Próxima variante">→</button>
+<span class="sepr" aria-hidden="true"></span>
+<span>Painel</span><button type="button" id="pm-pub" aria-pressed="true">Publicado</button><button type="button" id="pm-local" aria-pressed="false">Local</button>
+</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement, dk = document.querySelector('.dk');
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function num(n) { return String(n).replace('.', ','); }
+  function days(n) { return num(n) + (n === 1 ? ' dia' : ' dias'); }
+  function dot(cls, text) { return '<span class="st ' + cls + '"><span class="dot"></span>' + esc(text) + '</span>'; }
+
+  // ---- Os dados de exemplo. No painel de verdade eles vêm do inventário, dos ramos e dos PRs.
+  var LEADER = 'brahm';
+  var PEOPLE = [
+    { id: 'brahm', name: 'Brahm', ini: 'BR', role: 'Líder', agent: 'Claude Code', plan: 'Max', cap: 8, ses: 14, tok: '38 mi',
+      st: 't-ok', state: 'Ativo, última sessão há 20 min', next: 'B-022 Fuso horário em todas as datas' },
+    { id: 'ana', name: 'Ana', ini: 'AN', role: 'Colaboradora', agent: 'Codex', plan: 'Plus', cap: 6, ses: 11, tok: '21 mi',
+      st: 't-ok', state: 'Ativa, última sessão há 1 h', next: 'A-015 Remarcar e cancelar, quando B-021 integrar' },
+    { id: 'bruno', name: 'Bruno', ini: 'BU', role: 'Colaborador', agent: 'Gemini CLI', plan: 'Pro', cap: 6, ses: 9, tok: '17 mi',
+      st: 't-warn', state: 'Espera o de acordo do líder há 1 dia', next: 'P-008 Recibo em PDF, enquanto espera' },
+    { id: 'carla', name: 'Carla', ini: 'CA', role: 'Colaboradora', agent: 'Claude Code', plan: 'Pro', cap: 2, ses: 5, tok: '9 mi',
+      st: 't-bad', state: 'Sem cota até quinta, 10 de dezembro', next: 'N-005 Confirmação de presença' }
+  ];
+  var P = {}; PEOPLE.forEach(function (p) { P[p.id] = p; });
+  var TRACKS = [['base', 'Base'], ['agenda', 'Agenda'], ['pag', 'Pagamentos'], ['notif', 'Notificações']];
+  var ITEMS = [
+    { id: 'B-021', t: 'Contrato da API de horários', fr: 'base', d: 1.5, own: 'brahm', st: 'doing', note: 'Em andamento · PR 58, desde ontem' },
+    { id: 'B-022', t: 'Fuso horário em todas as datas', fr: 'base', d: 1, own: 'brahm', st: 'ready' },
+    { id: 'B-023', t: 'Permissões de recepção e de médico', fr: 'base', d: 2, own: null, st: 'ready' },
+    { id: 'A-014', t: 'Tela de marcar consulta', fr: 'agenda', d: 2, own: 'ana', st: 'doing', note: 'Em andamento · PR 61, há 3 h' },
+    { id: 'A-015', t: 'Remarcar e cancelar', fr: 'agenda', d: 1.5, own: 'ana', st: 'blocked', note: 'Depende de B-021 (Brahm)' },
+    { id: 'A-016', t: 'Lista de espera', fr: 'agenda', d: 2, own: null, st: 'blocked', note: 'Depende de A-014 (Ana)' },
+    { id: 'A-017', t: 'Agenda do dia para a recepção', fr: 'agenda', d: 1.5, own: null, st: 'ready' },
+    { id: 'A-018', t: 'Bloqueio de horários do médico', fr: 'agenda', d: 1, own: 'ana', st: 'review', note: 'Em revisão · PR 55, há 6 h' },
+    { id: 'P-007', t: 'Cobrança por Pix', fr: 'pag', d: 2, own: 'bruno', st: 'wait', note: 'Espera o de acordo · PR 57, há 1 dia' },
+    { id: 'P-008', t: 'Recibo em PDF', fr: 'pag', d: 1, own: 'bruno', st: 'ready' },
+    { id: 'P-009', t: 'Estorno de consulta cancelada', fr: 'pag', d: 1.5, own: 'bruno', st: 'blocked', note: 'Depende de P-007 e de A-015' },
+    { id: 'P-010', t: 'Relatório de caixa do dia', fr: 'pag', d: 1.5, own: null, st: 'ready' },
+    { id: 'N-004', t: 'Lembrete por WhatsApp na véspera', fr: 'notif', d: 2, own: 'carla', st: 'doing', stale: true, note: 'Parado há 2 dias · PR 59' },
+    { id: 'N-005', t: 'Confirmação de presença pelo paciente', fr: 'notif', d: 1.5, own: 'carla', st: 'ready' },
+    { id: 'N-006', t: 'Aviso de vaga na lista de espera', fr: 'notif', d: 1, own: null, st: 'blocked', note: 'Depende de A-016' },
+    { id: 'N-007', t: 'E-mail de boas-vindas', fr: 'notif', d: 0.5, own: null, st: 'ready' }
+  ];
+  var I = {}; ITEMS.forEach(function (it) { I[it.id] = it; });
+  var ORDER = { doing: 0, review: 1, wait: 2, ready: 3, blocked: 4 };
+  var SUGGEST = [
+    { id: 'N-004', to: 'brahm', why: 'Parado há 2 dias, e a Carla está sem cota até quinta. Brahm tem 5,5 dias livres.' },
+    { id: 'B-023', to: 'brahm', why: 'Frente Base, a mesma do contrato que ele está fechando.' },
+    { id: 'A-017', to: 'ana', why: 'Frente Agenda. Cabe: ela fica com 6 de 6 dias.' },
+    { id: 'P-010', to: 'bruno', why: 'Frente Pagamentos. Cabe: ele fica com 6 de 6 dias.' },
+    { id: 'N-007', to: 'carla', why: 'Meio dia de trabalho, para quando a cota dela voltar.' }
+  ];
+  var PHASES = [['F0 Fundação', 8, 0, 0, 0], ['F1 Cadastro', 12, 0, 0, 0], ['F2 Agendamento', 8, 1, 4, 11],
+    ['F3 Pagamento online', 0, 0, 0, 10], ['F4 Lançamento', 0, 0, 0, 10]];
+  var WEEKS = [['26 out', [3, 0, 0, 0]], ['2 nov', [4, 0, 0, 0]], ['9 nov', [3, 2, 0, 0]], ['16 nov', [3, 3, 2, 0]],
+    ['23 nov', [3, 3, 3, 1]], ['30 nov', [4, 3, 2, 2]]];
+  var TURNS = {
+    brahm: [
+      { c: 'c-warn', k: 'De acordo · mudança de escopo · espera há 1 dia, prazo hoje', h: 'Trocar boleto por Pix na cobrança',
+        p: 'Bruno propõe no item P-007. Custa 2 dias a mais e tira o item P-011 do escopo. Só você, ou todos os outros, podem dar o de acordo.',
+        say: 'Mostre a proposta do PR 57 e o que ela muda no plano.', act: 'Dar o de acordo', links: [['Ver em Escopo e acordos', '#dk-deals']] },
+      { c: 'c-bad', k: 'Redistribuir · 2 itens parados', h: 'Carla está sem cota até quinta',
+        p: 'N-004 está parado há 2 dias e N-005 ainda não começou. Você e a Ana têm folga nesta semana.',
+        say: 'Redistribua os itens da Carla até quinta.', act: 'Aplicar a sugestão', links: [['Abrir a distribuição', '#dk-board']] },
+      { c: 'c-info', k: 'Revisão · PR 55 da Ana · espera há 6 h', h: 'Bloqueio de horários do médico',
+        p: 'O agente dela é de outro fornecedor que o seu, então a sua revisão vale como revisão cruzada.',
+        say: 'Revise o PR 55.', act: 'Abrir a revisão' }
+    ],
+    ana: [
+      { c: 'c-warn', k: 'Sincronizar · o escopo mudou em 5 de dezembro', h: 'A-019 saiu do escopo (D-031)',
+        p: 'O seu ramo de A-014 ainda cita esse item. Sincronize antes de continuar, para o PR não voltar.',
+        say: 'Sincronize meu ramo com a main.', act: 'Sincronizar agora' },
+      { c: 'c-info', k: 'Revisão · PR 58 do Brahm', h: 'Contrato da API de horários',
+        p: 'O seu próximo item, A-015, depende deste contrato. A sua revisão destrava o seu próprio trabalho.',
+        say: 'Revise o PR 58.', act: 'Abrir a revisão' },
+      { c: 'c-ok', k: 'Próximo item · pronto e sem dono', h: 'A-017 Agenda do dia para a recepção',
+        p: 'É da frente em que você já trabalha e cabe na sua semana: você ficaria com 6 de 6 dias.',
+        say: 'Reserve o item A-017 para mim.', act: 'Pegar agora', links: [['Ver na distribuição', '#dk-board']] }
+    ],
+    bruno: [
+      { c: 'c-warn', k: 'Aguardando · de acordo do líder · há 1 dia', h: 'A sua proposta de Pix espera resposta',
+        p: 'O prazo de resposta do líder vence hoje. Enquanto isso, P-008 é seu e está pronto para começar.',
+        say: 'Comece o item P-008.', act: 'Começar P-008' },
+      { c: 'c-info', k: 'De acordo · dependência nova · basta 1 colega', h: 'Ana quer adicionar uma biblioteca de calendário',
+        p: 'Entra no item A-014. Não muda o prazo. A política do time pede o de acordo de um colega.',
+        say: 'Mostre a proposta do PR 60.', act: 'Dar o de acordo', links: [['Ver em Escopo e acordos', '#dk-deals']] }
+    ],
+    carla: [
+      { c: 'c-bad', k: 'Sem cota até quinta, 10 de dezembro', h: 'Os seus itens podem seguir com outra pessoa',
+        p: 'N-004 está parado há 2 dias. Devolver agora, com uma nota do ponto em que parou, evita que a fase espere por você.',
+        say: 'Devolva o item N-004 com uma nota de passagem.', act: 'Devolver agora', links: [['Ver na distribuição', '#dk-board']] },
+      { c: 'c-warn', k: 'Sincronizar · 2 mudanças desde a sua última sessão', h: 'O contrato de horários mudou (D-032)',
+        p: 'O seu ramo de N-004 está atrás de duas mudanças que já tiveram o de acordo.',
+        say: 'Sincronize meu ramo com a main.', act: 'Sincronizar agora' }
+    ]
+  };
+  var DEALS = [
+    { tag: 'Escopo', h: 'Trocar boleto por Pix na cobrança', sub: 'Bruno · PR 57 · item P-007 · tira P-011 do escopo', cost: '+2 dias',
+      rule: 'Líder, ou todos', who: [['ana', 't-ok', 'de acordo'], ['carla', 't-idle', 'não respondeu'], ['brahm', 't-warn', 'falta, é o líder']],
+      age: '1 dia', due: 'prazo de resposta: hoje', by: 'bruno', pr: 57, open: ['brahm', 'carla'] },
+    { tag: 'Dependência', h: 'Adicionar uma biblioteca de calendário', sub: 'Ana · PR 60 · item A-014', cost: '0',
+      rule: '1 colega', who: [['brahm', 't-idle', 'não respondeu'], ['bruno', 't-idle', 'não respondeu'], ['carla', 't-idle', 'não respondeu']],
+      age: '4 horas', due: 'sem prazo vencido', by: 'ana', pr: 60, open: ['brahm', 'bruno', 'carla'] },
+    { tag: 'Assumida', h: 'Horários em blocos de 15 minutos (D-033)', sub: 'Assumida pelo agente da Ana em A-014 · PR 61', cost: '0',
+      rule: '1 colega, ao aprovar o PR', who: [['brahm', 't-idle', 'não respondeu'], ['bruno', 't-idle', 'não respondeu'], ['carla', 't-idle', 'não respondeu']],
+      age: '3 horas', due: 'confirma-se com a aprovação do PR', by: 'ana', pr: 61, open: ['brahm', 'bruno', 'carla'] }
+  ];
+  var VARIANTS = [['D', 'Sugestão e quadro'], ['A', 'Quadro por pessoa'], ['B', 'Fluxo por frente'], ['C', 'Sugestão do agente']];
+
+  // ---- O estado do protótipo, todo em memória.
+  var me = LEADER, mode = 'pub', variant = 0, track = '', pending = {};
+  try {
+    var q = (/[?&]variant=([A-Da-d])/.exec(location.search) || [])[1];
+    if (q) variant = 'DABC'.indexOf(q.toUpperCase());
+  } catch (err) {}
+
+  function own(it) { return it.id in pending ? pending[it.id] : it.own; }
+  function load(pid, after) { return ITEMS.reduce(function (s, it) { return s + ((after ? own(it) : it.own) === pid ? it.d : 0); }, 0); }
+  function shown() { return ITEMS.filter(function (it) { return !track || it.fr === track; }); }
+  function sorted(list) { return list.slice().sort(function (a, b) { return ORDER[a.st] - ORDER[b.st]; }); }
+  function stateOf(it) {
+    if (it.st === 'ready') return dot('t-idle', 'Pronto para começar');
+    if (it.st === 'blocked') return '<span class="st t-idle">' + esc(it.note) + '</span>';
+    return dot(it.stale ? 't-bad' : it.st === 'doing' ? 't-info' : 't-warn', it.note);
+  }
+  function av(pid, small) {
+    return pid ? '<span class="av p-' + pid + (small ? ' sm' : '') + '" aria-hidden="true">' + P[pid].ini + '</span>'
+      : '<span class="av none' + (small ? ' sm' : '') + '" aria-hidden="true">?</span>';
+  }
+  function meter(value, cap) {
+    var over = value > cap;
+    return '<div class="meter"><span' + (over ? ' class="over"' : '') + ' style="width:' + Math.min(100, Math.round(value / cap * 100)) + '%"></span></div>';
+  }
+
+  // Quem pode mover o quê: o líder distribui; os demais pegam um item pronto sem dono ou devolvem um seu.
+  function refuse(it, to) {
+    var cur = own(it);
+    if (me === LEADER || to === cur) return '';
+    if (cur === null && to === me) return it.st === 'blocked' ? 'Este item ainda depende de outro. Ele só pode ser reservado quando destravar.' : '';
+    if (cur === me && to === null) return '';
+    return 'Só o líder distribui itens de outra pessoa. Você pode pegar um item pronto e sem dono, ou devolver um seu.';
+  }
+  function move(id, to) {
+    var it = I[id], why = refuse(it, to);
+    if (why) toast(why);
+    else if (to === it.own) delete pending[id];
+    else pending[id] = to;
+    render();
+  }
+  function sentence() {
+    var ids = Object.keys(pending);
+    if (me === LEADER) {
+      return 'Distribua os itens assim: ' + ids.map(function (id) {
+        return id + (pending[id] ? ' para ' + P[pending[id]].name : ' sem dono');
+      }).join('; ') + '.';
+    }
+    return ids.map(function (id) {
+      return pending[id] ? 'Reserve o item ' + id + ' para mim.' : 'Devolva o item ' + id + ' com uma nota de passagem.';
+    }).join(' ');
+  }
+  var toastTimer;
+  function toast(text) {
+    var el = $('dk-toast');
+    el.textContent = text;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.textContent = ''; }, 6000);
+  }
+
+  // ---- Hoje.
+  function renderToday() {
+    $('dk-phs').innerHTML = PHASES.map(function (ph, i) {
+      var n = ph[1] + ph[2] + ph[3] + ph[4], segs = '';
+      [['done', ph[1]], ['review', ph[2]], ['started', ph[3]], ['missing', ph[4]]].forEach(function (s) {
+        for (var j = 0; j < s[1]; j++) segs += '<span class="sg sg-' + s[0] + '"></span>';
+      });
+      return '<div class="ph' + (i === 2 ? ' here' : '') + '" style="flex:' + n + ' 1 72px" title="' + ph[0] + '"><div class="sgs">' + segs +
+        '</div><span class="k">' + ph[0] + '</span></div>';
+    }).join('');
+    $('dk-team').innerHTML = PEOPLE.map(function (p) {
+      var cur = ITEMS.filter(function (it) { return it.own === p.id && it.st !== 'ready' && it.st !== 'blocked'; })[0];
+      return '<div class="mate"><div class="mate-who">' + av(p.id) + '<div><b>' + p.name + '</b><span class="sub">' + p.role + ' · ' +
+        p.agent + ', ' + p.plan + '</span></div></div>' +
+        '<div><span class="k">Em andamento</span><h3>' + (cur ? cur.id + ' ' + esc(cur.t) : 'Nada reservado') + '</h3>' +
+        (cur ? '<span class="small mut">' + esc(cur.note) + '</span>' : '') + '</div>' +
+        '<div><span class="k">Em seguida</span><span>' + esc(p.next) + '</span></div>' +
+        '<div><span class="k">Estado</span>' + dot(p.st, p.state) + '</div></div>';
+    }).join('');
+  }
+  function renderTurns() {
+    var list = TURNS[me];
+    $('dk-hello').textContent = P[me].name + ', ' + (list.length === 1 ? 'uma coisa espera' : list.length + ' coisas esperam') +
+      ' por você. O resto do time segue sem depender disso.';
+    $('dk-turn-n').textContent = 'vendo como ' + P[me].name + ' · ' + list.length + (list.length === 1 ? ' item' : ' itens');
+    $('dk-turns').innerHTML = list.map(function (t) {
+      var links = (t.links || []).map(function (l) { return '<a href="' + l[1] + '">' + l[0] + '</a>'; }).join('');
+      return '<article class="turn"><span class="k ' + t.c + '">' + esc(t.k) + '</span><h3>' + esc(t.h) + '</h3><p class="mut">' + esc(t.p) + '</p>' +
+        (links ? '<div class="links">' + links + '</div>' : '') +
+        '<div class="say"><span class="m">' + esc(t.say) + '</span>' +
+        (mode === 'local' ? '<button type="button" class="btn" data-sim="' + esc(t.act) + '">' + esc(t.act) + '</button>' : '') +
+        '<button type="button" class="btn alt" data-copy="' + esc(t.say) + '" data-done="Copiado">Copiar frase</button></div></article>';
+    }).join('');
+  }
+
+  // ---- Distribuição.
+  function ownerSelect(it, label) {
+    var cur = own(it), opts = '<option value=""' + (cur === null ? ' selected' : '') + '>Sem dono</option>';
+    PEOPLE.forEach(function (p) { opts += '<option value="' + p.id + '"' + (cur === p.id ? ' selected' : '') + '>' + p.name + '</option>'; });
+    return '<label class="sr" for="own-' + it.id + '">' + label + ' ' + it.id + '</label><select id="own-' + it.id + '" data-own="' + it.id + '">' + opts + '</select>';
+  }
+  function card(it, withOwner) {
+    return '<article class="card' + (it.st === 'blocked' ? ' blocked' : '') + (it.id in pending ? ' moved' : '') + '" draggable="' + !withOwner +
+      '" data-id="' + it.id + '"><div class="card-h">' + (withOwner ? av(own(it), true) : '') + '<span>' + it.id + '</span><span class="d">' + days(it.d) +
+      '</span></div><p class="card-t">' + esc(it.t) + '</p>' + stateOf(it) + ownerSelect(it, withOwner ? 'Dono de' : 'Mover') + '</article>';
+  }
+  function variantA() {
+    function lane(p) {
+      var pid = p ? p.id : null, list = sorted(shown().filter(function (it) { return own(it) === pid; })), head;
+      if (p) {
+        var v = load(pid, true);
+        head = '<div class="lane-who">' + av(pid) + '<div><b>' + p.name + '</b><span class="sub">' + p.role + ' · ' + p.agent + ', ' + p.plan + '</span></div></div>' +
+          '<div class="load">' + meter(v, p.cap) + '<span class="m small ' + (v > p.cap ? 'c-bad' : 'mut') + '">' + num(v) + ' de ' + days(p.cap) + '</span></div>' +
+          dot(p.st, p.state);
+      } else {
+        var ready = list.filter(function (it) { return it.st === 'ready'; }).length;
+        head = '<div class="lane-who">' + av(null) + '<div><b>Sem dono</b><span class="sub">a fila do time</span></div></div>' +
+          '<span class="small mut">' + ready + (ready === 1 ? ' pronto' : ' prontos') + ', ' + (list.length - ready) + ' esperando outro item</span>';
+      }
+      return '<section class="lane" data-lane="' + (pid || '') + '" aria-label="' + (p ? 'Itens de ' + p.name : 'Itens sem dono') + '"><div class="lane-h">' +
+        head + '</div>' + list.map(function (it) { return card(it, false); }).join('') + '</section>';
+    }
+    return '<div class="board">' + lane(null) + PEOPLE.map(lane).join('') + '</div>';
+  }
+  function variantB() {
+    var cols = [['Pronto para começar', ['ready']], ['Em andamento', ['doing']], ['Em revisão ou esperando de acordo', ['review', 'wait']],
+      ['Depende de outro item', ['blocked']]];
+    var html = '<div class="flow"><span class="k">Frente</span>' + cols.map(function (c) { return '<span class="k">' + c[0] + '</span>'; }).join('');
+    TRACKS.forEach(function (tr) {
+      if (track && track !== tr[0]) return;
+      var list = ITEMS.filter(function (it) { return it.fr === tr[0]; });
+      var free = list.filter(function (it) { return own(it) === null; }).length;
+      html += '<div class="flow-n"><b>' + tr[1] + '</b><span class="small mut">' + list.length + ' itens' + (free ? ', ' + free + ' sem dono' : '') + '</span></div>';
+      cols.forEach(function (c) {
+        html += '<div class="flow-c">' + list.filter(function (it) { return c[1].indexOf(it.st) >= 0; })
+          .map(function (it) { return card(it, true); }).join('') + '</div>';
+      });
+    });
+    return html + '</div>';
+  }
+  function variantC() {
+    var rows = SUGGEST.filter(function (s) { return !track || I[s.id].fr === track; }).map(function (s) {
+      var it = I[s.id], taken = own(it) === s.to;
+      return '<tr><td class="id">' + it.id + '</td><td class="wide"><b>' + esc(it.t) + '</b><p class="sub">' + days(it.d) + ' · hoje com ' +
+        (it.own ? P[it.own].name : 'ninguém') + '</p></td><td class="wide"><p>' + esc(s.why) + '</p></td><td>' + ownerSelect(it, 'Dono de') + '</td><td>' +
+        (taken ? dot('t-info', 'na lista') : '<button type="button" class="btn alt" data-take="' + it.id + '">Aceitar</button>') + '</td></tr>';
+    }).join('');
+    var queue = shown().filter(function (it) { return it.own === null && it.st === 'blocked'; }).map(function (it) {
+      return '<div class="it"><span class="mk mk-missing"></span><span class="nm"><b>' + it.id + '</b> ' + esc(it.t) + '<span class="why">' + esc(it.note) +
+        '. Fica na fila até destravar.</span></span><span class="tg">' + days(it.d) + '</span></div>';
+    }).join('');
+    var ba = PEOPLE.map(function (p) {
+      var a = load(p.id, false), b = load(p.id, true);
+      return '<div class="ba"><span class="nm"><span>' + p.name + '</span><span class="m small ' + (b > p.cap ? 'c-bad' : 'mut') + '">' + num(a) + ' → ' + num(b) +
+        ' de ' + days(p.cap) + '</span></span><span class="k">antes</span>' + meter(a, p.cap) + '<span class="k">depois</span>' + meter(b, p.cap) + '</div>';
+    }).join('');
+    return '<div class="plan"><div class="plan-t"><div class="scroll"><table class="pt"><thead><tr><th>Item</th><th></th><th>Por que esta pessoa</th>' +
+      '<th>Dono</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (queue ? '<div class="sub-h"><span class="k">Ficam sem dono por enquanto</span>' + queue + '</div>' : '') + '</div>' +
+      '<div class="panel"><h3>Carga de cada pessoa, antes e depois</h3><div>' + ba + '</div><p class="small mut">Dias de trabalho em mãos contra os dias que a pessoa tem até o fim da fase.</p>' +
+      '<button type="button" class="btn" id="dk-take-all">Aceitar a sugestão inteira</button></div></div>';
+  }
+  // A forma escolhida em 2026-12-07 (D-029): a sugestão do agente em cima, o quadro por pessoa embaixo.
+  function variantD() {
+    var rows = SUGGEST.filter(function (s) { return (!track || I[s.id].fr === track) && I[s.id].own !== s.to; }).map(function (s) {
+      var it = I[s.id];
+      return '<tr><td class="id">' + it.id + '</td><td class="wide"><b>' + esc(it.t) + '</b><p class="sub">' + days(it.d) + ' · hoje com ' +
+        (it.own ? P[it.own].name : 'ninguém') + '</p></td><td>' + av(s.to, true) + ' <b>' + P[s.to].name + '</b></td><td class="wide"><p>' + esc(s.why) +
+        '</p></td><td>' + (own(it) === s.to ? dot('t-info', 'na lista') : '<button type="button" class="btn alt" data-take="' + it.id + '">Aceitar</button>') + '</td></tr>';
+    }).join('');
+    return '<div class="panel sug"><div class="sug-h"><div><h3>Sugestão do agente</h3><p class="small mut">Pela frente em que cada pessoa já trabalha e pelos dias que ela tem.</p></div>' +
+      (rows ? '<button type="button" class="btn" id="dk-take-all">Aceitar a sugestão inteira</button>' : '') + '</div>' +
+      (rows ? '<div class="scroll"><table class="pt"><thead><tr><th>Item</th><th></th><th>Para</th><th>Por quê</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<p class="mut">O agente não tem nada a sugerir agora. O quadro abaixo mostra a distribuição como está.</p>') + '</div>' + variantA();
+  }
+  function renderBoard() {
+    var free = ITEMS.filter(function (it) { return own(it) === null; }).length, lead = me === LEADER;
+    $('dk-board-n').textContent = ITEMS.length + ' itens abertos · ' + free + ' sem dono · vendo como ' + P[me].name;
+    $('dk-board-lede').textContent = [
+      lead ? 'O agente propõe quem pega o quê, com o motivo. Você aceita a sugestão, inteira ou item a item, e ajusta arrastando no quadro.'
+        : 'A sugestão inteira é do líder. Você pode pegar um item pronto e sem dono, arrastando para a sua coluna, ou devolver um seu.',
+      lead ? 'Arraste um item para uma pessoa, ou use o menu do cartão. A barra de cada coluna mostra se o trabalho cabe nos dias que a pessoa tem.'
+        : 'Você pode pegar um item pronto e sem dono, arrastando para a sua coluna, ou devolver um seu. Distribuir o trabalho dos outros é do líder.',
+      'Os itens andam da esquerda para a direita sozinhos, conforme o ramo e o PR de cada um. Aqui você escolhe o dono de cada item no menu do cartão.',
+      'O agente propõe quem pega o quê, pela frente em que cada pessoa já trabalha e pelos dias que ela tem. Você aceita, troca o dono ou ignora.'
+    ][variant];
+    $('dk-mode-k').textContent = mode === 'pub' ? 'Painel publicado' : 'Painel local';
+    $('dk-mode-t').textContent = mode === 'pub'
+      ? 'A página não muda o projeto. Ela junta as mudanças e monta a frase para você colar na conversa com o seu agente.'
+      : 'Aberto com dashboard.py --serve, o painel pede as mudanças ao seu git, com o seu login. O de acordo e as checagens continuam valendo.';
+    $('dk-count').textContent = 'variante ' + VARIANTS[variant][0] + ' · ' + VARIANTS[variant][1];
+    $('dk-variant').innerHTML = [variantD, variantA, variantB, variantC][variant]();
+    $('pv-name').textContent = VARIANTS[variant][0] + ' · ' + VARIANTS[variant][1];
+  }
+  function renderTray() {
+    var ids = Object.keys(pending), el = $('dk-tray');
+    if (!ids.length) {
+      el.innerHTML = '<div class="tray empty">Nenhuma mudança por aplicar. O que você mover aparece aqui antes de valer.</div>';
+      return;
+    }
+    var warn = PEOPLE.filter(function (p) { return load(p.id, true) > p.cap && load(p.id, true) > load(p.id, false); }).map(function (p) {
+      return '<p class="small c-bad">' + p.name + ' passa a ter ' + num(load(p.id, true)) + ' de ' + days(p.cap) + '. Não cabe até o fim da fase.</p>';
+    }).join('');
+    var say = sentence(), lead = me === LEADER;
+    el.innerHTML = '<div class="tray"><div class="tray-l"><span class="k c-info">Mudanças por aplicar · ' + ids.length + '</span><ul>' + ids.map(function (id) {
+      var it = I[id];
+      return '<li><span><b class="m small">' + id + '</b> ' + esc(it.t) + ': ' + (it.own ? P[it.own].name : 'sem dono') + ' → <b>' +
+        (pending[id] ? P[pending[id]].name : 'sem dono') + '</b></span><button type="button" data-undo="' + id + '">desfazer</button></li>';
+    }).join('') + '</ul>' + warn + '</div><div class="tray-r"><div class="say"><span class="m">' + esc(say) + '</span>' +
+      (mode === 'local' ? '<button type="button" class="btn" id="dk-apply">Aplicar agora</button>' : '') +
+      '<button type="button" class="btn' + (mode === 'local' ? ' alt' : '') + '" data-copy="' + esc(say) + '" data-done="Copiado">Copiar frase</button></div>' +
+      '<p class="small mut">' + (mode === 'pub'
+        ? 'Cole na conversa com o seu agente. ' + (lead ? 'Ele registra a distribuição em um PR e o painel mostra o resultado depois da integração.'
+          : 'Ele cria o ramo do item e abre o PR em rascunho, que é o sinal de que o item é seu.')
+        : (lead ? 'O painel abre um PR de distribuição com estas mudanças. O seu de acordo já está dado. Falta a aprovação de um colega, como em todo PR.'
+          : 'O painel cria o ramo do item e abre o PR em rascunho com o seu login.')) + '</p></div></div>';
+  }
+  function renderPeople() {
+    $('dk-people-rows').innerHTML = PEOPLE.map(function (p) {
+      var v = load(p.id, false), n = ITEMS.filter(function (it) { return it.own === p.id; }).length;
+      return '<tr><td class="id">' + p.name + '</td><td>' + p.agent + ', ' + p.plan + '</td><td class="n">' + p.ses + '</td><td class="n">' + p.tok +
+        '</td><td class="n">' + n + '</td><td><span class="m small ' + (v > p.cap ? 'c-bad' : '') + '">' + num(v) + ' de ' + days(p.cap) + '</span>' + meter(v, p.cap) +
+        '</td><td>' + dot(p.st, p.state) + '</td></tr>';
+    }).join('');
+  }
+  function renderDeals() {
+    $('dk-deal-rows').innerHTML = DEALS.map(function (d) {
+      var say = 'Mostre a proposta do PR ' + d.pr + ' e o que ela muda no plano.', act;
+      if (d.by === me) act = '<span class="small mut">É a sua proposta.</span>';
+      else if (d.open.indexOf(me) < 0) act = '<span class="small mut">Você já respondeu.</span>';
+      else act = (mode === 'local' ? '<button type="button" class="btn" data-sim="Dar o de acordo">Dar o de acordo</button> ' : '') +
+        '<button type="button" class="btn alt" data-copy="' + esc(say) + '" data-done="Copiado">Copiar frase</button>';
+      return '<tr><td class="wide"><span class="tg">' + d.tag.toUpperCase() + '</span><b>' + esc(d.h) + '</b><p class="sub">' + esc(d.sub) + '</p></td>' +
+        '<td class="n m">' + d.cost + '</td><td><div class="deal-who"><span class="k">' + d.rule + '</span>' + d.who.map(function (w) {
+          return dot(w[1], P[w[0]].name + ': ' + w[2]);
+        }).join('') + '</div></td><td><b>' + d.age + '</b><p class="sub">' + d.due + '</p></td><td>' + act + '</td></tr>';
+    }).join('');
+  }
+  function renderCost() {
+    $('dk-wk-lgd').innerHTML = PEOPLE.map(function (p, i) { return '<span class="st"><span class="sq sq-' + (i + 1) + '"></span>' + p.name + '</span>'; }).join('');
+    $('dk-wks').innerHTML = WEEKS.map(function (w) {
+      var total = w[1].reduce(function (a, b) { return a + b; }, 0), bars = '';
+      for (var i = 3; i >= 0; i--) if (w[1][i]) bars += '<span class="sq-' + (i + 1) + '" style="height:' + w[1][i] * 12 + 'px"></span>';
+      return '<div class="wk"><div class="wk-b" style="gap:2px">' + bars + '</div><b>' + total + '</b><i>' + w[0] + '</i></div>';
+    }).join('');
+  }
+  function render() { renderBoard(); renderTray(); renderPeople(); }
+  function renderAll() { renderTurns(); renderDeals(); render(); }
+
+  // ---- O tema: segue o sistema até o leitor escolher.
+  var themeBtn = $('dk-theme'), themes = ['auto', 'light', 'dark'], themeNames = { auto: 'automático', light: 'claro', dark: 'escuro' };
+  function theme() { try { var v = localStorage.getItem('dk-theme'); return themes.indexOf(v) < 0 ? 'auto' : v; } catch (e) { return 'auto'; } }
+  function showTheme(v) {
+    if (v === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', v);
+    themeBtn.textContent = 'Tema: ' + themeNames[v];
+  }
+  showTheme(theme());
+  themeBtn.addEventListener('click', function () {
+    var v = themes[(themes.indexOf(root.getAttribute('data-theme') || 'auto') + 1) % 3];
+    try { localStorage.setItem('dk-theme', v); } catch (err) {}
+    showTheme(v);
+  });
+
+  // ---- As visões: uma por vez, como no painel de hoje.
+  var views = [].slice.call(dk.querySelectorAll('.view')), tabs = [].slice.call(dk.querySelectorAll('.tab'));
+  function go(id, scroll) {
+    var el = id ? $(id) : null, view = el && el.closest('.view');
+    if (!view) return false;
+    views.forEach(function (v) { v.classList.toggle('on', v === view); });
+    tabs.forEach(function (tab) {
+      var on = tab.getAttribute('href') === '#' + view.id;
+      tab.classList.toggle('on', on);
+      if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+    if (scroll) { if (el === view) window.scrollTo(0, 0); else el.scrollIntoView(); }
+    return true;
+  }
+  function copy(button) {
+    var text = button.getAttribute('data-copy');
+    button.dataset.label = button.dataset.label || button.textContent;
+    function done() { button.textContent = button.dataset.done; setTimeout(function () { button.textContent = button.dataset.label; }, 1600); }
+    function byHand() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { if (document.execCommand('copy')) done(); } catch (err) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, byHand);
+    else byHand();
+  }
+  function setVariant(n) {
+    variant = (n + VARIANTS.length) % VARIANTS.length;
+    try { history.replaceState(null, '', '?variant=' + VARIANTS[variant][0] + '#dk-board'); } catch (err) {}
+    go('dk-board', false);
+    render();
+  }
+  function setMode(m) {
+    mode = m;
+    $('pm-pub').setAttribute('aria-pressed', String(m === 'pub'));
+    $('pm-local').setAttribute('aria-pressed', String(m === 'local'));
+    renderAll();
+  }
+
+  var meSel = $('dk-me');
+  meSel.innerHTML = PEOPLE.map(function (p) { return '<option value="' + p.id + '">' + p.name + (p.id === LEADER ? ' (líder)' : '') + '</option>'; }).join('');
+  meSel.addEventListener('change', function () { me = meSel.value; pending = {}; renderAll(); });
+  $('dk-track').addEventListener('change', function (e) { track = e.target.value; render(); });
+  $('dk-suggest').addEventListener('click', function () {
+    var skipped = 0;
+    SUGGEST.forEach(function (s) { if (refuse(I[s.id], s.to)) skipped++; else if (s.to !== I[s.id].own) pending[s.id] = s.to; });
+    if (skipped) toast('A sugestão inteira é do líder. Entraram só os itens que você mesmo pode pegar.');
+    render();
+  });
+  $('pv-prev').addEventListener('click', function () { setVariant(variant - 1); });
+  $('pv-next').addEventListener('click', function () { setVariant(variant + 1); });
+  $('pm-pub').addEventListener('click', function () { setMode('pub'); });
+  $('pm-local').addEventListener('click', function () { setMode('local'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    setVariant(variant + (e.key === 'ArrowRight' ? 1 : -1));
+  });
+
+  dk.addEventListener('click', function (e) {
+    var t = e.target, link = t.closest('a[href^="#dk-"]'), b;
+    if (link && go(link.getAttribute('href').slice(1), true)) {
+      e.preventDefault();
+      try { history.pushState(null, '', link.getAttribute('href')); } catch (err) {}
+    }
+    if ((b = t.closest('[data-copy]'))) copy(b);
+    if ((b = t.closest('[data-undo]'))) { delete pending[b.getAttribute('data-undo')]; render(); }
+    if ((b = t.closest('[data-take]'))) { var s = SUGGEST.filter(function (x) { return x.id === b.getAttribute('data-take'); })[0]; move(s.id, s.to); }
+    if (t.closest('#dk-take-all')) $('dk-suggest').click();
+    if ((b = t.closest('[data-sim]'))) toast('Simulado: "' + b.getAttribute('data-sim') + '". No painel local isto roda pelo seu git e pelo seu login no serviço de repositório.');
+    if (t.closest('#dk-apply')) {
+      var n = Object.keys(pending).length, lead = me === LEADER;
+      Object.keys(pending).forEach(function (id) { I[id].own = pending[id]; if (I[id].stale) { I[id].stale = false; I[id].note = 'Passado adiante com nota · PR 59'; } });
+      pending = {};
+      toast(lead ? 'Simulado: um PR de distribuição com ' + n + (n === 1 ? ' mudança' : ' mudanças') + ', aberto pelo seu git. Ele entra com a aprovação de um colega.'
+        : 'Simulado: ramo do item criado e PR em rascunho aberto com o seu login.');
+      render();
+    }
+  });
+  dk.addEventListener('change', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-own');
+    if (id) move(id, e.target.value || null);
+  });
+  // Arrastar um cartão para a coluna de uma pessoa (variante A). O menu do cartão faz o mesmo sem o mouse.
+  var dragged = null;
+  dk.addEventListener('dragstart', function (e) {
+    var c = e.target.closest && e.target.closest('.card[draggable="true"]');
+    if (!c) return;
+    dragged = c.getAttribute('data-id');
+    try { e.dataTransfer.setData('text/plain', dragged); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+  });
+  dk.addEventListener('dragover', function (e) {
+    var l = e.target.closest && e.target.closest('.lane');
+    if (!l || !dragged) return;
+    e.preventDefault();
+    [].forEach.call(dk.querySelectorAll('.lane.over'), function (x) { if (x !== l) x.classList.remove('over'); });
+    l.classList.add('over');
+  });
+  dk.addEventListener('drop', function (e) {
+    var l = e.target.closest && e.target.closest('.lane');
+    if (!l || !dragged) return;
+    e.preventDefault();
+    move(dragged, l.getAttribute('data-lane') || null);
+    dragged = null;
+  });
+  dk.addEventListener('dragend', function () {
+    dragged = null;
+    [].forEach.call(dk.querySelectorAll('.lane.over'), function (x) { x.classList.remove('over'); });
+  });
+
+  dk.classList.add('js');
+  renderToday(); renderCost(); renderAll();
+  if (!go(location.hash.slice(1), true)) go(variant ? 'dk-board' : 'dk-today', false);
+  window.addEventListener('hashchange', function () { go(location.hash.slice(1), true) || go('dk-today', true); });
+})();
+</script>
+</body>
+</html>
