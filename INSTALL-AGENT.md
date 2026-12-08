@@ -129,6 +129,12 @@ If the maker told you to decide, go on with what you assumed. The kit
 sets up every agent it supports, so the maker can change agents later;
 pass `--tools` with your own name only if they want just one.
 
+When the folder is a clone of a team's Co-op project (it has
+`docs/team.toml` with the kit) and the maker is joining it, the whole
+installation is `"$KIT/install.sh" join .`: it changes no file of the
+project. If it says they are not a member yet, tell them the leader runs
+`coop-kit member add THEIR_LOGIN` first.
+
 ## 4. Run the installer
 
 ```sh

@@ -12,6 +12,8 @@ record_sessions = true            # false: no session of anyone is recorded for 
 handle = "{{LEADER}}"             # the login on the repository service
 language = "{{OWNER_LANGUAGE}}"   # the language of this person's reports
 timezone = "{{TIMEZONE}}"
+# agent = "claude"                # the coding agent this person uses, for the cross review
+# days_per_week = 5               # the days a week this person has for the project (D-028)
 
 # Who gives the agreement, per class of change. `leader` is the leader,
 # who also counts when they are the author; `all` is all the others;
@@ -31,3 +33,9 @@ assumed = "peers:1"
 proposal_days = 2                 # above this price, a change of scope goes first as a proposal
 response_days = 1                 # working days the leader has to answer a proposal
 stale_days = 2                    # the wait from which a proposal counts as stalled
+
+# Whose account pays the automatic review in the CI (D-031): with one member,
+# theirs; when another joins, the team chooses it with the agreement of all
+# (the review_account class), and that person saves the secret.
+[review]
+paid_by = "{{LEADER}}"

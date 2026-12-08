@@ -44,7 +44,7 @@ was not specified, and to keep the records.
    | A task arrives, before the first change | `plan-task-set` |
    | The behaviour of an item is not fully defined | `specify-work` |
    | The owner decides, or a task conflicts with a decision | `record-decision` |
-   | In a team, others must agree to a change | `propose-change` |
+   | In a team: others must agree, or a member joins | `propose-change`, `join-project` |
    | Something is left undone, or moves to a later phase | `defer-work` |
    | Before calling behaviour done | `validate-against-reference` |
    | You take a deliberate shortcut in code | `ponytail-debt` |

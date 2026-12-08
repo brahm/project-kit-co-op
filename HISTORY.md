@@ -7,6 +7,25 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.5.0 (unreleased)
+
+* Added: `coop-kit member add|remove|leader|payer LOGIN` changes the team
+  in `docs/team.toml` and `.github/CODEOWNERS` for a pull request, asks
+  whose account pays the automatic review when the second member joins,
+  and protects `main` again when the team grows (S-049, S-034) (#40).
+* Added: `coop-kit join` and the skill `join-project` prepare a
+  collaborator and a machine for a team project without changing a file
+  of it (S-029) (#40).
+* Added: A member of `docs/team.toml` may declare `days_per_week` and
+  `agent`, and `[review] paid_by` names whose account pays the review
+  (D-050, S-065) (#40).
+* Changed: `write-setup-wizard` separates the project's steps from each
+  member's (S-035) (#40).
+* Fixed: Logins are compared without their case where they decide an
+  agreement, and two spellings of one handle are refused (B-038);
+  `update` and `existing` refuse `--member` on a project with the kit
+  (B-016) (#40).
+
 ## Changes in 0.4.0 (2026-12-08)
 
 * Fixed: In a team, a pull request could rewrite the workflow of its own
