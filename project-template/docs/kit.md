@@ -8,7 +8,7 @@ project, and how the project and the template stay in step.
 | | |
 | --- | --- |
 | Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
-| Kit version | 0.3.0 |
+| Kit version | 0.4.0 |
 | Original | Project Kit 1.23.1 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit
@@ -152,9 +152,11 @@ ruleset `coop-kit: main` of steps 2 and 3, and the ruleset of step 4. By hand, t
    only through a pull request, never by a direct push.
 4. The CI records the dashboard's history on the branch `kit-data`
    (`docs/dashboard/README.md`). A ruleset `coop-kit: kit-data` on
-   `refs/heads/kit-data` restricts creation, updates, deletion and force
-   pushes, with GitHub Actions and the repository's admins as the only
-   bypass, so that no collaborator rewrites that history outside review.
+   `refs/heads/kit-data` blocks its deletion and force pushes, so that
+   no collaborator rewrites that history; a commit someone adds stays
+   in it. In an organization it also restricts creation and updates,
+   with GitHub Actions and the repository's admins as the only bypass.
+   GitHub takes an app as a bypass only there.
 
 GitHub Free has no rulesets for private repositories. There the review
 still comments on every pull request, but cannot stop a merge; making the
