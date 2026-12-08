@@ -276,7 +276,7 @@ stale_days = 2                    # the wait from which a proposal counts as sta
 ```
 
 How to read the policy: `leader` is the leader, who also counts when
-they are the author; `all` is all the other collaborators; `majority`
+they are the author; `all` is all the other collaborators, the leader left out once a policy that names the leader is past `response_days` (D-048); `majority`
 is most of them; `peers:N` is any N others. The author never counts as
 a peer. Besides the agreement, every PR of a team of two or more gets
 the approval of another person, which the protection of `main`

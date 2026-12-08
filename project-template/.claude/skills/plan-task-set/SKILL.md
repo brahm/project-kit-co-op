@@ -47,7 +47,8 @@ written plan.
    first): a goal too vague to plan (`interview-owner`), a screen or rule
    the owner has not seen (`build-prototype`), a bug whose cause is not
    obvious (`diagnose-bug`),
-   a step only the owner can take (`write-setup-wizard`).
+   a step only the owner can take (`write-setup-wizard`), and in a team
+   a change that others must agree to (`propose-change`).
 7. **Prioritize.** Order the pieces:
    1. what the owner said comes first;
    2. what unblocks other pieces;

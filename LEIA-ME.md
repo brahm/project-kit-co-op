@@ -134,7 +134,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 
 | Pasta | O que é | Para quê |
 | --- | --- | --- |
-| `project-template/` | Um repositório para começar projetos novos: `AGENTS.md` (a fonte única das regras), `CLAUDE.md` apontando para ele, `docs/` (objetivos, decisões, arquitetura, roteiro, verificação, padrões de engenharia, especificações, inventário, pendências, log do projeto, lições, estilo de escrita, painel e o Second Brain), `HISTORY.md`, `CONTRIBUTING.md`, 22 skills, hooks de sessão, scripts, modelos de PR e de issue, CI com revisão automática de cada pull request, `REUSE.toml` e `init-project.sh` | Cada repositório novo |
+| `project-template/` | Um repositório para começar projetos novos: `AGENTS.md` (a fonte única das regras), `CLAUDE.md` apontando para ele, `docs/` (objetivos, decisões, arquitetura, roteiro, verificação, padrões de engenharia, especificações, inventário, pendências, log do projeto, lições, estilo de escrita, painel e o Second Brain), `HISTORY.md`, `CONTRIBUTING.md`, 23 skills, hooks de sessão, scripts, modelos de PR e de issue, CI com revisão automática de cada pull request, `REUSE.toml` e `init-project.sh` | Cada repositório novo |
 | `user-level/` | As suas regras de trabalho para todos os projetos, os seus padrões para projetos novos e `install-user.sh`, que os instala com as skills no Claude Code, no Codex e no Pi sem sobrescrever seus arquivos | Seu computador, uma vez |
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
@@ -275,7 +275,8 @@ valendo a cada pull request.
 - **Anotar o que foi aprendido** na nota do assunto no Second Brain,
   citando os registros em vez de copiá-los.
 - **Quem decide**: o maker, o objetivo e o escopo; o agente, com registro,
-  o que ficou em aberto; o agente, o como.
+  o que ficou em aberto; o agente, o como. Num time, a parte do maker
+  vale quando as pessoas que o `docs/team.toml` indica aprovam o PR.
 - **Priorizar antes de executar**, e dizer a ordem.
 - **Consultar antes de conflitar** com uma decisão do maker; nunca escolher
   um lado em silêncio.
@@ -356,6 +357,7 @@ perguntar" ou "nenhum".
 | `plan-task-set` | Antes de qualquer trabalho: achar no plano, ver as decisões, achar o que não foi dito, priorizar |
 | `specify-work` | Item cujo comportamento nenhuma referência define: critérios de aceitação, lacunas, suposições |
 | `record-decision` | O maker decidiu, uma tarefa conflita com uma decisão, ou o agente resolveu o que ficou em aberto |
+| `propose-change` | Num time, uma mudança precisa do acordo de outros: a proposta, antes do código quando o preço passa de `proposal_days`, quem precisa concordar, e o trabalho que segue enquanto isso |
 | `defer-work` | Algo ficou sem fazer ou mudou de fase |
 | `validate-against-reference` | Antes de dar um comportamento por pronto |
 | `ponytail-debt` | Um atalho deliberado no código: o comentário `shortcut:` com seu gatilho, e a lista deles |

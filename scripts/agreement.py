@@ -45,6 +45,7 @@ the base in.
 """
 import argparse
 import csv
+import datetime
 import pathlib
 import re
 import subprocess
@@ -147,13 +148,19 @@ def classes(base, head):
     return sorted(found)
 
 
-def verdicts(team, found, author, approved):
-    """[(class, holds, who must agree)] for each class found."""
+def verdicts(team, found, author, approved, late=False):
+    """[(class, holds, who must agree)] for each class found; LATE: the leader is past response_days."""
     policy = team['agreement']
-    return [(c, teams.holds(team, policy[c], author, approved), teams.describe(team, policy[c], author)) for c in found]
+    return [(c, teams.holds(team, policy[c], author, approved, late), teams.describe(team, policy[c], author, late))
+            for c in found]
 
 
-def report(verdicts_found, titles):
+def working_days(since, today):
+    """The working days (Monday to Friday) after the date SINCE up to TODAY."""
+    return sum((since + datetime.timedelta(d)).weekday() < 5 for d in range(1, (today - since).days + 1))
+
+
+def report(verdicts_found, titles, advice=''):
     """The text of the comment of the check."""
     lines = ['**Agreement of the team**', '', '| Class | Who must agree | |', '| --- | --- | --- |']
     lines += [f'| {c} | {who} | {"ok" if ok else "missing"} |' for c, ok, who in verdicts_found]
@@ -162,6 +169,8 @@ def report(verdicts_found, titles):
     if titles:
         lines += ['', 'Approving this pull request confirms the decisions it assumes (D-019):', '']
         lines += [f'- {t}' for t in titles]
+    if advice:
+        lines += ['', advice]
     return '\n'.join(lines) + '\n'
 
 
@@ -229,15 +238,34 @@ def main(argv):
         approved = forge.approvals(args.repo or forge.repo_here(), args.pr)
     else:
         sys.exit('agreement.py check: give --pr N or --approved A,B')
-    missing = 0
     found_verdicts = verdicts(team, found, args.author, approved)
+    advice = ''
+    if args.pr and not alone and not all(ok for _, ok, _ in found_verdicts) \
+            and team['leader'] not in (args.author, *approved):
+        try:
+            days = working_days(datetime.date.fromisoformat(forge.opened(args.repo or forge.repo_here(), args.pr)),
+                                datetime.date.today())
+        except forge.ForgeError as e:
+            days = 0
+            print(f'agreement.py: the age of the pull request is unknown: {e}', file=sys.stderr)
+        if days > team['agreement'].get('response_days', 1):
+            # Past response_days, the other terms of a policy that names the leader count the others but the leader.
+            found_verdicts = verdicts(team, found, args.author, approved, late=True)
+            policy = team['agreement']
+            waiting = [policy[c] for c, ok, _ in found_verdicts if not ok and 'leader' in policy[c].split(' or ')]
+            if any(p == 'leader' or not teams.counted(team, p, args.author, True) for p in waiting):
+                advice = (f'The leader has not answered in {days} working days, and a class only the leader can '
+                          'agree to waits: tell the owner the proposal is late.')
+            elif waiting:
+                advice = f'The leader has not answered in {days} working days: the others above can agree instead.'
+    missing = 0
     for c, ok, who in found_verdicts:
         print(f'{"ok " if ok else "MISSING"} {c}: {who}')
         missing += not ok
     if args.comment and args.pr and not alone:
         try:
             forge.comment(args.repo or forge.repo_here(), args.pr, CHECK_MARK,
-                          report(found_verdicts, assumed(args.base, args.head)), create=bool(found))
+                          report(found_verdicts, assumed(args.base, args.head), advice), create=bool(found))
         except forge.ForgeError as e:
             # A pull request from a fork gets a token that cannot write: the verdict above still stands.
             print(f'agreement.py: the comment was not posted: {e}', file=sys.stderr)
@@ -245,6 +273,8 @@ def main(argv):
         print('No class of this change needs agreement.')
     if missing:
         print(f'{missing} class(es) wait for agreement: the approval of the pull request on the service gives it.')
+    if advice:
+        print(advice)
     return 1 if missing else 0
 
 

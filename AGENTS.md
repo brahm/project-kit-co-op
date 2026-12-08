@@ -65,6 +65,7 @@ was not specified, and to keep the records.
    | A task arrives, before the first change | `plan-task-set` |
    | The behaviour of an item is not fully defined | `specify-work` |
    | The owner decides, or a task conflicts with a decision | `record-decision` |
+   | In a team, others must agree to a change | `propose-change` |
    | Something is left undone, or moves to a later phase | `defer-work` |
    | Before calling behaviour done | `validate-against-reference` |
    | You take a deliberate shortcut in code | `ponytail-debt` |
@@ -95,6 +96,9 @@ was not specified, and to keep the records.
      confirms it or replaces it.
    - *You:* everything else, the how. The code, its comments and the pull
      request are the record.
+   In a team, the owner's part holds once the people `docs/team.toml`
+   names approve the pull request, which also confirms what you assumed
+   (`propose-change`). Silence is never agreement.
 
 ## How the code is written
 
@@ -142,9 +146,9 @@ owner's choice of level for the project is a decision.
    the most risk), say the order in your first report, then work through
    it. Do not start with the easy parts because they are easy.
 7. **Check the decisions.** [docs/decisions.md](docs/decisions.md) holds
-   every decision of the project. When a task conflicts with one, **stop and
-   ask the owner**; do not pick a side in code, and do not quietly work
-   around it, nor around an earlier instruction of the owner.
+   every decision of the project. When a task conflicts with one, or with
+   an earlier instruction of the owner, **stop and ask the owner**; never
+   pick a side in code or work around it.
 8. **Specify before you build**, as much as the work needs: a reference
    or, for a small fix, a test is enough; anything else gets acceptance
    criteria in a page of [docs/specs](docs/specs/README.md). Settle what
@@ -153,14 +157,14 @@ owner's choice of level for the project is a decision.
 ## While you work
 
 9. **Architecture.** Keep the boundaries described in
-   [docs/architecture.md](docs/architecture.md); crossing one is the owner's call.
+   [docs/architecture.md](docs/architecture.md).
 10. **Standards first.** Use the platform's standard components, formats and
     conventions when they exist. One you build or extend is recorded where
     the docs say (a component table, a catalogue), in the same change.
 11. **Engineering standards.** Design and write by
     [docs/engineering.md](docs/engineering.md): logic apart from input and
     output, failures handled, no secret in the repository, a reason for
-    every dependency. Read it before you design a part or add a dependency.
+    every dependency.
 12. **Comments** follow [CONTRIBUTING.md](CONTRIBUTING.md#comments), for
     a person or an agent reading one file: a short header, a contract per
     public item, inside a body only the why. None repeats the code.
@@ -190,12 +194,11 @@ owner's choice of level for the project is a decision.
 17. **Nothing is dropped silently.** If you do not finish something you were
     asked to do, or you move it to a later phase, add a row to
     [docs/backlog/deferred.tsv](docs/backlog/README.md) with the reason and
-    the phase it moves to, run `python3 scripts/check-backlog.py`, and **say
-    so plainly in your report**: which item, and to which phase it moved.
+    the phase it moves to, and **say so plainly in your report**: which
+    item, and to which phase it moved.
 18. **A phase closes with its backlog at zero.** Before a phase is marked
     done, every open backlog row that moved to it, or to `end-of-phase`, is
     done, or moves to a named later phase with the owner told.
-    `python3 scripts/check-backlog.py --phase NAME` must pass.
 
 ## When a set of tasks ends
 

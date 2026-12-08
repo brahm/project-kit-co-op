@@ -107,31 +107,42 @@ def handles(team):
     return [m['handle'] for m in team['member']]
 
 
-def holds(team, policy, author, approved):
+def counted(team, policy, author, late=False):
+    """The members a term other than `leader` counts: all but the author, and, once the leader of a
+    policy that names them is LATE (past response_days), all but the leader too (D-048)."""
+    skip = {author, team['leader']} if late and 'leader' in policy.split(' or ') else {author}
+    return [h for h in handles(team) if h not in skip]
+
+
+def holds(team, policy, author, approved, late=False):
     """Whether the approvals satisfy POLICY for a change by AUTHOR."""
-    others = [h for h in handles(team) if h != author]
+    if not [h for h in handles(team) if h != author]:
+        return True            # the author is the whole team
+    others = counted(team, policy, author, late)
     peers = [h for h in others if h in approved]
     for term in policy.split(' or '):
         if term == 'leader' and team['leader'] in (author, *approved):
             return True
-        if term == 'all' and len(peers) == len(others):
+        if term == 'all' and others and len(peers) == len(others):
             return True
-        if term == 'majority' and (not others or len(peers) * 2 > len(others)):
+        if term == 'majority' and others and len(peers) * 2 > len(others):
             return True
-        if term.startswith('peers:') and len(peers) >= min(int(term[6:]), len(others)):
+        if term.startswith('peers:') and others and len(peers) >= min(int(term[6:]), len(others)):
             return True
     return False
 
 
-def describe(team, policy, author):
+def describe(team, policy, author, late=False):
     """Who must agree, in words, for a change by AUTHOR."""
-    others = [h for h in handles(team) if h != author]
-    if not others:
+    if not [h for h in handles(team) if h != author]:
         return 'nobody else: the author is the whole team'
+    others = counted(team, policy, author, late)
     words = []
     for term in policy.split(' or '):
         if term == 'leader':
             words.append('nobody else (the author leads)' if team['leader'] == author else f"the leader ({team['leader']})")
+        elif not others:
+            continue           # nobody besides the leader: only the leader can agree
         elif term == 'all':
             words.append(f"all the others ({', '.join(others)})")
         elif term == 'majority':

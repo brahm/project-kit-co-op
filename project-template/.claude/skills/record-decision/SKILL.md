@@ -24,6 +24,15 @@ the reason for your choice, and list it in your report. Do not record the
 how of the code: a choice needs a row when the owner could reasonably
 have wanted something else and would notice the difference.
 
+## In a team
+
+When `docs/team.toml` has more than one member, a decision, a change of
+scope and an assumed decision hold only once the people it names
+approve the pull request that brings them. Record them as below, in
+that pull request, and follow `propose-change` to ask for the
+agreement. The approval of that pull request confirms the assumed
+decisions it brings, which the comment of the `Agreement` check lists.
+
 ## When the owner decides
 
 1. **Its page**, `docs/decisions/D-nnn.md`, with the next free id

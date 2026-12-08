@@ -15,7 +15,7 @@ Usage:
                                                         --team: up to date with it, and no bypass
 
 The other scripts import it (`prs`, `ci_comments`, `approvals`, `comment`,
-`open_prs`, `files`, `label`) or run it
+`opened`, `open_prs`, `files`, `label`) or run it
 (`setup-github.sh`), and none of them runs the service's CLI itself. A
 secret goes from standard input to the CLI through a pipe, never on a
 command line. `protect` prints `created` or `updated`; when the service
@@ -93,6 +93,11 @@ def comment(repo, pr, marker, body, create=True):
         return ''
     _run(['api', '-X', 'POST', f'repos/{repo}/issues/{int(pr)}/comments', '--input', '-'], stdin=text)
     return 'created'
+
+
+def opened(repo, pr):
+    """The date pull request PR was opened, YYYY-MM-DD."""
+    return _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.created_at']).strip()[:10]
 
 
 def open_prs(repo, base):
