@@ -59,8 +59,8 @@ deve entrar, ou quando você quer um kit já lançado: o Co-op está na
 0.1.0, e os recursos de time chegam fase a fase.
 
 Um projeto que começa no original pode passar para o Co-op quando entra
-a segunda pessoa: o `coop-kit migrate` vai assumi-lo com o histórico
-(fase S6 do roadmap). Os dois kits convivem no mesmo computador. Cada um
+a segunda pessoa: o `coop-kit migrate` o assume com o histórico, numa
+branch própria. Os dois kits convivem no mesmo computador. Cada um
 tem o seu comando, a sua pasta, as suas variáveis e os seus marcadores,
 as regras do seu usuário são escritas uma vez só, e o instalador do
 Co-op deixa um projeto do original como está.
@@ -383,7 +383,7 @@ perguntar" ou "nenhum".
 | `humanizer` | Antes de um texto que o agente escreveu entrar num commit ou ser enviado (uma página, o README, uma linha do HISTORY, uma mensagem de commit, um PR, um relatório): a última revisão, que tira os sinais de texto de IA sem mudar o que ele diz |
 | `capture-lesson` | O maker corrigiu o agente, ou um erro se repetiu: a lição e a proteção |
 | `update-brain` | O agente aprendeu algo que a próxima sessão vai precisar: a nota do assunto no Second Brain |
-| `update-from-template` | O modelo mudou, ou uma lição merece ir para ele |
+| `update-from-template` | O modelo mudou, uma migração do kit original falta terminar, ou uma lição merece ir para ele |
 
 Skills de fora não vêm no pacote. O `docs/kit.md` do modelo diz quando
 vale a pena adicionar uma (por exemplo a `webapp-testing`, do

@@ -1927,6 +1927,7 @@ sed -i '/^## Current/,$d' docs/decisions.md
 printf '## Current\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n| D-002 | 2026-11-02 | Out-of-scope items keep their row | Current |\n| D-001 | 2026-11-01 | The target is a notes app | Current | \n\n## Replaced\n\n| Id | Date | Decision | Status |\n| --- | --- | --- | --- |\n' >>docs/decisions.md
 sed -i 's/^## What changed direction/## Decisions, with their reasons and consequences\n\n### D-001 to D-002: the start (2026-11-01)\n\n**Decision.** The target is a notes app.\n\n**Why.** Ana asked for it.\n\n### What Ana confirmed (2026-11-02)\n\n- Both.\n\n&/' docs/project-log.md
 git add -A && git commit -qm 'An older project'
+git clone -q "$WORK/old" "$WORK/orig"      # for the migration below
 echo '| D-009 | 2026-11-03 | A row cut short' >>docs/decisions.md
 must_fail 'a decision row migrate cannot read' 'D-009 | 2026-11-03' python3 scripts/records.py migrate
 git checkout -q -- docs/decisions.md
@@ -1950,6 +1951,27 @@ git rm -q --cached docs/dashboard/history.tsv && rm docs/dashboard/history.tsv
 python3 scripts/decisions.py index --check >/dev/null && python3 scripts/check-backlog.py >/dev/null \
     && python3 scripts/dashboard.py --check >/dev/null 2>&1 || fail 'the converted records do not pass their checks'
 has "$(python3 scripts/records.py migrate)" 'Nothing to convert'
+cd "$WORK"
+echo 'ok'
+
+step 'A project of the original kit moves to the Co-op kit'
+# S-078: the older project as the original Project Kit has it: its template, and none of the Co-op files.
+cd "$WORK/orig" && git config user.email ana@example.com && git config user.name Ana
+sed -i 's#^| Template | .* |$#| Template | <https://github.com/brahm/project-kit>, folder `project-template` |#; s/^| Kit version | [^|]* |/| Kit version | 1.23.1 |/' docs/kit.md
+git rm -q docs/team.toml scripts/forge.py scripts/team.py && echo '# rules of the original' >>scripts/check-all.sh \
+    && git commit -qam 'The original kit' || fail 'the project of the original kit'
+must_fail 'the Co-op kit over the original' 'coop-kit migrate' "$KIT/install.sh" existing . --no-github --no-user
+echo x >>README.md && must_fail 'a migration over changes not committed' 'not committed' "$KIT/install.sh" migrate . --no-user
+git checkout -q -- README.md
+out=$("$KIT/install.sh" migrate . --no-user --leader ana </dev/null 2>&1) || { echo "$out"; fail 'coop-kit migrate'; }
+has "$out" 'On the branch kit/migrate.' && has "$out" 'finish the migration to the Co-op kit'
+[ "$(git branch --show-current)" = kit/migrate ] && [ -f docs/team.toml ] && [ -f scripts/forge.py ] || fail 'the files of the Co-op kit'
+has "$(cat docs/kit.md)" 'brahm/project-kit-co-op' && ! grep -q 'rules of the original' scripts/check-all.sh || fail 'the kit files were not replaced'
+[ "$(grep -c 'Instructions for coding agents' AGENTS.md)" = 1 ] || fail 'two sets of rules in AGENTS.md'
+[ "$(git rev-list --count HEAD)" -ge 2 ] || fail 'the history was lost'
+python3 scripts/check-records.py --base main 2>&1 | grep -q 'goes back' && fail 'a migration taken for a version that goes back'
+python3 scripts/team.py check >/dev/null && python3 scripts/status.py >/dev/null || fail 'the migrated project'
+must_fail 'a second migration' 'no project of the original Project Kit' "$KIT/install.sh" migrate . --no-user
 cd "$WORK"
 echo 'ok'
 

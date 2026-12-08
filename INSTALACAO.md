@@ -85,7 +85,7 @@ projeto a partir do seu briefing ou adota o kit no seu código. Para
 atualizar, cole o mesmo prompt num projeto que já tem o kit: ele roda o
 `install.sh update` e a skill `update-from-template`. Um projeto do
 Project Kit original fica como está, e o agente avisa: passá-lo para o
-Co-op é o `coop-kit migrate`, que chega numa versão futura.
+Co-op é o `coop-kit migrate` ([abaixo](#do-project-kit-original)).
 
 Antes de tudo, o agente confere onde está rodando:
 
@@ -417,7 +417,29 @@ mesmo.
 O projeto em si é atualizado pelo agente dele: diga "atualize o kit". Ele
 lê o `HISTORY.md` do kit a partir da versão do projeto, traz cada mudança
 sem perder o que foi ajustado ao projeto (a skill `update-from-template`),
-roda as verificações e abre um pull request.
+roda as verificações e abre um pull request só com a atualização.
+
+## Do Project Kit original
+
+```sh
+coop-kit migrate                        # no projeto, ou: coop-kit migrate caminho/do/projeto
+```
+
+1. Para se o projeto não tem o Project Kit original (o `docs/kit.md`
+   dele nomeia aquele template) ou tem mudanças não commitadas.
+2. Cria a branch `kit/migrate`: o histórico fica, e a mudança chega como
+   um pull request.
+3. Troca os arquivos que vêm do kit (as regras, as skills, `scripts/`,
+   os workflows, os hooks dos agentes) pelos do Co-op, acrescenta os
+   novos, como o `docs/team.toml`, e lista cada um.
+4. Converte os registros para os formatos do Co-op
+   (`scripts/records.py migrate`). O time tem uma pessoa até você
+   acrescentar as outras (`coop-kit member add`).
+
+Depois diga ao agente do projeto "termine a migração para o kit Co-op":
+ele traz de volta o que o kit original tinha ajustado ao projeto, a
+partir do `git diff main -- ARQUIVO`, roda as verificações e abre o pull
+request.
 
 ## Começar pelo "Use this template" do GitHub
 
