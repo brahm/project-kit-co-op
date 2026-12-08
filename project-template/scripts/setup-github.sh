@@ -7,7 +7,9 @@
 #      Pro or Max plan, made by `claude setup-token`;
 #   2. a ruleset on the default branch: changes arrive by pull request, the
 #      checks `Review` and those of checks.yml must pass, and a change to
-#      the files of .github/CODEOWNERS waits for the owner.
+#      the files of .github/CODEOWNERS waits for the owner. From two
+#      members of docs/team.toml on, a pull request also needs the approval
+#      of another person and a branch up to date with main, with no bypass.
 #
 # Usage: scripts/setup-github.sh [--repo owner/name] [--check NAME]...
 #            [--replace-token] [--no-token] [--no-rules] [--dir DIR] [--dry-run]
@@ -24,9 +26,10 @@
 # `scripts/forge.py secret --set`, which talks to GitHub, through a pipe:
 # never to a file, never on a command line.
 #
-# A personal account cannot approve its own pull request, so the ruleset
-# asks for no approval count; the repository's admins (the owner) may merge
-# a pull request that waits for a Code Owner with the bypass, knowing why.
+# Alone, a personal account cannot approve its own pull request, so the
+# ruleset asks for no approval count, and the repository's admins (the
+# owner) may merge a pull request that waits for a Code Owner with the
+# bypass, knowing why. Run the script again when the team grows or shrinks.
 # GitHub Free has no rulesets for private repositories: the script then
 # says so, and the review still comments on every pull request.
 
@@ -130,17 +133,27 @@ rules_step() {
         fi
     fi
     [ -f .github/CODEOWNERS ] || say 'Note: there is no .github/CODEOWNERS here, so no file waits for the owner (docs/kit.md).'
-    local args=() check
+    local args=() check size team=''
     while IFS= read -r check; do [ -z "$check" ] || args+=(--check "$check"); done <<<"$CHECKS"
+    # The size of the team sets the protection (D-017): alone as before; from
+    # two on, another person approves, on a branch up to date, with no bypass.
+    if ! size=$(python3 scripts/team.py size 2>&1); then
+        say "Ruleset: not saved, the team is not known: $size"
+        return
+    fi
+    if [ "$size" -ge 2 ]; then
+        args+=(--approvals 1 --team)
+        team=" and the approval of another person ($size members in docs/team.toml), with no bypass"
+    fi
     if [ "$DRY" = 1 ]; then
-        say "would: save the ruleset \"$RULESET_NAME\" requiring: ${CHECKS//$'\n'/; }"
+        say "would: save the ruleset \"$RULESET_NAME\" requiring: ${CHECKS//$'\n'/; }$team"
         return
     fi
     local out action
     out=$("${FORGE[@]}" --repo "$REPO" protect "$RULESET_NAME" "${args[@]}" 2>&1) && action=$out || rules_failed "$out"
     [ -n "${RULES_FAILED:-}" ] && return
     say "Ruleset \"$RULESET_NAME\": $action. Changes to the default branch need a pull request"
-    say "  whose checks pass (${CHECKS//$'\n'/; }); a change to the files of CODEOWNERS waits for the owner."
+    say "  whose checks pass (${CHECKS//$'\n'/; })$team; a change to the files of CODEOWNERS waits for the owner."
 }
 rules_failed() {
     RULES_FAILED=1

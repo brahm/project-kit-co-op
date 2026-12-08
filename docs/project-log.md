@@ -33,6 +33,24 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the protection of main by the size of the team (S-003)
+
+- `setup-github.sh` reads the size of the team (`team.py size`) and
+  writes the ruleset through `forge.py protect`. With one member the
+  ruleset is the one of 0.1.0. From two on: one approval, required checks
+  on a branch up to date with `main`, and no bypass.
+- In a team the code owner's review is not required: the leader is the
+  one code owner and could never approve their own change, so the
+  approval of another person guards those files instead.
+- A team that cannot be read writes no ruleset, and the script says
+  why; it never falls back to the weaker protection.
+- Moved to S2: in a team, the files that judge a change need another
+  person's approval but not the leader's until S-041 (B-013, a medium
+  point of the review), and whether a push after the approval dismisses
+  it (B-012),
+  which the `Agreement` check decides. Running the script again when
+  someone joins is S-029 (S3); until then the leader runs it.
+
 ### 2026-12-07: the review gate in the CI (S-005, B-006)
 
 - `checks.yml` of the template and of this repository gains a step that

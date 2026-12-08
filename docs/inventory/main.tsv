@@ -3,7 +3,7 @@
 id	area	item	scope	status	review	phase	note
 S-001	People	docs/team.toml with the leader, the collaborators, each one's language and time zone, and the agreement policy; 'owner' becomes the leader or the person who asked, in AGENTS.md, the skills and the docs	In	Done	-	S0	docs/plan.md, the team (D-013, D-017); docs/specs/S-001-team.md; D-042, D-043
 S-002	People	scripts/team.py: validates team.toml, says who the collaborator of the session is and who must give the agreement, generates CODEOWNERS	In	Done	-	S0	docs/specs/S-001-team.md
-S-003	GitHub	Protection of main by the size of the team: as today with one collaborator; from two on, one approval from another person, an up-to-date branch and no bypass	In	Missing	-	S0	D-017
+S-003	GitHub	Protection of main by the size of the team: as today with one collaborator; from two on, one approval from another person, an up-to-date branch and no bypass	In	Done	-	S0	D-017; docs/specs/S-003-protection.md
 S-004	GitHub	install.sh detect, new and existing know the team: a Team line, the options --leader and --member, and a prominent warning where the service does not hold the merge	In	Missing	-	S0	D-015, D-020
 S-005	Guarantee	Review gate as a required check in the CI (review-recorded); local hooks become a warning	In	Done	-	S0	D-012, D-044; the check is a step of checks.yml
 S-006	Machines	.gitattributes with eol=lf for text and scripts	In	Missing	-	S0	Lower priority: the kit only runs in WSL, but a clone made outside it still breaks the scripts
