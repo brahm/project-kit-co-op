@@ -9,6 +9,18 @@ skill).
 
 ## Changes in 0.7.0 (unreleased)
 
+* Fixed: The review fingerprint, in `review.py` and the review workflow,
+  joins the heading git names for each hunk, so the same lines moved to
+  another function are reviewed again (B-047, S-024) (#55).
+* Fixed: The local dashboard approves the commit the page showed, not
+  the head at the click (`forge.py approve --commit`) (B-046, S-023)
+  (#55).
+* Changed: The pace keeps when each merged pull request was opened in
+  the clone's git folder and asks the service once (B-048) (#55).
+* Fixed: A second give-back or distribution the same day gets its own
+  branch, the items done a week leave out the unfinished week, the
+  Distribution headline compares work per day, and the claims read only
+  the item branches not merged (B-045) (#55).
 * Added: The skill `review-peer-change` and `forge.py review`: another
   member's pull request reviewed by the same rules and posted as a review
   that only comments (S-027) (#54).

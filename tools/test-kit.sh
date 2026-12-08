@@ -1440,7 +1440,8 @@ case "$*" in
     'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') cat "$CREW_GH/reviews-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
     'api repos/ana/crew/pulls/'*' --jq "\(.draft) \(.created_at)"') echo "${CREW_DRAFT:-false} 2026-12-01T09:00:00Z" ;;
-    'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
+    'api repos/ana/crew/issues/'*'/events --paginate --jq '*) [ ! -e "$CREW_GH/no-events" ] || exit 1
+        cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*' --jq .body // ""') printf 'Requested-by: ana\nAgent: Codex (gpt-5)\n' ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
     'api -X GET search/issues -f q=repo:ana/crew is:pr is:merged '*) cat "$CREW_GH/merged" 2>/dev/null || true ;;
@@ -1451,6 +1452,7 @@ case "$*" in
     'api -X POST repos/ana/crew/pulls --input - --jq .html_url') cat >"$CREW_GH/draft"; echo https://github.com/ana/crew/pull/9 ;;
     'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
     'api -X POST repos/ana/crew/pulls/'*'/reviews -f event=APPROVE') touch "$CREW_GH/approved-$n" ;;
+    'api -X POST repos/ana/crew/pulls/'*'/reviews -f event=APPROVE -f commit_id='*) echo "${a##*=}" >"$CREW_GH/approved-$n" ;;
     'api -X POST repos/ana/crew/pulls/'*'/reviews --input -') cat >"$CREW_GH/review-$n" ;;
     'api -X POST repos/ana/crew/issues/'*'/labels -f labels[]=needs-sync') touch "$CREW_GH/label-$n" ;;
     'api repos/ana/crew/issues/'*'/labels --jq .[].name') [ ! -f "$CREW_GH/label-$n" ] || echo needs-sync ;;
@@ -1617,6 +1619,12 @@ put 5 && at5=$(print_) && put 25 && [ "$(print_)" != "$at5" ] || fail 'an added 
 # Indentation is the program in Python and YAML: the same line indented is new to the review.
 git checkout -q -- app.txt && sed -i '5a\    an added line' app.txt && [ "$(print_)" != "$at5" ] || fail 'an indented line kept the review'
 git checkout -q -- app.txt
+# S-024: the same line in another function, with the same context lines, is new to the review.
+git checkout -qb bia/moved && for f in f g; do printf 'def %s():\n' $f; seq 1 8 | sed 's/^/    a = /'; echo; done >prog.py \
+    && git add prog.py && git commit -qm 'Two functions' || fail 'the file of two functions'
+sed -i '6a\    b = 1' prog.py && in_f=$(print_) && git checkout -q -- prog.py && sed -i '16a\    b = 1' prog.py \
+    && [ "$(print_)" != "$in_f" ] || fail 'a line moved to another function kept the review'
+git checkout -q -- prog.py && git checkout -q bia/notes && git branch -qD bia/moved
 has "$(cat changes/*.md)" 'Notes of ana' && has "$(cat changes/*.md)" 'Notes of bia'
 has "$(cat docs/log/*.md)" 'notes of ana' && has "$(cat docs/log/*.md)" 'notes of bia'
 python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null && python3 scripts/fragments.py check >/dev/null \
@@ -1683,6 +1691,11 @@ crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 
     || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
 has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'
 has "$(cat "$WORK/crew.html")" '3 proposals waited for agreement longer than stale_days'
+# B-048: the opening of a merged pull request is asked once and kept in the clone.
+has "$(cat "$WORK/ana/.git/coop-kit/opened.json")" '"ana/crew#7": "2026-12-02"'
+touch "$WORK/crew-gh/no-events" && crew ana python3 scripts/dashboard.py --out "$WORK/crew-2.html" --date 2026-12-08 2>&1 \
+    | grep -q 'pace of the team is incomplete' && fail 'the pace asked again for a merged pull request'
+rm "$WORK/crew-gh/no-events"
 # S-066: Today in a team: one line per member, the Team sign, the team's sentence, and "Who is looking".
 page=$(cat "$WORK/crew.html")
 has "$page" '<h2 class="h2">Now in the team</h2>' && has "$page" '<article class="mate" data-who="bia">'
@@ -1733,11 +1746,12 @@ crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py back >/dev/null \
 must_fail 'a give-back of an item with no owner on main' 'F-005 has no owner on main' crew ana env COOP_KIT_MEMBER=ana python3 scripts/team.py give-back F-005
 out=$(crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py give-back f-002) || fail 'a give-back'
 has "$out" 'Pull request: https://github.com/ana/crew/pull/9' && has "$(cat "$WORK/crew-gh/draft")" '"draft": false'
-has "$(cat "$WORK/crew-gh/draft")" '"head": "plan/give-back-f-002"'
-git -C "$WORK/crew.git" show plan/give-back-f-002:docs/inventory/main.tsv | grep -q "^F-002	.*	P1	-	" || fail 'the branch of a give-back'
+has "$(cat "$WORK/crew-gh/draft")" '"head": "plan/give-back-f-002-'
+gb=$(git -C "$WORK/crew.git" for-each-ref --format='%(refname:strip=2)' 'refs/heads/plan/give-back-f-002-*')
+git -C "$WORK/crew.git" show "$gb:docs/inventory/main.tsv" | grep -q "^F-002	.*	P1	-	" || fail 'the branch of a give-back'
 [ "$(git -C "$WORK/bia" branch --show-current)" = bia/notes ] && [ "$(git -C "$WORK/bia" worktree list | wc -l)" = 1 ] \
-    && ! git -C "$WORK/bia" rev-parse -q --verify plan/give-back-f-002 >/dev/null || fail 'a give-back touched the clone'
-(cd "$WORK/ana" && git fetch -q origin && git checkout -q -b gb origin/plan/give-back-f-002 \
+    && ! git -C "$WORK/bia" rev-parse -q --verify "$gb" >/dev/null || fail 'a give-back touched the clone'
+(cd "$WORK/ana" && git fetch -q origin && git checkout -q -b gb "origin/$gb" \
     && python3 scripts/check-records.py --base origin/main >/dev/null) || fail 'the records of a give-back'
 (cd "$WORK/ana" && sed -i 's/^\(F-002\t.*\t\)P1\t-\t/\1P2\t-\t/' docs/inventory/main.tsv \
     && ! python3 scripts/check-records.py --base origin/main >/dev/null 2>&1 && git checkout -q -- . && git checkout -q main) \
@@ -1745,6 +1759,8 @@ git -C "$WORK/crew.git" show plan/give-back-f-002:docs/inventory/main.tsv | grep
 out=$(crew ana env COOP_KIT_MEMBER=ana python3 scripts/team.py suggest --propose) || fail 'a distribution proposed'
 has "$out" 'Pull request: https://github.com/ana/crew/pull/9' && has "$(cat "$WORK/crew-gh/draft")" '"head": "plan/distribute-p2-'
 git -C "$WORK/crew.git" for-each-ref --format='%(refname)' 'refs/heads/plan/distribute-p2-*' | grep -q . || fail 'the branch of a distribution'
+# B-045: a second give-back of the same item is not refused by the branch of the first.
+sleep 1 && crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py give-back F-002 >/dev/null || fail 'a second give-back'
 # The local dashboard: on 127.0.0.1, a token, its own Host and Origin, the action run as the person would.
 must_fail 'the local dashboard in a CI' 'runs on the computer of a person' crew ana env CI=true COOP_KIT_MEMBER=ana python3 scripts/dashboard.py --serve
 # The test itself may run in a CI, which --serve refuses: the server is started without its variable.
@@ -1776,6 +1792,10 @@ try:
     assert act({'action': 'approve', 'id': '2; touch x'})[0] == 400 and act({'action': 'push', 'id': '2'})[0] == 400
     code, said = act({'action': 'approve', 'id': '2'})
     assert code == 200 and '#2 approved' in said, said
+    # B-046: the approval names the commit the page showed.
+    code, said = act({'action': 'approve', 'id': '3@' + 'a' * 40})
+    assert code == 200 and open(sys.argv[1] + '/approved-3').read().strip() == 'a' * 40, said
+    assert act({'action': 'approve', 'id': '3@abc'})[0] == 400
 finally:
     server.send_signal(signal.SIGINT)
     rest = server.communicate(timeout=20)[0]

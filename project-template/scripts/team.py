@@ -336,30 +336,36 @@ def git(*args, check=True):
     return done.stdout
 
 
-def row_on(ref, item):
-    """The row of ITEM in the inventory at REF, {column: value}, or None."""
+def rows_on(ref):
+    """The rows of the inventory at REF, {id: {column: value}}."""
+    out = {}
     for path in git('ls-tree', '-r', '--name-only', ref, '--', 'docs/inventory/', check=False).split():
         lines = [x for x in git('show', f'{ref}:{path}', check=False).splitlines() if x and not x.startswith('#')] \
             if path.endswith('.tsv') else []
         for line in lines[1:]:
-            if line.split('\t', 1)[0] == item:
-                return dict(zip(lines[0].split('\t'), line.split('\t')))
-    return None
+            out.setdefault(line.split('\t', 1)[0], dict(zip(lines[0].split('\t'), line.split('\t'))))
+    return out
+
+
+def row_on(ref, item):
+    """The row of ITEM in the inventory at REF, {column: value}, or None."""
+    return rows_on(ref).get(item)
 
 
 def claims(main='origin/main'):
     """{item: {'by', 'last'}} of the claims in progress as the last fetch saw them (D-011): the branches
     item/id pushed to origin that MAIN does not hold yet, by the owner their row names, so that a
     handover moves the claim (S-016). A branch merged, or whose item is done on MAIN, holds nothing."""
-    out = {}
-    for line in git('for-each-ref', '--format=%(refname:strip=4)%09%(committerdate:short)',
+    out, on_main = {}, None
+    # Only the branches MAIN does not hold, in one call: the merged ones stay on the service (B-045).
+    for line in git('for-each-ref', f'--no-merged={main}', '--format=%(refname:strip=4)%09%(committerdate:short)',
                     'refs/remotes/origin/item', check=False).splitlines():
         name, last = line.split('\t')
         item, ref = name.upper(), f'origin/item/{name}'
-        if not ITEM.fullmatch(item) or subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
-                                                        ref, main]).returncode == 0:
+        if not ITEM.fullmatch(item):
             continue
-        if (row_on(main, item) or {}).get('status', '').casefold() == 'done':     # merged by a squash
+        on_main = rows_on(main) if on_main is None else on_main
+        if on_main.get(item, {}).get('status', '').casefold() == 'done':     # merged by a squash
             continue
         by = (row_on(ref, item) or {}).get('owner', '')
         out[item] = {'by': by if HANDLE.fullmatch(by) else '?', 'last': last}
@@ -467,7 +473,9 @@ def give_back(team, me, item):
         raise ValueError(f"{item} belongs to {row['owner']}: they or the leader give it back")
     if item in claims():
         raise ValueError(f'{item} is claimed (item/{item.lower()}): hand it over in its pull request (handoff-work)')
-    return propose(me, {item: '-'}, f'plan/give-back-{item.lower()}', f'Give {item} back',
+    # A time in the name: the service keeps the branch of an earlier give-back (B-045).
+    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+    return propose(me, {item: '-'}, f'plan/give-back-{item.lower()}-{stamp}', f'Give {item} back',
                    f"{item} goes back to the items without an owner; {row['owner']} held it.")
 
 
@@ -670,8 +678,9 @@ def main(argv):
                 print(not_member(), file=sys.stderr)
                 return 1
             slug = re.sub(r'[^a-z0-9._-]+', '-', str(phase).lower()).strip('-')
+            stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
             try:
-                print('Pull request:', propose(me, plan, f'plan/distribute-{slug}-{today}', f'Distribute the items of {phase}',
+                print('Pull request:', propose(me, plan, f'plan/distribute-{slug}-{stamp}', f'Distribute the items of {phase}',
                                                'The owners of team.py suggest (distribute-work):\n\n'
                                                + '\n'.join(f'- {i}: {h}' for i, h in plan.items())))
             except (ValueError, RuntimeError) as e:

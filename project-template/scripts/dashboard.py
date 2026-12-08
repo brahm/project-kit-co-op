@@ -172,7 +172,7 @@ LABELS = {
         'v-board': 'Distribution', 'tn-open': 'Open #{n} to approve it',
         'pc-title': 'Pace of the team', 'pc-k': 'what the team delivers, beside what it waits for',
         'pc-lede': 'Dividing pays when the team delivers more than one person would, without the waits eating it. Medians of the last 30 days.',
-        'pc-week': 'Items done a week', 'pc-week-note': 'the mean of the last 4 weeks; the bars are the last 8',
+        'pc-week': 'Items done a week', 'pc-week-note': 'the mean of the 4 whole weeks before this one; the bars are the last 8',
         'pc-claim': 'From claim to done', 'pc-ready': 'From ready to merge', 'pc-agree': 'Waiting for agreement',
         'pc-days': ('{n} working day', '{n} working days'), 'pc-of': ('median of {n} item', 'median of {n} items'),
         'pc-of-pr': ('median of {n} pull request', 'median of {n} pull requests'), 'pc-none': 'Nothing measured yet.',
@@ -181,7 +181,7 @@ LABELS = {
         'ag-title': 'Findings per agent', 'ag-k': 'reviews of the last 30 days, by the Agent line of the pull request',
         'ag-agent': 'Agent', 'ag-reviews': 'Reviews', 'ag-none': 'No review names an agent yet.', 'ag-unknown': 'not named',
         'bd-h': ('{n} ready item has no owner.', '{n} ready items have no owner.'), 'bd-h-none': 'Every ready item has an owner.',
-        'bd-h-over': ' {who} has more work than days to do it.', 'bd-k': 'phase {phase}',
+        'bd-h-over': ' {who} has more work per day than the rest of the team.', 'bd-k': 'phase {phase}',
         'sg-title': "The agent's suggestion", 'sg-k': 'team.py suggest, by area, load and capacity',
         'sg-lede': 'Who takes each item without an owner: a whole area goes to the member with the least work per day of capacity, and nobody away takes anything. The leader accepts it, or changes it, in a pull request.',
         'sg-none': 'Every open item of the phase has an owner.', 'sg-to': 'to',
@@ -495,7 +495,7 @@ LABELS = {
         'v-board': 'Distribuição', 'tn-open': 'Abrir o #{n} para aprovar',
         'pc-title': 'Ritmo da equipe', 'pc-k': 'o que a equipe entrega, ao lado do que ela espera',
         'pc-lede': 'Dividir compensa quando a equipe entrega mais do que uma pessoa sozinha, sem que as esperas comam o ganho. Medianas dos últimos 30 dias.',
-        'pc-week': 'Itens prontos por semana', 'pc-week-note': 'a média das últimas 4 semanas; as barras são as últimas 8',
+        'pc-week': 'Itens prontos por semana', 'pc-week-note': 'a média das 4 semanas inteiras antes desta; as barras são as últimas 8',
         'pc-claim': 'Da reserva ao pronto', 'pc-ready': 'Do pronto para revisão ao merge', 'pc-agree': 'Esperando o de acordo',
         'pc-days': ('{n} dia útil', '{n} dias úteis'), 'pc-of': ('mediana de {n} item', 'mediana de {n} itens'),
         'pc-of-pr': ('mediana de {n} pull request', 'mediana de {n} pull requests'), 'pc-none': 'Nada medido ainda.',
@@ -504,7 +504,7 @@ LABELS = {
         'ag-title': 'Apontamentos por agente', 'ag-k': 'revisões dos últimos 30 dias, pela linha Agent do pull request',
         'ag-agent': 'Agente', 'ag-reviews': 'Revisões', 'ag-none': 'Nenhuma revisão nomeia um agente ainda.', 'ag-unknown': 'sem nome',
         'bd-h': ('{n} item pronto está sem dono.', '{n} itens prontos estão sem dono.'), 'bd-h-none': 'Todo item pronto tem dono.',
-        'bd-h-over': ' {who} tem mais trabalho do que dias para fazê-lo.', 'bd-k': 'fase {phase}',
+        'bd-h-over': ' {who} tem mais trabalho por dia do que o resto do time.', 'bd-k': 'fase {phase}',
         'sg-title': 'Sugestão do agente', 'sg-k': 'team.py suggest, por área, carga e capacidade',
         'sg-lede': 'Quem pega cada item sem dono: uma área inteira vai para quem tem menos trabalho por dia de capacidade, e quem está ausente não pega nada. O líder aceita, ou muda, num pull request.',
         'sg-none': 'Todo item aberto da fase tem dono.', 'sg-to': 'para',
@@ -1081,18 +1081,35 @@ def load_pace(repo, use_github, today, reviews, days=30):
         try:
             import agreement
             import forge
+            # A merged pull request is not opened again: the answers are kept in the clone (B-048).
+            common = git('rev-parse', '--git-common-dir')
+            cache = (ROOT / common.strip() / 'coop-kit' / 'opened.json') if common else None
+            try:
+                kept = json.loads(cache.read_text(encoding='utf-8')) if cache else {}
+            except (OSError, ValueError):
+                kept = {}
+            kept = kept if isinstance(kept, dict) else {}
+            fresh = {}
             for pr in forge.merged(repo, since):
                 item = re.match(r'([A-Z]+-\d+): ', pr['title'] or '')
                 ready = pr['created']
                 if item:
                     # The pull request of a claim opens as a draft: it waits for review once out of it.
                     claimed[item[1]] = min(claimed.get(item[1], '9999'), pr['created'][:10])
-                    ready = forge.opened(repo, pr['number'], {'draft': False, 'opened': pr['created']})
+                    key = f"{repo}#{pr['number']}"
+                    ready = fresh[key] = str(kept.get(key) or forge.opened(
+                        repo, pr['number'], {'draft': False, 'opened': pr['created']}))
                 merged.append(agreement.working_days(to_day(ready), to_day(pr['merged'])))
                 agents[str(pr['number'])] = pr['agent']
             for r in reviews:
                 if (r.get('date') or '') >= since and str(r.get('pr', '')).isdigit() and r['pr'] not in agents:
                     agents[r['pr']] = forge.agent(repo, r['pr'])
+            if cache and fresh != kept:
+                try:
+                    cache.parent.mkdir(exist_ok=True)
+                    cache.write_text(json.dumps(fresh, sort_keys=True), encoding='utf-8')
+                except OSError as e:
+                    print(f'warning: the answers of the merged pull requests were not kept ({e})', file=sys.stderr)
         except (ImportError, RuntimeError, ValueError, KeyError, TypeError) as e:
             print(f'warning: the pace of the team is incomplete ({e})', file=sys.stderr)
     return {'claimed': claimed, 'merged': merged, 'agents': agents}
@@ -1512,7 +1529,7 @@ def prepare(c):
                        'title': esc(w['title']),
                        'text': t['tn-agree-text'].format(classes=esc(', '.join(w['missing'])), days=w['days']),
                        'phrase': t['tn-agree-say'].format(n=w['number']), 'who': list(w['who']),
-                       'url': w.get('url', ''), 'n': w['number']})
+                       'url': w.get('url', ''), 'n': w['number'], 'sha': w.get('sha', '')})
 
 
 # ---------------------------------------------------------- the view "Today"
@@ -1772,7 +1789,9 @@ def turn_block(c):
             + (f'<a class="jump" href="{esc(x["url"])}">{t["tn-open"].format(n=x["n"])}</a>'
                if x.get('url', '').startswith('https://') else '')
             + say(t, x['phrase'])
-            + (act(t, 'approve', x['n'], n=x['n']) if x.get('n') else '') + '</article>' for x in c.turn) + '</div>')
+            # The commit the page shows goes with the approval: one pushed since is not approved (B-046).
+            + (act(t, 'approve', f"{x['n']}@{x['sha']}" if x.get('sha') else x['n'], n=x['n']) if x.get('n') else '')
+            + '</article>' for x in c.turn) + '</div>')
     o.append('</section>')
     return '\n'.join(o)
 
@@ -2267,7 +2286,8 @@ def pace_block(c, days=30, weeks=8):
     bars = ''.join(f'<span class="wk" title="{t.short(s)}: {n}" style="height:{4 + 40 * n // top}px"></span>'
                    for s, n in zip(starts, per_week))
     w('<section class="blk wrap" id="dk-pace">' + head(t, t['pc-title'], t['pc-k'], t['pc-lede']) + '<div class="figs">')
-    w(fig(t['pc-week'], t.num(sum(per_week[-4:]) / 4),
+    # The week under way is not over: the mean is of the four whole weeks before it (B-045).
+    w(fig(t['pc-week'], t.num(sum(per_week[-5:-1]) / 4),
           f'<span class="weeks" aria-hidden="true">{bars}</span>{t["pc-week-note"]}'))
     for label, values, of in (('pc-claim', spans, 'pc-of'), ('pc-ready', c.pace['merged'], 'pc-of-pr'),
                               ('pc-agree', waits, 'pc-of-pr')):
@@ -3271,7 +3291,7 @@ JS = """
 ACTIONS = {'claim': (['team.py', 'claim'], re.compile(r'[A-Z]+-\d+')),
            'give-back': (['team.py', 'give-back'], re.compile(r'[A-Z]+-\d+')),
            'distribute': (['team.py', 'suggest', '--propose'], re.compile('')),
-           'approve': (['forge.py', 'approve'], re.compile(r'[1-9]\d{0,8}'))}
+           'approve': (['forge.py', 'approve'], re.compile(r'[1-9]\d{0,8}(@[0-9a-f]{40})?'))}
 
 
 def serve(port):
@@ -3342,7 +3362,8 @@ def serve(port):
                 return self.answer(400, 'An action is {"action": "claim|give-back|distribute|approve", "id": "..."}')
             if not action[1].fullmatch(target):
                 return self.answer(400, f'{asked["action"]} does not take "{target[:20]}"')
-            command = action[0] + ([target] if target else [])
+            pr, _, commit = target.partition('@')
+            command = action[0] + ([pr] if pr else []) + (['--commit', commit] if commit else [])
             print('→', ' '.join(command), flush=True)
             ok, said = run(command)
             print(said, flush=True)
