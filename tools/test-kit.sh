@@ -779,6 +779,15 @@ rm docs/brain/cache.md docs/brain/Cache_Notes.md && python3 scripts/brain.py ind
 mkdir -p docs/brain/old && printf '# Old\n\n> Old.\n\nUpdated: 2026-11-24\n' >docs/brain/old/old.md
 must_fail 'a note in a subfolder, where nothing finds it' 'notes sit directly in docs/brain' python3 scripts/brain.py check
 rm -r docs/brain/old
+# S-015: a note's owner is a member, and CODEOWNERS asks for their review.
+printf '# Cache\n\n> Per user.\n\nTags: cache\nUpdated: 2026-11-24\nOwner: zed\n' >docs/brain/cache.md
+python3 scripts/brain.py index >/dev/null
+must_fail 'a note owned by someone outside the team' "Owner 'zed' is not a member" python3 scripts/brain.py check
+sed -i 's/^Owner: zed$/Owner: ana/' docs/brain/cache.md
+must_fail 'an owned note that CODEOWNERS does not name' 'has no line in .github/CODEOWNERS' python3 scripts/brain.py check
+python3 scripts/team.py codeowners --write && python3 scripts/brain.py check >/dev/null
+has "$(cat .github/CODEOWNERS)" '/docs/brain/cache.md @ana'
+rm docs/brain/cache.md && python3 scripts/brain.py index >/dev/null && python3 scripts/team.py codeowners --write
 git add -A && git commit -qm 'Work so far' && git update-ref refs/remotes/origin/main HEAD
 # The Stop hook asks once per set of changed files, and not when a note changed.
 [ -z "$(echo '{}' | python3 scripts/brain.py nudge)" ] || fail 'the nudge spoke with nothing changed'

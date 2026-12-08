@@ -23,7 +23,10 @@ written when it is learned is asked again later.
    case with hyphens, in the form of the README: title, the summary line
    (`>`) that says the current truth, `Tags`, `Updated` with today's
    date, then what is known, why (with ids: `D-nnn`, `L-nnn`, `B-nnn`,
-   rows, pull requests), and related notes.
+   rows, pull requests), and related notes. A note whose `Owner` is
+   another member is theirs to approve: the pull request asks for their
+   review. Giving a note an owner is followed by `python3
+   scripts/team.py codeowners --write`.
 4. **Rewrite what became false.** When the new fact replaces an old
    one, rewrite the summary and the text to the truth of today and cite
    what changed it. Do not leave both versions; git keeps the old one.

@@ -33,6 +33,18 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: owners for the notes of the brain (S-015, #28)
+
+- A note can have an `Owner: HANDLE` line. `team.py codeowners` writes a
+  CODEOWNERS line for each owned note, so the service asks the owner to
+  review any change made by someone else. `brain.py check` refuses an
+  owner outside the team, and an owned note CODEOWNERS does not name.
+- The owner is per note: the notes sit in one folder, so an owner per
+  folder had nothing to apply to.
+- Using CODEOWNERS means giving a note an owner changes `.github/`,
+  which the leader reviews. Recorded in the spec's assumptions.
+- Nothing left undone.
+
 ### 2026-12-08: sessions per person (S-014, #27)
 
 - `sessions.py` writes each session to the file of its member,

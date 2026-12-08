@@ -9,6 +9,11 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Added: A note of the Second Brain can name its `Owner`;
+  `team.py codeowners` gives the owner its line in `.github/CODEOWNERS`,
+  so a change by someone else waits for their review, and `brain.py
+  check` refuses an owner outside the team or missing from CODEOWNERS
+  (#28).
 * Changed: Sessions are recorded in a file per member,
   `docs/dashboard/sessions/HANDLE.tsv`, which the dashboard adds up, and
   `record_sessions = false` in `docs/team.toml` turns the record off
