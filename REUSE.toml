@@ -43,3 +43,56 @@ SPDX-License-Identifier = "MIT"
 path = [".claude/skills/interview-owner/**", ".claude/skills/build-prototype/**", ".claude/skills/diagnose-bug/**", ".claude/skills/write-setup-wizard/**"]
 SPDX-FileCopyrightText = "2026 Matt Pocock, 2026 project-kit-co-op contributors"
 SPDX-License-Identifier = "MIT"
+
+# The source of the kit, imported from the original Project Kit 1.22.0
+# (brahm/project-kit, MIT, LICENSE) on the branch upstream/project-kit.
+# The template's own files carry placeholders ({{LICENSE}}) that a
+# project fills in when it is made, so here they are overridden with
+# the licence of the original; the skills adapted from other projects
+# keep their authors and licences, as the template's REUSE.toml says.
+[[annotations]]
+path = ["install.sh", "LICENSE", "INSTALL.md", "INSTALACAO.md", "INSTALL-AGENT.md", "OTHER-MODELS.md", "OUTROS-MODELOS.md", "tools/**", "user-level/**", "desktop/**", "site/**", "assets/**", ".github/workflows/kit.yml"]
+SPDX-FileCopyrightText = "2026 Brahm"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "project-template/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Brahm"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["project-template/.claude/skills/ponytail-*/**", "desktop/claude-skills/ponytail-*.zip"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 DietrichGebert, 2026 Brahm"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["project-template/.claude/skills/open-code-review/**", "desktop/claude-skills/open-code-review.zip"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 alibaba/open-code-review Contributors, 2026 Brahm"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "project-template/LICENSES/Apache-2.0.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "Apache Software Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["project-template/.claude/skills/security-audit/**", "project-template/.claude/skills/security-review/**", "desktop/claude-skills/security-audit.zip", "desktop/claude-skills/security-review.zip"]
+precedence = "override"
+SPDX-FileCopyrightText = "2025-2026 Cloudflare, Inc., 2026 Brahm"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["project-template/.claude/skills/humanizer/**", "desktop/claude-skills/humanizer.zip"]
+precedence = "override"
+SPDX-FileCopyrightText = "2025 Siqi Chen, 2026 Brahm"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["project-template/.claude/skills/interview-owner/**", "project-template/.claude/skills/build-prototype/**", "project-template/.claude/skills/diagnose-bug/**", "project-template/.claude/skills/write-setup-wizard/**", "desktop/claude-skills/interview-owner.zip", "desktop/claude-skills/build-prototype.zip", "desktop/claude-skills/diagnose-bug.zip", "desktop/claude-skills/write-setup-wizard.zip"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Matt Pocock, 2026 Brahm"
+SPDX-License-Identifier = "MIT"

@@ -1,5 +1,7 @@
 # Changes to the workflows and to the automatic review need the review of the
 # owner, once "Require review from Code Owners" is on for main (docs/kit.md).
+# The first block guards the kit that runs this project, the second the
+# product (project-template/), as the original guards it.
 /.github/ @brahm
 /scripts/review-report.py @brahm
 /scripts/review.py @brahm
@@ -8,3 +10,8 @@
 /.claude/skills/security-review/ @brahm
 /.claude/skills/security-audit/ @brahm
 /docs/review.md @brahm
+/project-template/scripts/review-report.py @brahm
+/project-template/.claude/skills/open-code-review/ @brahm
+/project-template/.opencodereview/ @brahm
+/project-template/scripts/review.py @brahm
+/project-template/docs/review.md @brahm
