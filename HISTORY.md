@@ -9,6 +9,9 @@ skill).
 
 ## Changes in 0.1.0 (unreleased)
 
+* Fixed: The automatic review of this repository's pull requests reads
+  the project's own decisions, review page and scripts, not the
+  template's, whose decision log is empty (#4).
 * Changed: The kit is named Project Kit Co-op and starts at version
   0.1.0, and `docs/kit.md` of a project says which version of the
   original it stands on. It installs beside the original with its own

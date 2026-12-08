@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
 # SPDX-License-Identifier: MIT
 kind	id	state
-backlog	B-001	open
+backlog	B-001	done
 backlog	B-002	open
 item	S-001	missing
 item	S-002	missing
@@ -76,7 +76,7 @@ item	S-070	out
 item	S-071	out
 item	S-072	done
 item	S-073	done
-item	S-074	started
+item	S-074	done
 item	S-075	done
 item	S-076	missing
 item	S-077	started
