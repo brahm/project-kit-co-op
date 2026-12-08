@@ -407,7 +407,15 @@ has "$(cat "$WORK/site/scope.html")" 'O escopo mudou e o motivo ainda não foi r
 must_fail 'a change of scope with no sentence' 'needs a sentence' python3 scripts/dashboard.py --scope ' '
 must_fail 'a change of scope that cites a decision nobody recorded' 'has no such decision' python3 scripts/dashboard.py --scope 'A late addition' --decision D-999
 python3 scripts/dashboard.py --scope 'A late addition: "asked" on the call' --decision D-001 --days 2 >/dev/null 2>&1
-has "$(tail -n 1 docs/dashboard/scope.tsv)" "$(printf 'D-001\t+1\t2\t-\tmaker\tA late addition: "asked" on the call')"
+has "$(tail -n 1 docs/dashboard/scope.tsv)" "$(printf 'D-001\t+1\t+F-008\t2\t-\tmaker\t')"
+has "$(tail -n 1 docs/dashboard/scope.tsv)" 'A late addition: "asked" on the call'
+# S-043: an item swapped for another keeps the count; the ledger must still name both.
+cp docs/inventory/main.tsv "$WORK/late.tsv"
+printf 'F-009\tCore\tA swap\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
+sed -i 's/^\(F-006\t[^\t]*\t[^\t]*\t\)In\t/\1Out: later\t/' docs/inventory/main.tsv
+python3 scripts/dashboard.py --check >/dev/null 2>&1 || fail 'a swap changed the count of the scope'
+must_fail 'a swap of items with no row in the ledger' 'names no change for +F-009 -F-006' python3 scripts/check-records.py
+cp "$WORK/late.tsv" docs/inventory/main.tsv
 python3 scripts/dashboard.py --check >/dev/null 2>&1
 python3 scripts/dashboard.py --no-prs --out "$WORK/site/scope.html" >/dev/null 2>&1
 page=$(cat "$WORK/site/scope.html")

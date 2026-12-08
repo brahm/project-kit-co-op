@@ -13,11 +13,13 @@ fails while one of them is behind:
   1. the change has no line in HISTORY.md or a fragment of changes/;
   2. the change has no entry in docs/project-log.md or a fragment of
      docs/log/ (scripts/fragments.py);
-  3. an item of the inventory has an owner outside docs/team.toml, or
+  3. an item entered or left the scope and no row this change added to
+     docs/dashboard/scope.tsv names it in `change` (+ID or -ID);
+  4. an item of the inventory has an owner outside docs/team.toml, or
      depends on an item that does not exist, on itself, or in a circle.
 
 The dashboard is recorded by the CI after the merge, not by the change.
-The first two compare the working tree with the branch the work started
+The first three compare the working tree with the branch the work started
 from: --base names it (the CI passes the base branch of the pull
 request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
@@ -28,7 +30,6 @@ Run it through scripts/check-all.sh once the records are written
 """
 import argparse
 import pathlib
-import subprocess
 import sys
 import tomllib
 
@@ -47,13 +48,7 @@ HISTORY_FRAGMENTS = 'changes/'
 LOG_FRAGMENTS = 'docs/log/'
 
 
-def git(*args):
-    """The output of a git command at the root, or None when it fails."""
-    try:
-        done = subprocess.run(['git', '-C', str(ROOT), *args], capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return done.stdout if done.returncode == 0 else None
+git = dk.git
 
 
 def base_commit(ref):
@@ -127,9 +122,11 @@ def main():
     ap.add_argument('--base')
     args = ap.parse_args()
     problems = []
+    tracks = tomllib.loads((dk.HERE / 'config.toml').read_text(encoding='utf-8'))['tracks']
+    items = dk.load_items(tracks)
     base, note = base_commit(args.base)
     if base is None:
-        print(f'(HISTORY.md and the project log were not compared: {note})')
+        print(f'(HISTORY.md, the project log and the scope ledger were not compared: {note})')
     else:
         changed = changed_since(base)
         fragments = {n for n in changed if n.startswith((HISTORY_FRAGMENTS, LOG_FRAGMENTS))}
@@ -141,12 +138,18 @@ def main():
                     and (ROOT / LOG).exists():
                 problems.append(f'{LOG} has no entry for this set of tasks, nor {LOG_FRAGMENTS} a fragment '
                                 '(rule "Project log" of AGENTS.md)')
+        entered, left, named = dk.scope_change(base, items, tracks)
+        missing = [f'+{i}' for i in sorted(entered)] + [f'-{i}' for i in sorted(left)]
+        missing = [m for m in missing if m not in named]
+        if missing:
+            problems.append(f'docs/dashboard/scope.tsv names no change for {" ".join(missing)}: run '
+                            '`python3 scripts/dashboard.py --scope "what changed and why"`')
 
     try:
         members = set(team.handles(team.load()))
     except ValueError:
         members = None
-    problems += inventory_problems(dk.load_items(tomllib.loads((dk.HERE / 'config.toml').read_text(encoding='utf-8'))['tracks']), members)
+    problems += inventory_problems(items, members)
 
     for p in problems:
         print(p, file=sys.stderr)
