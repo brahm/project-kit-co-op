@@ -134,6 +134,7 @@ pass `--tools` with your own name only if they want just one.
 ```sh
 "$KIT/install.sh" auto . --no-user [--summary "..."] [--name ...] [--public] \
     [--github-owner ORG] [--no-git] [--no-rules] [--cross-review on|off] \
+    [--leader LOGIN] [--member LOGIN ...] \
     [--owner ... --owner-lang ... --dashboard-lang en|pt-BR --repo-lang ... --timezone ... --license ...]
 ```
 

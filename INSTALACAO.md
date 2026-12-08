@@ -216,6 +216,7 @@ Where:        on this computer
 Folder:       /home/ana/projetos/meu-site (has files)
 Git:          repository, remote on github (ana/meu-site)
 GitHub CLI:   signed in
+Team:         you alone, as the leader (--member LOGIN adds another person)
 Cross review: not offered: it needs both claude and codex installed here
 Plan:         install.sh existing /home/ana/projetos/meu-site
 ```
@@ -283,7 +284,9 @@ cd meu-projeto && claude
 Ele vê que o projeto não foi iniciado e o planeja com você (a skill
 `start-project`).
 
-Opções úteis: `--public` para um repositório público, `--github-owner ORG`
+Opções úteis: `--member LOGIN` uma vez para cada outra pessoa do time (a
+partir de dois membros, o `main` exige a aprovação de outra pessoa),
+`--leader LOGIN` quando quem lidera não é você, `--public` para um repositório público, `--github-owner ORG`
 para criá-lo numa organização, `--no-github` para ficar só no seu
 computador, `--no-git` para manter os arquivos sem repositório git,
 `--cross-review on` para uma segunda revisão pelo outro fornecedor,

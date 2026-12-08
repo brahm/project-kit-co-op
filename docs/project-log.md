@@ -33,6 +33,24 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the installer knows the team (S-004)
+
+- `install.sh` takes `--leader` (passed to `init-project.sh`) and
+  `--member`, once per person, which `team.py add` writes into
+  `docs/team.toml` with the leader's language and time zone. A member
+  that is not a login stops the installer.
+- With GitHub, the leader is the login `gh` is signed in as, which
+  closes the low point of the review of S-001: the owner of `--repo`
+  may be an organisation.
+- `detect` and `auto` show a line `Team:`: the team of a project that
+  has one, the one the plan will write, or that a project of an older
+  kit has none yet.
+- A team of two or more gets a warning in capitals where nothing stops
+  a merge without another person's approval: from the installer without
+  GitHub, and from `setup-github.sh` when the ruleset is not saved.
+- The three manuals name the options, and `INSTALL.md` and
+  `INSTALACAO.md` show the line `Team:`.
+
 ### 2026-12-08: the protection of main by the size of the team (S-003)
 
 - `setup-github.sh` reads the size of the team (`team.py size`) and

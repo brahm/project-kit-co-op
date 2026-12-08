@@ -209,6 +209,7 @@ Where:        on this computer
 Folder:       /home/ana/projects/my-site (has files)
 Git:          repository, remote on github (ana/my-site)
 GitHub CLI:   signed in
+Team:         you alone, as the leader (--member LOGIN adds another person)
 Cross review: not offered: it needs both claude and codex installed here
 Plan:         install.sh existing /home/ana/projects/my-site
 ```
@@ -276,7 +277,9 @@ cd my-project && claude
 It sees that the project has not been started and plans it with you (the
 `start-project` skill).
 
-Useful options: `--public` for a public repository, `--github-owner ORG`
+Useful options: `--member LOGIN` once for each other person of the team
+(from two members on, `main` needs another person's approval), `--leader
+LOGIN` when the leader is not you, `--public` for a public repository, `--github-owner ORG`
 to create it under an organisation, `--no-github` to stay on your computer,
 `--no-git` to keep the files without a git repository, `--cross-review on`
 for a second review by the other provider, `--summary "a tool

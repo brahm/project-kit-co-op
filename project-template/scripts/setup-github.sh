@@ -165,6 +165,13 @@ rules_failed() {
         say "Ruleset: GitHub refused it: $1"
         say '  Set it by hand as docs/kit.md, "The automatic review", says, or run this script again.'
     fi
+    # $size is the team's, from rules_step.
+    if [ "${size:-1}" -ge 2 ]; then
+        say ''
+        say "WARNING: the team has $size members, and nothing on GitHub stops a merge into main without"
+        say '  the approval of another person until the ruleset is saved.'
+        say ''
+    fi
 }
 
 [ "$TOKEN_STEP" = 0 ] || token_step
