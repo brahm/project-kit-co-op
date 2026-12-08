@@ -9,6 +9,11 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Added: `python3 scripts/records.py migrate` converts, once, the
+  records of a project made with an older kit or the original Project
+  Kit: the new columns, one page per decision from the table and the
+  log, the sessions per person and the dashboard's history on `kit-data`
+  (#29).
 * Added: A note of the Second Brain can name its `Owner`;
   `team.py codeowners` gives the owner its line in `.github/CODEOWNERS`,
   so a change by someone else waits for their review, and `brain.py

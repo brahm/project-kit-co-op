@@ -22,7 +22,10 @@ of the kit it has, and the files that come from the kit.
    hand, keeping what was fitted. The project's own pages are never
    replaced. A new rule that conflicts with a decision of the project is
    a question for the owner.
-4. **Check and record**: run `scripts/check-all.sh`, set the kit version
+4. **Convert the records** with `python3 scripts/records.py migrate`
+   when the new scripts read a new format; it does only what is still
+   to do, and says what. Push the branch `kit-data` if it made one.
+5. **Check and record**: run `scripts/check-all.sh`, set the kit version
    in `docs/kit.md`, and add a HISTORY line (`Changed: Updated the agent
    kit to version X`). Report what came in, and what you left out and why.
 
