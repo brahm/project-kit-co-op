@@ -876,6 +876,13 @@ cp -R "$KIT/project-template" "$WORK/gem"
 (cd "$WORK/gem" && ./init-project.sh --name Gem --tools gemini </dev/null >/dev/null \
     && [ -f .agents/skills/build-prototype/SKILL.md ] && [ ! -e .codex ] && [ ! -e CLAUDE.md ]) \
     || fail 'init-project.sh --tools gemini links .agents/skills'
+# S-007: a copy that lags, or a link that a clone without links made a file, is named with its fix.
+echo 'One more line.' >>"$WORK/solo/.agents/skills/humanizer/SKILL.md"
+must_fail 'a copy of the skills that lags' 'is a copy that differs from .claude/skills' python3 "$WORK/solo/scripts/check-docs.py"
+rm "$WORK/gem/.agents/skills" && printf '../.claude/skills' >"$WORK/gem/.agents/skills"
+must_fail 'a link checked out as a file' 'is not a link to .claude/skills nor a copy' python3 "$WORK/gem/scripts/check-docs.py"
+# S-006: line ends are LF in every checkout.
+[ "$(git -C "$WORK/acme" check-attr eol -- scripts/status.py)" = 'scripts/status.py: eol: lf' ] || fail 'the scripts are not LF in a checkout'
 echo 'ok'
 
 step 'The user-level files install, and a second run changes nothing but the rules'

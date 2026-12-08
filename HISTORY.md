@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: Text files are LF in every checkout (`.gitattributes`), and
+  `check-docs.py` names a copy of the skills of `.agents` or `.pi` that
+  lags behind `.claude/skills`, or a link that a clone made without links
+  on Windows turned into a file, with the command that fixes it (#18).
 * Fixed: `install.sh existing` no longer writes through a link of the
   repository that leads outside it, such as `.claude` pointing to the
   user's own `~/.claude`, which put the kit's permissions and hooks in

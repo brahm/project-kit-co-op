@@ -18,7 +18,11 @@ follows the link. This script fails on:
   3. a decision log that is not well formed: an id used twice, a status
      that is not one of the three, a "Replaced by" that names no decision;
   4. a placeholder of the template (a name in capitals between two pairs
-     of braces) left after the project was initialised.
+     of braces) left after the project was initialised;
+  5. a folder of skills of another agent (.agents/skills, .pi/skills)
+     that is neither a link to .claude/skills nor a copy of it: a copy
+     that lags, or a link that a clone made without links on Windows
+     turned into a file.
 
 The records checked for ids are the pages an agent writes as it works:
 goals, roadmap, architecture, verification, the project log, the
@@ -27,6 +31,7 @@ and the TSV registers. Pages that
 only show the form of an id as an example (the writing style, the skills)
 are not checked for ids.
 """
+import os
 import pathlib
 import re
 import subprocess
@@ -204,6 +209,23 @@ def check_placeholders(problems):
                                 f'{PLACEHOLDER.search(line).group(0)}')
 
 
+def check_skill_copies(problems):
+    """The skills of the other agents are .claude/skills itself, by a link or by an equal copy."""
+    source = ROOT / '.claude' / 'skills'
+    for other in ('.agents/skills', '.pi/skills'):
+        path = ROOT / other
+        if path.is_symlink() and path.resolve() == source.resolve() or not os.path.lexists(path):
+            continue
+        if not path.is_dir() or path.is_symlink():
+            problems.append(f'{other} is not a link to .claude/skills nor a copy of it (a clone without links '
+                            f'leaves a file): rm {other} && cp -R .claude/skills {other}')
+            continue
+        theirs = {p.relative_to(path): p.read_bytes() for p in path.rglob('*') if p.is_file()}
+        ours = {p.relative_to(source): p.read_bytes() for p in source.rglob('*') if p.is_file()}
+        if theirs != ours:
+            problems.append(f'{other} is a copy that differs from .claude/skills: rm -r {other} && cp -R .claude/skills {other}')
+
+
 def main(argv):
     if argv:
         sys.exit(__doc__)
@@ -212,6 +234,7 @@ def main(argv):
     check_decisions(problems)
     check_ids(problems)
     check_placeholders(problems)
+    check_skill_copies(problems)
     for p in problems:
         print(p, file=sys.stderr)
     if problems:
