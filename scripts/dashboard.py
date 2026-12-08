@@ -7,6 +7,7 @@ Usage: scripts/dashboard.py [--out FILE] [--artifact FILE] [--record]
                             [--check] [--date YYYY-MM-DD] [--no-prs]
        scripts/dashboard.py --scope "WHAT CHANGED AND WHY"
                             [--decision D-nnn] [--days N] [--by maker|agent]
+       scripts/dashboard.py --serve [--port N]
 
   --out FILE       write the page as a whole HTML document (a website)
   --artifact FILE  write it as a fragment without <html>, <head> and
@@ -31,6 +32,11 @@ Usage: scripts/dashboard.py [--out FILE] [--artifact FILE] [--record]
                    days it adds to the deadline (negative when it saves
                    them), --by who proposed it. --check and --record fail
                    while the scope changed and no row says why
+  --serve          in a team, serve the page on 127.0.0.1 (--port, 8765 by
+                   default) with its actions as buttons: take, give back,
+                   distribute and approve run team.py and forge.py as the
+                   person of this session. The address it prints carries a
+                   token made for the run; Ctrl-C stops it
 
 The page has three views. "Today" says how the project is, what the agent
 is doing now, what waits for the maker and what is done, in progress and
@@ -83,6 +89,7 @@ import datetime
 import html
 import json
 import math
+import os
 import pathlib
 import re
 import statistics
@@ -93,6 +100,8 @@ import types
 import zoneinfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Set by --serve for the page it serves: the actions of the board become buttons (S-068).
+LOCAL = os.environ.get('COOP_KIT_LOCAL') == '1'
 HERE = ROOT / 'docs' / 'dashboard'
 DATA_BRANCH = 'kit-data'   # written only by the CI, after each merge
 
@@ -183,6 +192,8 @@ LABELS = {
         'bo-over': 'more than the others', 'bo-claimed': 'claimed', 'bo-draft': 'draft', 'bo-waits': 'waits for {ids}',
         'bo-empty': 'Nothing open.', 'bo-take': 'Claim item {id} for me.', 'bo-back': 'Give item {id} back: set its owner to - in a pull request.',
         'bo-move': 'Redistribute item {id} (distribute-work).',
+        'do-claim': 'Take it', 'do-give-back': 'Give it back', 'do-distribute': 'Propose this distribution',
+        'do-approve': 'Approve #{n}', 'do-busy': 'Working…',
         'sg-trust': 'Trust', 'sg-toreview': 'Something to review', 'sg-good': 'Good',
         'sg-trust-text': 'Items done with nothing left to review.', 'sg-tests': 'Last tests: {v}.',
         'sg-tests-none': 'No test run recorded yet.', 'sg-trust-l': 'See what backs the quality',
@@ -504,6 +515,8 @@ LABELS = {
         'bo-over': 'mais que os outros', 'bo-claimed': 'reservado', 'bo-draft': 'rascunho', 'bo-waits': 'espera {ids}',
         'bo-empty': 'Nada aberto.', 'bo-take': 'Reserve o item {id} para mim.', 'bo-back': 'Devolva o item {id}: dono - num pull request.',
         'bo-move': 'Redistribua o item {id} (distribute-work).',
+        'do-claim': 'Pegar', 'do-give-back': 'Devolver', 'do-distribute': 'Propor esta distribuição',
+        'do-approve': 'Aprovar o #{n}', 'do-busy': 'Fazendo…',
         'sg-trust': 'Confiança', 'sg-toreview': 'Há o que rever', 'sg-good': 'Boa',
         'sg-trust-text': 'Itens prontos sem nada a rever.', 'sg-tests': 'Últimos testes: {v}.',
         'sg-tests-none': 'Nenhum teste registrado ainda.', 'sg-trust-l': 'Ver o que garante a qualidade',
@@ -1417,6 +1430,14 @@ def say(t, phrase, label=''):
             f'data-copy="{esc(phrase)}" data-done="{t["copied"]}">{label or t["copy"]}</button></div>')
 
 
+def act(t, action, target='', **fmt):
+    """In the local dashboard (dashboard.py --serve), the button that applies ACTION to TARGET; else nothing."""
+    if not LOCAL:
+        return ''
+    return (f'<button type="button" class="btn" data-act="{action}" data-id="{esc(str(target))}" '
+            f'data-busy="{t["do-busy"]}">{t["do-" + action].format(**fmt)}</button>')
+
+
 def tests_label(t, value):
     kind, _, n = (value or 'none').partition(' ')
     return t['t-' + kind].format(n=n).strip() if 't-' + kind in t.t else value
@@ -1746,7 +1767,8 @@ def turn_block(c):
             f'<p class="mut">{x["text"]}</p>'
             + (f'<a class="jump" href="{esc(x["url"])}">{t["tn-open"].format(n=x["n"])}</a>'
                if x.get('url', '').startswith('https://') else '')
-            + say(t, x['phrase']) + '</article>' for x in c.turn) + '</div>')
+            + say(t, x['phrase'])
+            + (act(t, 'approve', x['n'], n=x['n']) if x.get('n') else '') + '</article>' for x in c.turn) + '</div>')
     o.append('</section>')
     return '\n'.join(o)
 
@@ -1875,7 +1897,8 @@ def view_board(c):
         w('<ul class="free plan">' + ''.join(
             f'<li><b class="m">{esc(i)}</b> {esc(names[i]["item"])} <span class="mut small">· {esc(names[i]["area"])}</span> '
             f'{t["sg-to"]} <b>{esc(h)}</b></li>' for i, h in team['plan'].items()) + '</ul>')
-        w(say(t, t['sg-say'].format(plan=', '.join(f'{i} {t["sg-to"]} {h}' for i, h in team['plan'].items()))))
+        w(say(t, t['sg-say'].format(plan=', '.join(f'{i} {t["sg-to"]} {h}' for i, h in team['plan'].items())))
+          + act(t, 'distribute'))
     else:
         w(f'<p class="empty">{t["sg-none"]}</p>')
     w('</section>')
@@ -1901,7 +1924,9 @@ def view_board(c):
               + (' ' + chip(t['bo-claimed'], 'info') if held else '')
               + (f' <a href="{esc(url)}">{t["bo-draft"]}</a>' if url.startswith('https://') else '')
               + (f' <span class="mut small">{t["bo-waits"].format(ids=esc(", ".join(waits)))}</span>' if waits else '')
-              + '</p>' + (say(t, phrase) if phrase else '') + '</article>')
+              + '</p>' + (say(t, phrase) if phrase else '')
+              + (act(t, 'claim', r['id']) if not m and not waits else act(t, 'give-back', r['id']) if m and not held else '')
+              + '</article>')
         if not rows:
             w(f'<p class="mut">{t["bo-empty"]}</p>')
         w('</div>')
@@ -2783,7 +2808,7 @@ def render(c):
                    for key in ('today', 'board', 'scope', 'cost') if key != 'board' or c.team)
          + f'</nav><a href="#" id="dk-theme" role="button" data-label="{t["theme"]}" data-auto="{t["theme-auto"]}" '
          f'data-light="{t["theme-light"]}" data-dark="{t["theme-dark"]}">{t["theme"]}: {t["theme-light"]}</a>'
-         '</div></header><main>',
+         '</div></header>' + ('<p class="wrap say" id="dk-local" role="status" hidden></p>' if LOCAL else '') + '<main>',
          view_today(c), view_board(c) if c.team else '', view_scope(c), view_cost(c), '</main><footer class="wrap">',
          f'<p class="foot">{t["sources"]}'
          + (f' <a href="https://github.com/{esc(c.cfg["repo"])}">{esc(c.cfg["repo"])}</a>.' if c.cfg.get('repo') else '')
@@ -3133,6 +3158,27 @@ JS = """
     if (button) copy(button);
   });
 
+  // The local dashboard (dashboard.py --serve): a button applies its action with the token of the
+  // address, and what the scripts answered shows above the page once it is generated again.
+  var said = document.getElementById('dk-local');
+  if (said) {
+    try { var last = sessionStorage.getItem('dk-local'); if (last) { said.textContent = last; said.hidden = false; sessionStorage.removeItem('dk-local'); } } catch (err) {}
+    dk.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]');
+      if (!b || b.disabled) return;
+      var label = b.textContent;
+      b.disabled = true; b.textContent = b.dataset.busy;
+      fetch('/action', {method: 'POST', headers: {'Content-Type': 'application/json',
+        'X-Coop-Token': new URLSearchParams(location.search).get('t') || ''},
+        body: JSON.stringify({action: b.dataset.act, id: b.dataset.id})})
+        .then(function (r) { return r.text().then(function (x) { return {ok: r.ok, text: x}; }); })
+        .then(function (r) {
+          if (r.ok) { try { sessionStorage.setItem('dk-local', r.text); } catch (err) {} location.reload(); return; }
+          said.textContent = r.text; said.hidden = false; b.disabled = false; b.textContent = label; said.scrollIntoView();
+        }, function (err) { said.textContent = String(err); said.hidden = false; b.disabled = false; b.textContent = label; });
+    });
+  }
+
   // A sentence for the agent goes to the clipboard, and the button says so for a moment.
   function copy(button) {
     var text = button.getAttribute('data-copy');
@@ -3217,6 +3263,110 @@ JS = """
 """
 
 
+# The actions of the local dashboard: the command each runs, and the target it takes (S-068, AC-9).
+ACTIONS = {'claim': (['team.py', 'claim'], re.compile(r'[A-Z]+-\d+')),
+           'give-back': (['team.py', 'give-back'], re.compile(r'[A-Z]+-\d+')),
+           'distribute': (['team.py', 'suggest', '--propose'], re.compile('')),
+           'approve': (['forge.py', 'approve'], re.compile(r'[1-9]\d{0,8}'))}
+
+
+def serve(port):
+    """--serve: the dashboard on 127.0.0.1 with its actions applied by the scripts, as the person would
+    run them, until Ctrl-C (S-068). A request needs the token printed at the start and this address as
+    its Host; an action is a POST that also carries the token in a header and this address as its
+    Origin, so that no other page or site the browser opens can read the page or act."""
+    import hmac
+    import http.server
+    import secrets
+    import tempfile
+    import urllib.parse
+    import team
+    if os.environ.get('CI'):
+        sys.exit('dashboard.py --serve: this is a CI; the local dashboard runs on the computer of a person')
+    me = team.who(team.load())
+    if not me:
+        sys.exit(f'dashboard.py --serve: {team.not_member()}')
+    token, page = secrets.token_urlsafe(24), pathlib.Path(tempfile.mkdtemp()) / 'index.html'
+    env = dict(os.environ, COOP_KIT_LOCAL='1')
+
+    def run(args):
+        try:
+            done = subprocess.run([sys.executable, str(ROOT / 'scripts' / args[0]), *args[1:]], capture_output=True,
+                                  text=True, env=env, timeout=300)
+        except subprocess.TimeoutExpired:
+            return False, f'{" ".join(args)}: no answer in 5 minutes'
+        return done.returncode == 0, (done.stdout + done.stderr).strip()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):          # the terminal shows the actions, not every request
+            pass
+
+        def answer(self, code, body, kind='text/plain; charset=utf-8'):
+            data = body.encode('utf-8')
+            self.send_response(code)
+            for key, value in (('Content-Type', kind), ('Content-Length', str(len(data))), ('Cache-Control', 'no-store'),
+                               ('Referrer-Policy', 'no-referrer'), ('X-Frame-Options', 'DENY'),
+                               ('X-Content-Type-Options', 'nosniff')):
+                self.send_header(key, value)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def ours(self, given):
+            # A name that resolves to 127.0.0.1 from another site (DNS rebinding) carries another Host.
+            return self.headers.get('Host', '') == f'127.0.0.1:{port}' and hmac.compare_digest(
+                given.encode('utf-8', 'replace'), token.encode())
+
+        def do_GET(self):
+            url = urllib.parse.urlsplit(self.path)
+            if url.path != '/' or not self.ours(urllib.parse.parse_qs(url.query).get('t', [''])[0]):
+                return self.answer(403, 'Forbidden')
+            ok, said = run(['dashboard.py', '--out', str(page)])     # generated again for every load
+            if not ok:
+                return self.answer(500, said)
+            self.answer(200, page.read_text(encoding='utf-8'), 'text/html; charset=utf-8')
+
+        def do_POST(self):
+            if self.path != '/action' or not self.ours(self.headers.get('X-Coop-Token', '')) \
+                    or self.headers.get('Origin') != f'http://{self.headers.get("Host")}' \
+                    or self.headers.get('Content-Type', '').split(';')[0].strip() != 'application/json':
+                return self.answer(403, 'Forbidden')
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                asked = json.loads(self.rfile.read(size)) if 0 < size <= 4096 else None
+                action, target = ACTIONS[asked['action']], str(asked.get('id', ''))
+            except (ValueError, TypeError, KeyError):
+                return self.answer(400, 'An action is {"action": "claim|give-back|distribute|approve", "id": "..."}')
+            if not action[1].fullmatch(target):
+                return self.answer(400, f'{asked["action"]} does not take "{target[:20]}"')
+            command = action[0] + ([target] if target else [])
+            print('→', ' '.join(command), flush=True)
+            ok, said = run(command)
+            print(said, flush=True)
+            self.answer(200 if ok else 409, said or 'Done.')
+
+        def refuse(self):
+            self.answer(403, 'Forbidden')
+
+        do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = refuse
+
+    class Server(http.server.HTTPServer):
+        # On Windows the reuse of an address lets another local process bind the same port and take the token.
+        allow_reuse_address = os.name != 'nt'
+
+    try:
+        server = Server(('127.0.0.1', port), Handler)
+    except OSError as e:
+        sys.exit(f'dashboard.py --serve: port {port}: {e.strerror}; give another with --port')
+    port = server.server_address[1]
+    print(f'The dashboard of {me}: http://127.0.0.1:{port}/?t={token}\nCtrl-C stops it.', flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print('\nStopped.')
+    finally:
+        server.server_close()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out')
@@ -3229,7 +3379,11 @@ def main():
     ap.add_argument('--decision', metavar='D-nnn')
     ap.add_argument('--days', type=int)
     ap.add_argument('--by', choices=('maker', 'agent'))
+    ap.add_argument('--serve', action='store_true')
+    ap.add_argument('--port', type=int, default=8765)
     args = ap.parse_args()
+    if args.serve:
+        return serve(args.port)
 
     cfg = tomllib.loads((HERE / 'config.toml').read_text(encoding='utf-8'))
     cfg.setdefault('tracks', {'main': 'Main'})

@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.6.0 (unreleased)
 
+* Added: `dashboard.py --serve`, the dashboard on 127.0.0.1 with a token,
+  where take, give back, distribute and approve are buttons that run the
+  scripts as the person; `team.py give-back` and `suggest --propose` open
+  their pull request from main in a worktree of their own (S-068) (#51).
 * Added: In a team, Cost and trust shows the pace of the team, the load
   per person and the findings per agent (S-069) (#50).
 * Changed: The leader's `response_days` count again from the push that

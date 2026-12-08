@@ -20,9 +20,13 @@ Usage:
                                                  whoever comes second (claim-work)
   scripts/team.py away --until DATE [--for H]    a signal branch: away or out of quota until DATE
   scripts/team.py back [--for H]                 ends it
-  scripts/team.py suggest [--phase P] [--write]  who takes each open item of the phase that has no
+  scripts/team.py give-back ITEM                 a pull request that leaves ITEM without an owner,
+                                                 opened by its owner or the leader
+  scripts/team.py suggest [--phase P] [--write | --propose]
+                                                 who takes each open item of the phase that has no
                                                  owner, by area, capacity and dependencies; --write
-                                                 puts it in the column `owner` of the inventory
+                                                 puts it in the column `owner` of the inventory,
+                                                 --propose in a pull request from main
   scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader and,
                                                  in a team, the deputy
 
@@ -40,6 +44,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import tomllib
 import zoneinfo
 
@@ -307,9 +312,9 @@ def suggest(team, rows, phase, away=()):
     return out
 
 
-def set_owners(owners):
-    """Writes OWNERS ({id: handle}) in the column `owner` of the inventory files."""
-    for path in sorted((ROOT / 'docs/inventory').glob('*.tsv')):
+def set_owners(owners, root=ROOT):
+    """Writes OWNERS ({id: handle}) in the column `owner` of the inventory files under ROOT."""
+    for path in sorted((root / 'docs/inventory').glob('*.tsv')):
         lines = path.read_text(encoding='utf-8').splitlines(keepends=True)
         head = next(i for i, line in enumerate(lines) if not line.startswith('#'))
         col = lines[head].rstrip('\n').split('\t').index('owner')
@@ -418,6 +423,53 @@ def claim(team, me, item, rows):
     return branch
 
 
+def propose(me, owners, branch, title, why):
+    """Writes OWNERS on BRANCH, new from origin/main in a worktree of its own, pushes it and opens a
+    pull request of the plan class; the address, or the branch when no pull request could be opened.
+    The clone the person works in is not touched. Raises ValueError with why not."""
+    git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = pathlib.Path(tmp) / 'tree'
+        try:
+            git('worktree', 'add', '-q', '-b', branch, str(tree), 'origin/main')
+        except RuntimeError as e:
+            raise ValueError(e) from e
+        try:
+            set_owners(owners, tree)
+            if not git('-C', str(tree), 'status', '--porcelain').strip():
+                raise ValueError('main already has these owners')
+            git('-C', str(tree), 'commit', '-q', '-am', title[:72])
+            git('-C', str(tree), 'push', '-q', 'origin', branch)
+        except RuntimeError as e:
+            raise ValueError(f'{branch} was not pushed: {e}') from e
+        finally:
+            git('worktree', 'remove', '--force', str(tree), check=False)
+            git('branch', '-q', '-D', branch, check=False)     # the remote holds it now
+    try:
+        import forge
+        return forge.draft(forge.repo_here(), branch, 'main', title[:100],
+                           f'Requested-by: {me}\nAgent: none\n\n{why}', ready=True)
+    except Exception as e:      # noqa: BLE001 - the branch is pushed; the pull request can be opened by hand
+        return f'{branch}, pushed; no pull request ({e}): open one from it'
+
+
+def give_back(team, me, item):
+    """Proposes ITEM without an owner on main, for its owner or the leader (AC-9 of S-066)."""
+    git('fetch', '-q', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main',
+        '+refs/heads/item/*:refs/remotes/origin/item/*', check=False)
+    row = row_on('origin/main', item)
+    if not row:
+        raise ValueError(f'{item} is not in the inventory of main')
+    if row['owner'] in ('-', ''):
+        raise ValueError(f'{item} has no owner on main')
+    if me not in (row['owner'], team['leader']):
+        raise ValueError(f"{item} belongs to {row['owner']}: they or the leader give it back")
+    if item in claims():
+        raise ValueError(f'{item} is claimed (item/{item.lower()}): hand it over in its pull request (handoff-work)')
+    return propose(me, {item: '-'}, f'plan/give-back-{item.lower()}', f'Give {item} back',
+                   f"{item} goes back to the items without an owner; {row['owner']} held it.")
+
+
 def write(new):
     """Writes NEW as team.toml once it passes the check; raises ValueError with its problems."""
     found = problems(tomllib.loads(new))
@@ -518,13 +570,16 @@ def main(argv):
     sub.add_parser('payer').add_argument('handle', nargs='?')
     k = sub.add_parser('claim')
     k.add_argument('item')
+    sub.add_parser('give-back').add_argument('item')
     w = sub.add_parser('away')
     w.add_argument('--until', required=True, type=lambda v: str(datetime.date.fromisoformat(v)))
     w.add_argument('--for', dest='member')
     sub.add_parser('back').add_argument('--for', dest='member')
     g = sub.add_parser('suggest')
     g.add_argument('--phase')
-    g.add_argument('--write', action='store_true')
+    x = g.add_mutually_exclusive_group()
+    x.add_argument('--write', action='store_true')
+    x.add_argument('--propose', action='store_true')
     c = sub.add_parser('codeowners')
     c.add_argument('--write', action='store_true')
     args = p.parse_args(argv)
@@ -544,7 +599,7 @@ def main(argv):
     elif args.cmd == 'add' and canon(team, args.handle) in handles(team):
         print(f'{args.handle} is already a member')
         return 0
-    elif args.cmd in ('claim', 'away', 'back'):
+    elif args.cmd in ('claim', 'away', 'back', 'give-back'):
         me = canon(team, getattr(args, 'member', None) or '') or who(team)
         if me not in handles(team):
             print(not_member(), file=sys.stderr)
@@ -568,6 +623,13 @@ def main(argv):
                     return 1
             git('fetch', '-q', '--prune', 'origin', spec, check=False)
             print(f'{me} is back')
+            return 0
+        if args.cmd == 'give-back':
+            try:
+                print('Pull request:', give_back(team, me, args.item.upper()))
+            except (ValueError, RuntimeError) as e:
+                print(f'team.py: {args.item} not given back: {e}', file=sys.stderr)
+                return 1
             return 0
         rows, args.item = items(), args.item.upper()
         try:
@@ -598,6 +660,19 @@ def main(argv):
         if args.write:
             set_owners(plan)
             print('The owners are written in docs/inventory: a pull request of the plan class.')
+        if args.propose:
+            me = who(team)
+            if me not in handles(team):
+                print(not_member(), file=sys.stderr)
+                return 1
+            slug = re.sub(r'[^a-z0-9._-]+', '-', str(phase).lower()).strip('-')
+            try:
+                print('Pull request:', propose(me, plan, f'plan/distribute-{slug}-{today}', f'Distribute the items of {phase}',
+                                               'The owners of team.py suggest (distribute-work):\n\n'
+                                               + '\n'.join(f'- {i}: {h}' for i, h in plan.items())))
+            except (ValueError, RuntimeError) as e:
+                print(f'team.py: the distribution was not proposed: {e}', file=sys.stderr)
+                return 1
         args.write = False         # the inventory, not CODEOWNERS
     elif args.cmd == 'payer' and not args.handle:
         print(payer(team))

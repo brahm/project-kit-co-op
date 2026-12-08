@@ -33,7 +33,8 @@ it as decided.
 
 `python3 scripts/team.py suggest --write` puts the proposal in the
 column `owner`; edit by hand what the leader changed. Open the pull
-request with the inventory only, and ask the leader to approve it.
+request with the inventory only, and ask the leader to approve it;
+`suggest --propose` does both from main, without touching the clone.
 Giving an owner to an item that has none is in no class of the
 `Agreement` check, since a claim does the same; moving an item that has
 an owner is `plan`, which waits for the leader.

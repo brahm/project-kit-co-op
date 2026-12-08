@@ -1426,6 +1426,7 @@ case "$*" in
     'repo view --json nameWithOwner -q .nameWithOwner') echo ana/crew ;;
     'api -X POST repos/ana/crew/pulls --input - --jq .html_url') cat >"$CREW_GH/draft"; echo https://github.com/ana/crew/pull/9 ;;
     'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
+    'api -X POST repos/ana/crew/pulls/'*'/reviews -f event=APPROVE') touch "$CREW_GH/approved-$n" ;;
     'api -X POST repos/ana/crew/issues/'*'/labels -f labels[]=needs-sync') touch "$CREW_GH/label-$n" ;;
     'api repos/ana/crew/issues/'*'/labels --jq .[].name') [ ! -f "$CREW_GH/label-$n" ] || echo needs-sync ;;
     'api -X DELETE repos/ana/crew/issues/'*'/labels/needs-sync') rm "$CREW_GH/label-$n" ;;
@@ -1689,6 +1690,60 @@ has "$(cd "$WORK/ana" && lines ana)" 'On what: bia F-002; ana F-005.'
 has "$(cd "$WORK/ana" && lines ana)" 'On what: ana F-005.'
 crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py back >/dev/null \
     && ! git -C "$WORK/crew.git" rev-parse -q --verify away/bia/2099-01-31 >/dev/null || fail 'back'
+# S-068: giving back and distributing are pull requests from main, made in a worktree of their own,
+# so that the clone where the person works stays as it was; the records ask nothing of an owner moved.
+must_fail 'a give-back of an item with no owner on main' 'F-005 has no owner on main' crew ana env COOP_KIT_MEMBER=ana python3 scripts/team.py give-back F-005
+out=$(crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py give-back f-002) || fail 'a give-back'
+has "$out" 'Pull request: https://github.com/ana/crew/pull/9' && has "$(cat "$WORK/crew-gh/draft")" '"draft": false'
+has "$(cat "$WORK/crew-gh/draft")" '"head": "plan/give-back-f-002"'
+git -C "$WORK/crew.git" show plan/give-back-f-002:docs/inventory/main.tsv | grep -q "^F-002	.*	P1	-	" || fail 'the branch of a give-back'
+[ "$(git -C "$WORK/bia" branch --show-current)" = bia/notes ] && [ "$(git -C "$WORK/bia" worktree list | wc -l)" = 1 ] \
+    && ! git -C "$WORK/bia" rev-parse -q --verify plan/give-back-f-002 >/dev/null || fail 'a give-back touched the clone'
+(cd "$WORK/ana" && git fetch -q origin && git checkout -q -b gb origin/plan/give-back-f-002 \
+    && python3 scripts/check-records.py --base origin/main >/dev/null) || fail 'the records of a give-back'
+(cd "$WORK/ana" && sed -i 's/^\(F-002\t.*\t\)P1\t-\t/\1P2\t-\t/' docs/inventory/main.tsv \
+    && ! python3 scripts/check-records.py --base origin/main >/dev/null 2>&1 && git checkout -q -- . && git checkout -q main) \
+    || fail 'a change of phase passed as an owner moved'
+out=$(crew ana env COOP_KIT_MEMBER=ana python3 scripts/team.py suggest --propose) || fail 'a distribution proposed'
+has "$out" 'Pull request: https://github.com/ana/crew/pull/9' && has "$(cat "$WORK/crew-gh/draft")" '"head": "plan/distribute-p2-'
+git -C "$WORK/crew.git" for-each-ref --format='%(refname)' 'refs/heads/plan/distribute-p2-*' | grep -q . || fail 'the branch of a distribution'
+# The local dashboard: on 127.0.0.1, a token, its own Host and Origin, the action run as the person would.
+must_fail 'the local dashboard in a CI' 'runs on the computer of a person' crew ana env CI=true COOP_KIT_MEMBER=ana python3 scripts/dashboard.py --serve
+# The test itself may run in a CI, which --serve refuses: the server is started without its variable.
+crew ana env -u CI COOP_KIT_MEMBER=ana python3 - "$WORK/crew-gh" <<'PY' || fail 'the local dashboard'
+import json, signal, subprocess, sys, urllib.error, urllib.request
+server = subprocess.Popen([sys.executable, 'scripts/dashboard.py', '--serve', '--port', '0'], stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+url = server.stdout.readline().strip().rpartition(' ')[2]
+base, token = url.split('/?t=')
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+def ask(path, data=None, method=None, **headers):
+    try:
+        with opener.open(urllib.request.Request(base + path, data, headers, method=method)) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+def act(body, **headers):
+    return ask('/action', json.dumps(body).encode(), **{'Content-Type': 'application/json', 'Origin': base,
+                                                        'X-Coop-Token': token, **headers})
+try:
+    assert base.startswith('http://127.0.0.1:'), url
+    assert ask('/')[0] == 403 and ask('/?t=wrong')[0] == 403
+    assert ask('/?t=' + token, Host='evil.example')[0] == 403          # a name rebound to 127.0.0.1
+    code, page = ask('/?t=' + token)
+    assert code == 200 and 'data-act="claim" data-id="F-006"' in page and 'id="dk-local"' in page, page[-500:]
+    assert act({'action': 'approve', 'id': '2'}, **{'X-Coop-Token': 'wrong'})[0] == 403
+    assert act({'action': 'approve', 'id': '2'}, Origin='http://evil.example')[0] == 403
+    assert ask('/action', b'{}', 'PUT', **{'X-Coop-Token': token, 'Origin': base})[0] == 403
+    assert act({'action': 'approve', 'id': '2; touch x'})[0] == 400 and act({'action': 'push', 'id': '2'})[0] == 400
+    code, said = act({'action': 'approve', 'id': '2'})
+    assert code == 200 and '#2 approved' in said, said
+finally:
+    server.send_signal(signal.SIGINT)
+    rest = server.communicate(timeout=20)[0]
+assert 'Stopped.' in rest, rest
+PY
+[ -f "$WORK/crew-gh/approved-2" ] || fail 'the approval did not reach the service'
 cd "$WORK"
 echo 'ok'
 
