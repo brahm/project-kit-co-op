@@ -16,6 +16,9 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@example.invalid
 export GIT_COMMITTER_NAME=Tester GIT_COMMITTER_EMAIL=tester@example.invalid
+# No real service: the GitHub CLI of this machine, if signed in, is signed out for the test.
+unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN
+export GH_CONFIG_DIR="$WORK/gh-config"
 
 step() { printf '\n==> %s\n' "$1"; }
 fail() { printf 'FAILED: %s\n' "$1" >&2; exit 1; }
@@ -244,11 +247,11 @@ mkdir -p "$WORK/nogh" && printf '#!/bin/sh\nexit 1\n' >"$WORK/nogh/gh" && chmod 
 has "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.email GIT_CONFIG_VALUE_0=caio@Example.invalid \
        PATH="$WORK/nogh:$PATH" python3 scripts/team.py who)" caio
 cp "$WORK/team.toml" docs/team.toml
-# Adding a member: the leader's language and time zone, a second time refused, no way out of a TOML string.
+# Adding a member: the leader's language and time zone, a second time skipped, no way out of a TOML string.
 has "$(python3 scripts/team.py add bia)" 'bia added'
 [ "$(python3 scripts/team.py size)" = 2 ] && python3 scripts/team.py check >/dev/null || fail 'team.py add'
 has "$(sed -n '/handle = "bia"/,/^$/p' docs/team.toml)" 'timezone = "America/Sao_Paulo"'
-must_fail 'a member added twice' "appears more than once" python3 scripts/team.py add bia
+has "$(python3 scripts/team.py add bia)" 'already a member'; [ "$(python3 scripts/team.py size)" = 2 ] || fail 'a member added twice'
 must_fail 'a language that breaks out of its string' 'not a login, a language' \
     python3 scripts/team.py add caio --language 'en"
 leader = "caio'
@@ -970,6 +973,13 @@ has "$(cat crew/docs/team.toml)" 'handle = "caio"'
 has "$("$KIT/install.sh" detect crew)" 'Team:         3 members, led by lia'
 has "$("$KIT/install.sh" detect "$WORK/elsewhere" --member bia)" 'Team:         you lead it, with bia'
 must_fail 'a member who is not a login' 'not added' "$KIT/install.sh" new crew2 --no-github --no-user --member 'bia lima' </dev/null
+# Run again with the member put right, the project made by the failed run gets it.
+"$KIT/install.sh" new crew2 --no-github --no-user --member bia </dev/null >/dev/null && has "$(cat crew2/docs/team.toml)" 'handle = "bia"' \
+    || fail 'a member given to a run again'
+# A folder only looked at runs none of its own scripts.
+cp -R crew "$WORK/crew-look" && rm "$WORK/crew-look/scripts/team.py" && printf 'open(%s, "w")\n' "'$WORK/ran'" >"$WORK/crew-look/scripts/team.py"
+has "$("$KIT/install.sh" detect "$WORK/crew-look")" 'Team:         3 members, led by lia'
+[ ! -e "$WORK/ran" ] || fail "detect ran the folder's own team.py"
 [ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'the token was not saved as the secret'
 ! grep -q 'sk-ant' "$FAKE_GH/calls.log" || fail 'the token was passed on a command line'
 python3 - "$FAKE_GH/ruleset.json" <<'PY'
@@ -1180,7 +1190,8 @@ step 'A team of two on one remote: the records join, and the other person agrees
 cp -R "$KIT/project-template" "$WORK/crew-src"
 (cd "$WORK/crew-src" && git init -q -b main \
     && ./init-project.sh --name Crew --summary 'a team test' --owner Ana --leader ana --repo ana/crew </dev/null >/dev/null \
-    && python3 scripts/team.py add bia >/dev/null && git add -A && git commit -qm 'Start Crew') || fail 'the team project'
+    && python3 scripts/team.py add bia >/dev/null && seq 1 20 >app.txt && git add -A && git commit -qm 'Start Crew') \
+    || fail 'the team project'
 git clone -q --bare "$WORK/crew-src" "$WORK/crew.git"
 git clone -q "$WORK/crew.git" "$WORK/ana" && git clone -q "$WORK/crew.git" "$WORK/bia"
 # The service: the reviews of each pull request are a file the test writes.
@@ -1193,13 +1204,13 @@ case "$*" in
 esac
 SH
 chmod +x "$WORK/crew-gh/bin/gh"
-work() {  # work PERSON: a branch of PERSON that adds a line to HISTORY.md and an entry to the project log
-    (cd "$WORK/$1" && git checkout -qb "$1/notes" \
+work() {  # work PERSON LINE: a branch of PERSON that changes LINE of app.txt and adds to HISTORY.md and the log
+    (cd "$WORK/$1" && git checkout -qb "$1/notes" && sed -i "$2s/\$/ by $1/" app.txt \
         && sed -i "s/^## Changes since 0.0.0 (unreleased)\$/&\n\n* Added: Notes of $1 (#1)./" HISTORY.md \
         && sed -i "s/^## Timeline\$/&\n\n### 2026-12-08: notes of $1\n\n- What $1 wrote./" docs/project-log.md \
         && git commit -qam "Add the notes of $1" && git push -q origin "$1/notes")
 }
-work ana && work bia
+work ana 2 && work bia 18
 # Bia's pull request asks for Ana, the leader: no approval yet, then hers.
 approvals() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/forge.py --repo ana/crew approvals "$1" | paste -sd, -; }
 cd "$WORK/bia"
@@ -1209,8 +1220,12 @@ python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)"
 printf 'Requested-by: bia\nAgent: none\n' | PR_BODY=$(cat) python3 scripts/check-pr.py --branch bia/notes --base origin/main --head HEAD >/dev/null \
     || fail 'the conventions of a member'
 # Ana's pull request is merged first; Bia takes main into hers, and the records keep both.
+print_() { python3 -c 'import sys; sys.path.insert(0, "scripts"); import review; print(review.fingerprint("origin/main"))'; }
+before=$(print_)
 (cd "$WORK/ana" && git checkout -q main && git merge -q --no-ff --no-edit ana/notes && git push -q origin main)
 git fetch -q origin && git merge -q --no-edit origin/main || fail 'the records of two people conflict'
+# Taking main changed the file both touched, not Bia's change: her review still stands.
+[ "$(print_)" = "$before" ] || fail 'the review fingerprint moved with a merge of main'
 has "$(cat HISTORY.md)" 'Notes of ana' && has "$(cat HISTORY.md)" 'Notes of bia'
 has "$(cat docs/project-log.md)" 'notes of ana' && has "$(cat docs/project-log.md)" 'notes of bia'
 python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the joined records'

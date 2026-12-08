@@ -20,6 +20,9 @@ step() {
 # step 'Tests';         cargo test
 # step 'Documentation'; RUSTDOCFLAGS='--deny warnings' cargo doc --no-deps
 
+step 'The team'
+python3 scripts/team.py check
+
 step 'Backlog register'
 python3 scripts/check-backlog.py
 

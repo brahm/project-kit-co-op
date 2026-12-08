@@ -1,5 +1,6 @@
 # The checks of the project rules: backlog register, dashboard sources,
-# pages, records and licences. Add the build, lint and test jobs of your
+# pages, team, security register, Second Brain, records, the code review
+# of the change and licences. Add the build, lint and test jobs of your
 # language beside them.
 name: Checks
 
@@ -7,6 +8,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited: a description put right runs the conventions check again.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -32,8 +35,9 @@ jobs:
         run: python3 scripts/dashboard.py --check
       - name: Check the pages (links, ids, decision log)
         run: python3 scripts/check-docs.py
-      - name: Check the security register and the Second Brain
+      - name: Check the team, the security register and the Second Brain
         run: |
+          python3 scripts/team.py check
           python3 scripts/security.py check
           python3 scripts/brain.py check
       # A pull request must record the dashboard and add its HISTORY line
@@ -44,6 +48,17 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: python3 scripts/check-records.py --base "origin/$BASE"
+      # Who asked, which agent, the branch and the commits (CONTRIBUTING.md).
+      # The description is written by whoever opens the pull request: it
+      # reaches the script only through the environment.
+      - name: Check the conventions of the pull request
+        if: github.event_name == 'pull_request' && !endsWith(github.actor, '[bot]')
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BRANCH: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check-pr.py --branch "$BRANCH" --base "origin/$BASE" --head "$HEAD"
       # The guarantee of the code review (D-012): the hooks of the agents
       # only remind. A change whose code has no review recorded, or one that
       # left a critical or high finding open, fails here.

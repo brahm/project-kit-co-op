@@ -50,8 +50,10 @@ while [ $# -gt 0 ]; do
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
+HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$DIR"
-FORGE=(python3 scripts/forge.py)
+# The kit's own copy, beside this script: the token passes through it, never through a project's.
+FORGE=(python3 "$HERE/forge.py")
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'setup-github.sh: %s\n' "$*" >&2; exit 1; }

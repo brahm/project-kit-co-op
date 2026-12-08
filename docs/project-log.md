@@ -33,6 +33,39 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the close of phase S0 (#19)
+
+- Pull requests #9 to #18 were merged into `main` in order, with
+  Brahm's approval. The ruleset of `main` (B-005) could not be written
+  from the agent's environment, whose proxy refuses that call; Brahm
+  runs `scripts/setup-github.sh` with the three required checks on his
+  machine, and B-005 closes when the API shows the ruleset.
+- The two audits of the close ran: `ponytail-audit`
+  ([audits/2026-12-08.md](audits/2026-12-08.md): one high, seven
+  medium, four low) and `security-audit`, quick, on the changes since
+  K0 (nothing confirmed, four leads needing validation, S-004 to S-007).
+- Fixed in this phase: the review fingerprint now leaves out the
+  context, the blob hashes and the line numbers, so taking `main` into a
+  pull request keeps its review (B-014, with a step of the team
+  scenario that failed before); the checks run again on an edited
+  description (B-017); `close-task-set` names the `Requested-by` and
+  `Agent` lines (B-018); `init-project.sh` guesses the leader from the
+  login of `gh` first (B-019); a member given to a run again of
+  `install.sh new` is added, and `team.py add` skips one already there
+  (B-015); `install.sh detect` reads `team.toml` as data and
+  `setup-github.sh` uses the kit's own `forge.py`, so neither runs a
+  script of the folder it was pointed at (S-006, B-023).
+- The kit that runs this repository is now the template of 0.2.0, with
+  `docs/team.toml` (a team of one, Brahm the leader), `forge.py`,
+  `team.py`, `check-pr.py` and the conventions check in the CI. The
+  root `AGENTS.md` keeps its own introduction.
+- 0.2.0 is dated in HISTORY.md: S0 is the phase of that minor step
+  (D-041).
+- Left for later phases: `--member` on `update` and `existing` (B-016,
+  S3), the review that runs the model again on an unchanged change
+  (B-021, S3), the security leads S-004 and S-007 (B-022, B-024, S2),
+  `setup-github.sh` on a project made before 0.2.0 (B-020, S6).
+
 ### 2026-12-08: a clone made on Windows (S-006, S-007)
 
 - The template's `.gitattributes` starts with `* text=auto eol=lf`, so

@@ -60,7 +60,7 @@ Every number on the page is read from a file of the repository:
   docs/dashboard/reviews.tsv    the code reviews, local and of the pull
                                 requests (scripts/review.py record)
 
-The recent pull requests come from GitHub (`gh api search/issues`), or
+The recent pull requests come from GitHub (`scripts/forge.py`), or
 from the merged pull requests of the git history when `gh` cannot answer. How the numbers
 are worked out is in docs/dashboard/README.md. Needs Python 3.11 or later.
 
@@ -859,19 +859,11 @@ def load_prs(repo, use_github):
     """The pull requests changed most recently, newest first, and where they came from."""
     if repo and use_github:
         try:
-            out = subprocess.run(
-                ['gh', 'api', '-X', 'GET', 'search/issues', '-f', f'q=repo:{repo} is:pr',
-                 '-f', 'sort=updated', '-f', 'order=desc', '-f', 'per_page=10'],
-                capture_output=True, text=True, timeout=60, check=True).stdout
-            rows = []
-            for it in json.loads(out)['items']:
-                merged = (it.get('pull_request') or {}).get('merged_at')
-                state = 'merged' if merged else it['state']
-                rows.append({'number': it['number'], 'title': it['title'], 'state': state,
-                             'date': (merged or it['updated_at'])[:10], 'url': it['html_url']})
+            import forge   # beside this script; imported here so that the page builds without it
+            rows = forge.prs(repo)
             if rows:
                 return rows, 'GitHub'
-        except (OSError, subprocess.SubprocessError, ValueError, KeyError) as e:
+        except (ImportError, RuntimeError, ValueError, KeyError) as e:
             print(f'warning: GitHub did not answer ({e}); reading the merged pull requests of git', file=sys.stderr)
     # The first-parent history of the branch: a merge commit ("Merge pull
     # request #N from ...", its title in the body), or a squashed or rebased

@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited: a description put right runs the conventions check again.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read

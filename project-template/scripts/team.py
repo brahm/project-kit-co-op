@@ -206,6 +206,9 @@ def main(argv):
         n = len(team['member'])
         print(f"The team: {n} member{'s' if n > 1 else ''}, led by {team['leader']}")
     elif args.cmd == 'add':
+        if any(m['handle'] == args.handle for m in team['member']):
+            print(f'{args.handle} is already a member')
+            return 0
         try:
             add(team, args.handle, args.language, args.timezone)
         except ValueError as e:

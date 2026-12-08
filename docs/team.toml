@@ -1,0 +1,29 @@
+# Who is in the project, and who gives the agreement for each class of
+# change. The scripts read it (scripts/team.py); a change to it waits for
+# the leader (.github/CODEOWNERS). With one member, the leader is always the
+# author and every policy holds.
+
+leader = "brahm"
+
+[[member]]
+handle = "brahm"             # the login on the repository service
+language = "pt-BR"   # the language of this person's reports
+timezone = "America/Sao_Paulo"
+# email = "name@example.com"      # optional: git's user.email, to know who the session is
+
+# Who gives the agreement, per class of change. `leader` is the leader,
+# who also counts when they are the author; `all` is all the others;
+# `majority` is most of the others; `peers:N` is any N others. The author
+# never counts as a peer. Join two with " or ".
+[agreement]
+scope = "leader or all"
+decision = "leader or all"
+plan = "leader or all"
+architecture = "leader or all"
+rules = "leader"
+review_account = "all"
+dependency = "peers:1"
+assumed = "peers:1"
+proposal_days = 2                 # above this price, a change of scope goes first as a proposal
+response_days = 1                 # working days the leader has to answer a proposal
+stale_days = 2                    # the wait from which a proposal counts as stalled

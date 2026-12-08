@@ -397,6 +397,8 @@ cmd_new() {
         given --name || INIT_ARGS+=(--name "$name")
         [ -z "$repo" ] || INIT_ARGS+=(--repo "$repo")
         init "$dir"
+    elif [ ${#MEMBERS[@]} -gt 0 ]; then
+        team_step "$dir" || die 'a member was not added (docs/team.toml)'   # a run again after a failed one
     fi
     cross_step "$dir"
     if [ "$NO_GIT" = 0 ] && ! git -C "$dir" rev-parse -q --verify HEAD >/dev/null; then
@@ -816,9 +818,16 @@ report() {
 
 team_note() {  # the team of DIR, or the one the plan will write
     local out
-    if [ -f "$DIR/docs/team.toml" ] && [ -f "$DIR/scripts/team.py" ]; then
-        out=$(python3 "$DIR/scripts/team.py" check 2>/dev/null) && echo "${out#The team: }" \
-            || echo 'docs/team.toml does not pass its check (python3 scripts/team.py check)'
+    if [ -f "$DIR/docs/team.toml" ]; then
+        # Read as data: a folder only looked at must not run its own scripts.
+        out=$(python3 -I - "$DIR/docs/team.toml" 2>/dev/null <<'PY'
+import sys, tomllib
+with open(sys.argv[1], 'rb') as f:
+    team = tomllib.load(f)
+n = len(team['member'])
+print(f"{n} member{'s' if n > 1 else ''}, led by {team['leader']}")
+PY
+) && echo "$out" || echo 'docs/team.toml does not parse (python3 scripts/team.py check)'
     elif [ "$STATE" = kit ]; then echo 'not recorded yet: docs/team.toml comes with the update of the kit'
     elif [ ${#MEMBERS[@]} -gt 0 ]; then echo "you lead it, with ${MEMBERS[*]}"
     else echo 'you alone, as the leader (--member LOGIN adds another person)'; fi

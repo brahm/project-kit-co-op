@@ -1,3 +1,8 @@
+# Line ends: LF in every checkout, so that the scripts run in WSL, macOS
+# and Linux even from a clone made on Windows. git still finds binary
+# files by itself.
+* text=auto eol=lf
+
 # The records and registers that sets of tasks add rows to. When two pull
 # requests open at the same time both add some, git keeps the rows of both
 # instead of stopping on a conflict, and the scripts work every total out
