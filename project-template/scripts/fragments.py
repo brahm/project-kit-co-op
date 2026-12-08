@@ -75,7 +75,7 @@ def fold_history(text, version, date, new):
     "(unreleased)" follow them, and that heading goes. ValueError when the
     version has a section already or there is nothing to release.
     """
-    if re.search(rf'^## Changes in {re.escape(version)} ', text, re.M):
+    if re.search(rf'^## Changes in {re.escape(version)} \((?!unreleased\))', text, re.M):
         raise ValueError(f'HISTORY.md has a section for {version} already')
     head, sep, rest = text.partition('\n## ')
     old = ''
