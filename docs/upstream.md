@@ -1,18 +1,19 @@
-# Following the original
+# The fork from the original
 
-How a new version of the original Project Kit (brahm/project-kit) comes
-into the Co-op kit, and every file of the original that the Co-op kit
-changed, with the reason. Whoever solves a conflict at the next merge
-reads this page to know what to keep (D-034, S-077).
+Project Kit Co-op was made from the original Project Kit
+(brahm/project-kit) and is a fork of it since version 1.23.1 (D-040).
+This page records what was imported and what the Co-op kit changed up
+to the fork. From then on the product's files are the Co-op kit's own:
+a change to one of them needs no row here, and no new version of the
+original is taken.
 
-## The branch that follows the original
+## What was imported
 
-`upstream/project-kit` holds one commit per version of the original,
-with the files of that version and nothing else. It was started on
-2026-12-07 with version 1.22.0 (brahm/project-kit at `ba903b5`) and
-merged into `main` with `--allow-unrelated-histories`. From then on git
-merges each new version against the previous one, and stops only where
-both kits changed the same lines.
+The branch `upstream/project-kit` holds one commit per version of the
+original that came in, with the files of that version and nothing else.
+It started with 1.22.0 and was merged into `main` with
+`--allow-unrelated-histories`; the next two versions came in by merge,
+which was the routine until the fork (S-077, D-034).
 
 | Version of the original | Commit of the original | Taken on | Pull request |
 | --- | --- | --- | --- |
@@ -24,22 +25,7 @@ The history of the original stays in its own repository: its commit
 messages cite pull requests of that repository, which here would point
 to the wrong place (D-033).
 
-## Taking a new version
-
-1. On a clean branch `upstream/project-kit`, replace every file with the
-   files of the new version (`git rm -rq . && git clean -fdq`, then
-   `git archive COMMIT | tar -x` from a clone of the original; it has no
-   tags, so COMMIT is the commit whose message names the version), and
-   commit it as one commit named after the version and that commit.
-2. Merge that branch into a work branch from `main`, and solve each
-   conflict by the table below.
-3. Run `tools/build-kit.py`, `tools/test-kit.sh` and
-   `scripts/check-all.sh`. The merge enters only when they pass.
-4. Open the pull request with the version of the original in its title,
-   and note in `docs/kit.md` of the template which version of the
-   original the Co-op kit now stands on.
-
-## Files the Co-op kit changed
+## Files the Co-op kit changed, up to the fork
 
 | Path | What the Co-op kit does with it | Why |
 | --- | --- | --- |

@@ -7,8 +7,11 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.1.0 (unreleased)
+## Changes in 0.1.0 (2026-12-07)
 
+* Changed: Project Kit Co-op is a fork of the original at 1.23.1: its
+  files are its own, and it no longer takes the original's versions. The
+  version moves one minor step per phase; K0 closes as 0.1.0 (#8).
 * Fixed: `coop-kit github` also refuses a project of the original, and
   the test suite tries the refusal on every command and refuses a line of
   the product that names the original's command, variables or markers

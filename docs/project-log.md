@@ -54,9 +54,10 @@ project kit on the same repository.
 - The estimate: K0 took 1 day of its 7, because the import and the
   renames were mechanical. The total went from about 76 days to about 70
   (54 to 99), without extrapolating the saving to the other phases.
-- Left for Brahm: the assumed decisions D-034, D-035 and D-039, and how
-  the version moves before 1.0.0 (B-004). The installed kit stays at
-  1.22.0 until B-003.
+- Brahm answered the questions of the close: D-035 and D-039 confirmed,
+  D-034 replaced by D-040 (a fork of the original), and the version
+  moves one minor step per phase (D-041), so K0 closes as 0.1.0. The
+  installed kit stays at 1.22.0 until B-003.
 
 ### 2026-12-08: B-002 done in the original, and 1.23.1 taken
 
@@ -272,6 +273,40 @@ project kit on the same repository.
 
 ## Decisions, with their reasons and consequences
 
+### D-041: the version before 1.0.0 (2026-12-07)
+
+**Decision.** One minor version per phase: the changes of a phase go
+under the next minor version, unreleased, and it gets its date when the
+phase closes. K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 stays the
+release after the pilot.
+
+**Why.** The audit of K0 found that with every change at 0.1.0 a
+project made earlier is never told that something newer exists. Brahm
+chose the step per phase, which was the recommendation.
+
+**Consequences.** The first change of S0 opens "Changes in 0.2.0
+(unreleased)" in `HISTORY.md` and sets `docs/kit.md` of the template to
+0.2.0. B-004 is done.
+
+### D-040: a fork of the original (2026-12-07)
+
+**Decision.** Project Kit Co-op is a fork of the original at 1.23.1. Its
+files are its own from then on, no new version of the original is
+taken, and nothing goes back to it as a routine. It replaces D-034,
+whose import into the mould of the original stays as it was done.
+
+**Why.** Brahm's words: "the Co-op kit is a fork of the original; there
+is no need to keep its code pure from now on; what we wanted from it has
+already been taken".
+
+**Consequences.** `docs/upstream.md` becomes the record of the fork: the
+routine to take a new version is gone, and a change to a file that came
+from the original no longer needs a row there. S-077 ran once (1.23.0
+and 1.23.1) and is not run again. The plan's section on following the
+original no longer applies. The branch `upstream/project-kit` stays, as
+the record of what was imported. The section "Two kits" of `AGENTS.md`
+was cut to match.
+
 ### D-039: the rules of the user when both kits are on one machine (2026-12-08)
 
 **Decision.** When the original's rules are in a file of the user, the
@@ -288,7 +323,8 @@ kit's block is ever taken out.
 **Consequences.** A project made from either kit carries its own rules
 and skills, so this touches only projects made from neither. When the
 Co-op kit's user rules come to differ from the original's (a phase of
-the team), this decision is read again.
+the team), this decision is read again. Brahm confirmed it when K0
+closed.
 
 ### D-038: the plan approved (2026-12-07)
 
@@ -358,7 +394,8 @@ other.
 **What followed.** Phase K0 and the items S-038 and S-072 to S-077.
 
 **Consequences.** Every new version of the original is a merge to
-review. Both wait for Brahm's confirmation.
+review. Brahm confirmed D-035 when K0 closed and replaced D-034 by D-040:
+the Co-op kit is a fork, and no longer takes the original's versions.
 
 ### D-033: the name and the repository (2026-12-07)
 
