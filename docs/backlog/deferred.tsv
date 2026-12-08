@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
 # SPDX-License-Identifier: MIT
 id	date	item	rows	task_set	reason	from_phase	to_phase	status	closed_by
-B-001	2026-12-07	The automatic review in the CI reads the template's decisions and review page, and writes in English; it should read this project's docs/decisions.md and docs/review.md, and report in pt-BR	S-074	Import of Project Kit 1.22.0 (S-038)	The root review.yml must stay what tools/build-kit.py generates, or the test suite fails; the fix is in build-kit.py, which is product work of S-074	K0	K0	open	-
+B-001	2026-12-07	The automatic review in the CI reads the template's decisions and review page, and writes in English; it should read this project's docs/decisions.md and docs/review.md, and report in pt-BR	S-074	Import of Project Kit 1.22.0 (S-038)	The root review.yml must stay what tools/build-kit.py generates, or the test suite fails; the fix is in build-kit.py, which is product work of S-074	K0	K0	done	#4
 B-002	2026-12-08	The installer of the original Project Kit refuses a project of the Co-op kit (today it offers to update it)	S-073	Name, version and both kits on one machine (S-072, S-073)	The change is in brahm/project-kit, another repository, through a pull request that Brahm merges there (the route of S-077)	K0	K0	open	-

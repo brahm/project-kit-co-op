@@ -50,6 +50,7 @@ to the wrong place (D-033).
 | `project-template/docs/kit.md` | Its own name and version (0.1.0), and a row with the version of the original | The version of the Co-op kit is its own (D-035) |
 | `project-template/scripts/dashboard.py` | The credit names Project Kit Co-op and the original | The dashboard of a project says which kit made it |
 | `tools/test-kit.sh` | The landing page is checked against the last version released, with its date; tests for both kits on one machine | `HISTORY.md` starts with the unreleased 0.1.0, and `tools/build-site.py` shows only a released version |
+| `tools/build-kit.py`, `.github/workflows/review.yml` | The kit's review workflow keeps the template's paths, with only the header and the owner's language changed | This repository runs on the kit installed at its root: the review reads its `docs/decisions.md`, `docs/review.md` and scripts, as in any project, and not the template's, whose decision log is empty (B-001) |
 | `tools/build-site.py` | The addresses of the repository and of the site are the Co-op kit's | The landing page comes back as the Co-op kit's (S-079) |
 | `REUSE.toml` | Not in the original's root. This project's, with the licences of the imported tree | The template's files carry placeholders that a project fills in; here they are the original's, under MIT |
 

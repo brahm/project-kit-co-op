@@ -33,6 +33,16 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the checks of the kit under the new name
+
+- The automatic review of the CI read the template's decision log, which
+  is empty, and its review page and scripts. `tools/build-kit.py` now
+  keeps the template's paths, so the review of this repository reads the
+  pages and scripts of the kit installed at its root, as in any project
+  (B-001). It already wrote in Brazilian Portuguese; the backlog row was
+  wrong on that point.
+- With the suite passing under the new name, S-074 is done.
+
 ### 2026-12-08: the name, the version and both kits on one machine
 
 - Brahm approved pull requests 1 and 2 and asked for the merge. Both
