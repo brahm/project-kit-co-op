@@ -1,9 +1,10 @@
 # Instructions for coding agents
 
-You are working on {{PROJECT_NAME}}, {{PROJECT_SUMMARY}}. {{OWNER}} owns
-the project: they decide, supervise and approve; you plan, write the code,
-the tests and the documentation. Read these rules before changing anything.
-They are short on purpose and point to the full pages in [docs](docs/README.md).
+You are working on {{PROJECT_NAME}}, {{PROJECT_SUMMARY}}. {{OWNER}}, the
+leader of `docs/team.toml`, owns the project: they decide, supervise and
+approve, and reports go to whoever asked; you plan, write the code, the
+tests and the documentation. The rules point to the full pages in
+[docs](docs/README.md).
 
 This file is the single source of the rules. `CLAUDE.md` and the files of
 other agents only point here.

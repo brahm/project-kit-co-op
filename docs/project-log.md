@@ -33,6 +33,30 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: the team, team.toml and team.py (S-001, S-002)
+
+- The template has `docs/team.toml`, as the plan drew it, plus an
+  optional `email` per member (D-042). `init-project.sh` fills it with
+  one member, the leader, whose login comes from `--leader`, otherwise
+  from the owner of `--repo`, otherwise from the git user, and refuses
+  one that is not a login.
+- `scripts/team.py` checks the file in `check-all.sh`, says who the
+  collaborator of a session is (`who`), who must agree to a change of a
+  class and whether the approvals given hold (`agreement`), and writes
+  `.github/CODEOWNERS`, now with `docs/team.toml` among the files that
+  wait for the leader. A team of one agrees to everything by itself.
+- `forge.py` gained `login`, for `who`.
+- "The owner" of the rules is the leader, said once at the top of the
+  template's `AGENTS.md` and of the user-level rules (D-043). The
+  desktop instructions keep "the owner": a Claude Project without a
+  repository has one collaborator (D-022).
+- Read in the plan: `all` is all the other collaborators, the leader
+  among them, so `leader or all` asks the leader of anyone else until
+  S-059 (S2) lets the others suffice after `response_days`. The spec
+  says so.
+- Left undone: nothing of S-001 and S-002. The team section of the rules
+  is S-022, and `install.sh --leader --member` is S-004.
+
 ### 2026-12-07: the service layer, forge.py (S-048)
 
 - `project-template/scripts/forge.py` is the one place where the
@@ -313,6 +337,37 @@ project kit on the same repository.
 - Nothing was left behind.
 
 ## Decisions, with their reasons and consequences
+
+### D-043: "owner" means the leader (2026-12-07, assumed)
+
+**Decision.** The rules and the skills keep the word "owner". One
+sentence at the top of the template's `AGENTS.md` and of the user-level
+rules says that the owner is the leader of `docs/team.toml` and that a
+report goes to whoever asked for the work.
+
+**Why.** S-001 asks that "owner" become the leader or whoever asked. The
+word is in 67 files of the template, and with one
+collaborator it is still right. One sentence says it at no cost per
+session; a rename would touch all of them and grow the
+`AGENTS.md` that every session reads, which is already at its limit of
+12,000 bytes.
+
+**Consequences.** The intro of the template's `AGENTS.md` was shortened
+to make room. S-022 (S2) writes the team section and can name the
+leader where a rule needs it. Brahm confirms or replaces this.
+
+### D-042: a member's e-mail (2026-12-07, assumed)
+
+**Decision.** A member of `docs/team.toml` may give an `email`, git's
+`user.email`. It is the third way to know who the collaborator of a
+session is.
+
+**Why.** The plan names the git e-mail as the last way, but its
+`team.toml` had no field to compare it with.
+
+**Consequences.** `team.py who` tries `COOP_KIT_MEMBER`, then the login
+of the service's CLI, then the e-mail, ignoring case. The field is
+optional. Brahm confirms or replaces this.
 
 ### D-041: the version before 1.0.0 (2026-12-07)
 

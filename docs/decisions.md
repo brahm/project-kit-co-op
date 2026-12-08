@@ -18,6 +18,8 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
+| D-043 | 2026-12-07 | The rules and the skills keep the word "owner": one sentence of the template's `AGENTS.md` and of the user-level rules says that the owner is the leader of `docs/team.toml` and that a report goes to whoever asked, instead of replacing the word in every page | Current (assumed, not contested) |
+| D-042 | 2026-12-07 | A member of `docs/team.toml` may give an `email`, git's `user.email`, as the third way to know who the collaborator of a session is, after `COOP_KIT_MEMBER` and the login of the service's CLI | Current (assumed, not contested) |
 | D-041 | 2026-12-07 | Before 1.0.0 the version of the Co-op kit moves one minor step per phase: a phase's changes go under the next minor version in HISTORY.md, unreleased, which docs/kit.md of the template takes at the phase's first change, and the version gets its date when the phase closes; K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 is the release after the pilot | Current |
 | D-040 | 2026-12-07 | Project Kit Co-op is a fork of the original Project Kit at 1.23.1: its files are its own from then on, in the mould of the original and with the records of this project at the root, no new version of the original is taken, and nothing goes back to it as a routine; the branch upstream/project-kit stays as the record of what was imported | Current |
 | D-039 | 2026-12-08 | When both kits are on one machine, the rules and skills of the user are the original's: the Co-op kit takes its own rules out of a file that has the original's, does not add its skills there, and counts the defaults of either kit | Current |
