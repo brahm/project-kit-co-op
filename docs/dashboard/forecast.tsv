@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
+# SPDX-License-Identifier: Apache-2.0
+key	value	source
+baseline_date	2026-12-02	docs/roadmap.md, the day the plan was written
+days_low	60	docs/roadmap.md
+days_likely	76	docs/roadmap.md
+days_high	105	docs/roadmap.md

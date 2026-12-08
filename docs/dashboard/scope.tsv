@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
+# SPDX-License-Identifier: Apache-2.0
+date	decision	scope	days	tokens	by	what
+2026-12-02	-	37	-	-	-	-
+2026-12-07	D-013	54	17	-	maker	The plan was redone at Brahm's request: agreement and propagation of changes, a team that grows from one collaborator to several, and GitLab and Gitea as services; S-040 to S-056 entered
+2026-12-07	D-023	57	2	-	maker	Brahm accepted three adjustments to the agreement: a time for the leader to answer, the wait of the proposals measured and the repeated failure of a check treated as a lesson; S-059 to S-061 entered
+2026-12-07	D-024	65	11	-	agent	The plan read again by the purpose (D-024), proposed by the agent and confirmed by Brahm on the same day: division and distribution of the work, capacity of each collaborator and a team dashboard with actions; S-062 to S-069 entered
+2026-12-07	D-030	75	12	-	maker	The owner decided that the version for teams is a kit of its own, not a mode of the original (D-030): the base imported from Project Kit 1.22.0, its own name and version, both kits on one machine, the routine to follow the original, the migration of a project from the original, the landing page and the release; S-038 came back in and S-072 to S-079 and S-081 entered
+2026-12-07	-	76	2	-	agent	Proposed by the agent while redoing the plan: a team scenario in the test suite of the kit, two clones on a local remote and a fake forge, because the plan had no way to test what two people do; S-080 entered
