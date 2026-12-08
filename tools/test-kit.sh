@@ -352,7 +352,7 @@ must_fail 'a change without its HISTORY line' 'HISTORY.md has no line' python3 s
 must_fail 'a change without its project log entry' 'docs/project-log.md has no entry' python3 scripts/check-records.py
 # S-011: the records as fragments, each in a file of its own; then folded.
 echo '* Changed: F-003 is done.' >changes/2026-11-16-f-003.md
-printf '### 2026-11-16: F-003\n\n- F-003 is done.\n' >docs/log/2026-11-16-f-003.md
+printf '### 2026-11-16: F-003\n\n- F-003 is done ([goals](../goals.md)).\n' >docs/log/2026-11-16-f-003.md
 python3 scripts/check-records.py
 echo 'F-003 is done.' >changes/bad.md
 must_fail 'a HISTORY fragment without its prefix' 'changes/bad.md: each line starts with' python3 scripts/fragments.py check
@@ -361,6 +361,7 @@ python3 scripts/fragments.py log >/dev/null && python3 scripts/fragments.py hist
     || fail 'folding the fragments'
 [ ! -e changes/2026-11-16-f-003.md ] && [ ! -e docs/log/2026-11-16-f-003.md ] || fail 'a folded fragment was kept'
 has "$(sed -n '/^## Timeline/,/^###/p' docs/project-log.md)" '### 2026-11-16: F-003'
+has "$(cat docs/project-log.md)" 'F-003 is done ([goals](goals.md)).'   # a fragment's link, one level up
 [ "$(grep -m1 '^## ' HISTORY.md)" = '## Changes in 0.1.0 (2026-11-16)' ] || fail 'the release is not the first section of HISTORY.md'
 has "$(sed -n '/^## Changes in 0.1.0/,$p' HISTORY.md)" 'The project rules, the documentation skeleton'
 must_fail 'a release with nothing in it' 'nothing to release' python3 scripts/fragments.py history 0.2.0
@@ -446,6 +447,7 @@ wf = open('.github/workflows/checks.yml', encoding='utf-8').read()
 assert 'PR_BODY: ${{ github.event.pull_request.body }}' in wf, 'the description is not passed to check-pr.py'
 runs = re.findall(r'^\s*run: .*$', wf, re.M)
 assert not any('github.event' in r or 'head_ref' in r for r in runs), 'a run line expands text of the pull request'
+assert 'ready_for_review' in wf and "!github.event.pull_request.draft" in wf, 'the draft of a claim fails the records check'
 PY
 has "$(head -n 2 .github/pull_request_template.md)" 'Agent: NAME'
 
@@ -1596,6 +1598,7 @@ has "$(cat "$WORK/crew-gh/draft")" '"head": "item/f-002"' && has "$(cat "$WORK/c
     && grep -q "^F-002	.*	P1	ana	" "$WORK/ana/docs/inventory/main.tsv" || fail 'the branch of a claim'
 must_fail 'a second claim of one item' 'claimed by ana (item/f-002)' claim bia F-002
 must_fail 'a claim before its dependency' 'depends on F-002' claim bia F-003
+must_fail 'a claim of no member' 'cris is no member of docs/team.toml: run git pull' crew bia env COOP_KIT_MEMBER=cris python3 scripts/team.py claim F-003
 sed -i 's/^P1\tnot-started/P1\tin-progress/; s/^P2\tin-progress/P2\tnot-started/' docs/dashboard/phases.tsv
 must_fail 'a claim of a later phase' 'after the phase in progress, P1' claim bia f-006
 git checkout -q -- docs/dashboard/phases.tsv

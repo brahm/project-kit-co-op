@@ -8,8 +8,9 @@ on:
   push:
     branches: [main]
   pull_request:
-    # edited: a description put right runs the conventions check again.
-    types: [opened, synchronize, reopened, edited]
+    # edited: a description put right runs the conventions check again;
+    # ready_for_review: a draft gets the records check it skipped.
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
   contents: read
@@ -45,9 +46,10 @@ jobs:
           python3 scripts/brain.py check
       # A pull request must record the dashboard and add its HISTORY line
       # and its project log entry. Pull requests opened by a bot (dependency
-      # updates) are let through.
+      # updates) are let through, and a draft until it is ready: the draft of
+      # a claim holds only the claim commit (team.py claim).
       - name: Check the records of the set of tasks
-        if: github.event_name == 'pull_request' && !endsWith(github.actor, '[bot]')
+        if: github.event_name == 'pull_request' && !endsWith(github.actor, '[bot]') && !github.event.pull_request.draft
         env:
           BASE: ${{ github.base_ref }}
         run: python3 scripts/check-records.py --base "origin/$BASE"
