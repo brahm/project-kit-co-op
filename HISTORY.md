@@ -7,6 +7,17 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 0.8.0 (unreleased)
+
+* Fixed: The review fingerprint also holds where each hunk stands in its
+  function, so a reviewed line moved within one function is reviewed
+  again, and the CI takes it from the base branch's `review.py print`
+  (B-051, S-027) (#57).
+* Fixed: A give-back or a distribution is refused while the pull request
+  of the same one is open (B-050) (#57).
+* Changed: The dashboard's Pages build keeps the openings of merged pull
+  requests in the Actions cache (B-049) (#57).
+
 ## Changes in 0.7.0 (2026-12-08)
 
 * Fixed: The CI checks the contract folders without running their tests,

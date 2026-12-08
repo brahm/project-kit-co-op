@@ -88,11 +88,10 @@ jobs:
           git log --format='%h %s%n%n%b' "origin/$BASE..HEAD" >.review/commits.txt
           # -I: Python reads no module of the checkout, which the pull request writes (S-020).
           echo "engine=$(python3 -I -c 'import json; print(json.load(open(".review/plan.json"))["engine"])')" >>"$GITHUB_OUTPUT"
-          # The whole change the model reads, docs and records included, as git patch-id sees it:
-          # a merge of the base leaves it, any other change moves it (B-021, S-019), and the
-          # heading git names after each hunk joins it: the same lines in another function are new (S-024).
-          pid=$(git patch-id --verbatim <.review/change.diff | cut -c1-40)
-          echo "fingerprint=$( { echo "$pid"; sed -n 's/^@@ [^@]* @@//p' .review/change.diff; } | sha1sum | cut -c1-40)" >>"$GITHUB_OUTPUT"
+          # The whole change the model reads, docs and records included, by the base branch's
+          # review.py: its git patch-id and where each hunk stands in its function. A merge of
+          # the base leaves it, any other change moves it (B-021, S-019, S-027).
+          echo "fingerprint=$(REVIEW_ROOT="$PWD" python3 -I "$RUNNER_TEMP/review.py" print .review/change.diff | cut -c1-40)" >>"$GITHUB_OUTPUT"
 
       # A push that leaves the change as it was, a merge of main for one,
       # keeps its last review: the model does not run again (B-021). A review

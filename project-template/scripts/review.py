@@ -10,6 +10,7 @@ Usage:
   scripts/review.py cross [--by claude|codex]              (a second opinion from another provider)
   scripts/review.py gate [--format plain|cursor|copilot]   (a hook: reads the tool call on stdin)
   scripts/review.py check [--base REF] [--head REF] [--strict]
+  scripts/review.py print DIFF                            (the fingerprint of a diff file, for the CI)
                                                            (the pre-push hook warns; the CI, --strict, fails)
 
 `prepare` lists the files of the change against the main branch and the
@@ -166,6 +167,13 @@ def fingerprint(base, head=None):
                *([head] if head else []), '--', '.', *NOT_REVIEWED)
     if not diff.strip():
         return ''
+    read = (lambda path: git('show', f'{head}:{path}')) if head else \
+        (lambda path: (ROOT / path).read_text(encoding='utf-8', errors='replace'))
+    return print_of(diff, read)[:16]
+
+
+def print_of(diff, read):
+    """The fingerprint of DIFF, a unified diff (git diff), reading each file it changes with READ(path)."""
     # patch-id leaves out line numbers and blob hashes, which a merge of the main branch moves though
     # the change is the same; it keeps the context lines, so a reviewed line with new neighbours is new.
     # --verbatim keeps the whitespace too (git 2.39): in Python and YAML, indentation is the program.
@@ -173,10 +181,35 @@ def fingerprint(base, head=None):
                           capture_output=True, text=True)
     if done.returncode or not done.stdout.split():
         raise RuntimeError(f'git patch-id: {done.stderr.strip() or "no id"}')
-    # The same lines moved to another function or section keep their context, so the heading git names
-    # after each hunk's line numbers joins the hash (S-024 of the security register).
-    places = ''.join(f'{p}\n' for p in re.findall(r'^@@ [^@]* @@(.*)$', diff, re.M))
-    return hashlib.sha1(f'{done.stdout.split()[0]}\n{places}'.encode()).hexdigest()[:16]
+    return hashlib.sha1(f'{done.stdout.split()[0]}\n{places(diff, read)}'.encode()).hexdigest()
+
+
+def places(diff, read):
+    """Where each hunk of DIFF stands: the heading git names after its line numbers (the function or
+    section) and how many lines below that heading it starts. The same lines with the same context
+    moved to another function, or within one, are a new change (S-024, S-027); a merge of the main
+    branch that moves the whole function leaves them."""
+    out, path, lines = [], None, None
+    for line in diff.splitlines():
+        if line.startswith('+++ '):
+            path, lines = (line[6:] if line.startswith('+++ b/') else None), None
+            continue
+        found = re.match(r'@@ -\S+ \+(\d+)(?:,\d+)? @@(.*)$', line)
+        if not found:
+            continue
+        start, heading = int(found[1]), found[2].strip()
+        below = '-'
+        if heading and path:
+            if lines is None:
+                try:
+                    lines = (read(path) or '').splitlines()
+                except (OSError, RuntimeError, subprocess.CalledProcessError):
+                    lines = []
+            # The heading is the last line above the hunk that begins with it (git may cut it short).
+            above = [n for n in range(min(start - 1, len(lines)), 0, -1) if lines[n - 1].strip().startswith(heading)]
+            below = str(start - above[0]) if above else '?'
+        out.append(f'{heading}\t{below}\n')
+    return ''.join(out)
 
 
 def ocr_plan(ocr, base, rule):
@@ -577,6 +610,15 @@ def check(args):
     return 0
 
 
+def print_diff(args):
+    """Prints the fingerprint of the diff file ARGS.diff, reading its files in the current folder: the
+    CI checks out the commit the diff ends at and runs the base branch's copy of this script."""
+    text = pathlib.Path(args.diff).read_text(encoding='utf-8', errors='replace')
+    read = lambda path: pathlib.Path(path).read_text(encoding='utf-8', errors='replace')
+    print(print_of(text, read) if text.strip() else '')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest='cmd', required=True)
@@ -598,9 +640,11 @@ def main():
     k.add_argument('--base')
     k.add_argument('--head', help='the commit of the change, instead of HEAD and the working tree')
     k.add_argument('--strict', action='store_true', help='exit 1 when the review is missing (the CI)')
+    sub.add_parser('print').add_argument('diff')
     args = parser.parse_args()
     try:
-        return {'prepare': prepare, 'record': record, 'cross': cross, 'gate': gate, 'check': check}[args.cmd](args)
+        return {'prepare': prepare, 'record': record, 'cross': cross, 'gate': gate, 'check': check,
+                'print': print_diff}[args.cmd](args)
     except (RuntimeError, subprocess.CalledProcessError) as e:
         print(f'review: {getattr(e, "stderr", "") or e}', file=sys.stderr)
         return 2
