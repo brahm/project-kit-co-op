@@ -33,6 +33,21 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: one page per decision (S-009, #21)
+
+- A decision of the template is a page, `docs/decisions/D-nnn.md`, with
+  its date, status, who proposed it and its pull request, and the
+  paragraphs Decision, Why, What followed and Consequences.
+  `scripts/decisions.py index` writes the tables of `docs/decisions.md`
+  from the pages, so the dashboard, `status.py`, `check-docs.py` and the
+  automatic review read the index as before.
+- The reasons of a decision move from the project log to its page; the
+  template's log keeps "What changed direction". `record-decision` and
+  `start-project` write pages, and `ids.py renumber` renames one.
+- Without `docs/decisions/` the index is left alone, so a project made
+  before this change keeps its table until S-050 converts it. This
+  repository is converted when S1 closes.
+
 ### 2026-12-08: the ids of the records across branches (S-010, #20)
 
 - Phase S1 started. `scripts/ids.py` reads the registers of `D-`, `B-`,

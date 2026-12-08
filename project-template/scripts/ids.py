@@ -117,9 +117,10 @@ def renumber(old, new):
     rows = [path for path, text in read(None, registers(prefix)).items()
             for _ in re.finditer(rf'^(?:\| )?{re.escape(old)}(?:\t| \|)', text, re.M)]
     files = [p for p in read(None, registers(prefix)) if re.search(rf'(?:^|/){re.escape(old)}\b[^/]*$', p)]
-    if len(rows) + len(files) == 0:
+    if not rows and not files:
         raise ValueError(f'{old} is not in {", ".join(registers(prefix))}')
-    if len(rows) + len(files) > 1:
+    # A decision is a page and a row of its index: twice means two rows, or two pages.
+    if len(rows) > 1 or len(files) > 1:
         raise ValueError(f'{old} is there twice: main is already in this branch, so its citations of '
                          f'{old} cannot be told from yours. Renumber before taking main (git merge --abort)')
     taken = ids(prefix).union(*(ids(prefix, r) for r in refs()))

@@ -9,7 +9,7 @@ S-005	Guarantee	Review gate as a required check in the CI (review-recorded); loc
 S-006	Machines	.gitattributes with eol=lf for text and scripts	In	Done	-	S0	Lower priority: the kit only runs in WSL, but a clone made outside it still breaks the scripts
 S-007	Machines	Skills of .agents and .pi without depending on a symlink on Windows (fixed in join, or a copy checked in the CI)	In	Done	-	S0	A copy checked by check-docs.py in check-all and the CI; the fix in join is not needed
 S-008	Conventions	Conventions of branch, commit and PR with the trailers Agent and Requested-by, checked in the CI	In	Done	-	S0	docs/specs/S-008-conventions.md; D-045
-S-009	Records	Decisions in one file per decision (docs/decisions/), with who proposed it and the PR; the table becomes a generated index	In	Missing	-	S1	-
+S-009	Records	Decisions in one file per decision (docs/decisions/), with who proposed it and the PR; the table becomes a generated index	In	Done	-	S1	Done on 2026-12-08: one page per decision and scripts/decisions.py index (docs/specs/S-009-decision-pages.md)
 S-010	Records	scripts/ids.py next, check and renumber against origin/main and the open PRs	In	Done	-	S1	Done on 2026-12-08: scripts/ids.py next, check and renumber, with the team scenario of the kit test (docs/specs/S-010-ids.md)
 S-011	Records	Fragments of HISTORY (changes/) and of the project log (docs/log/), assembled by scripts/fragments.py	In	Missing	-	S1	-
 S-012	Records	scripts/records.py merge: joins the record TSVs by the id column when syncing; owner column in the backlog	In	Missing	-	S1	Replaces merge=union, which the server of the service does not apply

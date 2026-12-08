@@ -1,10 +1,13 @@
 # Decision log
 
-One row per decision, newest first. A decision is never erased: when
-another replaces it, its status becomes "Replaced by D-nnn" and it moves to
-the second table. The owner of the project takes the decisions; the date is
-the day they were taken. The reason and the consequences of each one are
-in the [project log](project-log.md#decisions-with-their-reasons-and-consequences).
+The index of the decisions, newest first, one row per page of
+[docs/decisions](decisions/). Each page holds one decision with who
+proposed it, its pull request, its reason and its consequences;
+`scripts/decisions.py index` writes the tables below from the pages, so
+edit a page, never a row. A decision is never erased: when another
+replaces it, its status becomes "Replaced by D-nnn" and it moves to the
+second table. The owner of the project takes the decisions; the date is
+the day they were taken.
 
 Agents and contributors do not take the owner's decisions: the goal, the
 scope, and anything that conflicts with a row of this page. When a task
