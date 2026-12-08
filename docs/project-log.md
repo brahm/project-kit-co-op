@@ -33,6 +33,23 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: version 1.23.0 of the original taken
+
+- The original released 1.23.0 the same day, which keeps the records
+  right when pull requests run in parallel. It came in by the routine of
+  `docs/upstream.md`, the first time it ran (S-077): one commit on
+  `upstream/project-kit`, then a merge into a work branch.
+- Five files conflicted, each solved by the table of `docs/upstream.md`.
+  The original's new rule for a pull request that another overtook
+  became a line of "Two kits in one repository" in `AGENTS.md`.
+- The original's test of the order of the versions in `HISTORY.md`
+  failed on 0.1.0 above 1.23.0. It now checks the two runs apart, cut at
+  the version of the original that `docs/kit.md` names, which also
+  catches that row going stale.
+- Not done here: the kit installed at the root, which runs this project,
+  stays at 1.22.0. Taking 1.23.0 there is the `update-from-template`
+  skill, in a pull request of its own.
+
 ### 2026-12-08: the README and the manuals of the Co-op kit
 
 - README.md and LEIA-ME.md open with what the Co-op kit is and what
