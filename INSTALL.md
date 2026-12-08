@@ -2,7 +2,8 @@
 
 (Português: [INSTALACAO.md](INSTALACAO.md).)
 
-Project Kit is the starting point for projects built with coding agents.
+Project Kit Co-op is the starting point for projects that a team builds
+with coding agents.
 This manual is for the maker who installs it, and covers the three cases:
 a new project, a project already under way, and keeping both the kit and
 your projects up to date. The simplest way is a prompt to your coding
@@ -10,7 +11,7 @@ agent; underneath, everything is done by one script, `install.sh`, on your
 own computer. Everything runs on your Claude Pro or Max plan, with no API
 key. To run it on another provider's models or on a model on your
 computer, see [OTHER-MODELS.md](OTHER-MODELS.md). The
-[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page shows every
+[Guides](https://brahm.github.io/project-kit/en/guides/) page (the original's guides: where they say `agent-kit`, type `coop-kit`) shows every
 case step by step, with the commands to copy and a picture of each
 screen where you act.
 
@@ -63,7 +64,7 @@ app, Cursor, VS Code), and so will a thread of a Claude Project. You name
 no folder and no repository. Paste:
 
 ```text
-Install Project Kit (https://github.com/brahm/project-kit-co-op) in this folder:
+Install Project Kit Co-op (https://github.com/brahm/project-kit-co-op) in this folder:
 read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md
 and follow it. What I want to build: ...
 ```
@@ -78,7 +79,9 @@ value, and then
 starts the project from your brief, or adopts the kit in your code, in
 the same conversation. To update, paste the same prompt in a project that
 has the kit: it runs `install.sh update` and the `update-from-template`
-skill.
+skill. A project of the original Project Kit is left as it is, and the
+agent tells you so: moving it to the Co-op kit is `coop-kit migrate`,
+which comes in a later version.
 
 The agent first checks where it runs:
 
