@@ -177,10 +177,16 @@ def add(team, handle, language=None, timezone=None):
 
 
 def codeowners(team):
+    """The text of .github/CODEOWNERS: the files that judge a change go to the leader, and each
+    note of the Second Brain that names an Owner to that member."""
+    import brain
+    notes = brain.note_owners()
     return ('# Changes to the files that judge a change, and to the team, need the review of\n'
-            '# the leader (docs/team.toml), once "Require review from Code Owners" is on for main.\n'
+            '# the leader (docs/team.toml), once "Require review from Code Owners" is on for main;\n'
+            '# a note of the Second Brain, the review of its Owner.\n'
             '# Written by scripts/team.py codeowners.\n'
-            + ''.join(f"{path} @{team['leader']}\n" for path in OWNED))
+            + ''.join(f"{path} @{team['leader']}\n" for path in OWNED)
+            + ''.join(f'/{path} @{owner}\n' for path, owner in sorted(notes.items())))
 
 
 def main(argv):

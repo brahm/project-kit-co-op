@@ -16,8 +16,10 @@ find    Prints what the project knows about the words: the notes of the
         question may have been answered before.
 index   Rewrites the table of notes in docs/brain/README.md from the notes.
 check   Fails when a note has no title, no summary or no valid Updated
-        date, when its name is not lower case with hyphens, or when the
-        table of notes is out of date. scripts/check-all.sh runs it.
+        date, when its name is not lower case with hyphens, when its
+        Owner is not a member of docs/team.toml or has no line in
+        .github/CODEOWNERS (scripts/team.py codeowners --write), or when
+        the table of notes is out of date. scripts/check-all.sh runs it.
 nudge   The Claude Code Stop hook of .claude/settings.json. When the work
         changed files and no note of the brain, it asks the agent once,
         for that set of files, whether something learned should be
@@ -73,12 +75,14 @@ def parse(path):
     summary = re.search(r'^> ?(.+(?:\n> ?.+)*)', text, re.M)
     tags = re.search(r'^Tags: *(.*)$', text, re.M)
     updated = re.search(r'^Updated: *(\S+) *$', text, re.M)
+    owner = re.search(r'^Owner: *(\S+) *$', text, re.M)
     return {
         'path': path,
         'title': title.group(1).strip() if title else '',
         'summary': ' '.join(re.sub(r'^> ?', '', summary.group(1), flags=re.M).split()) if summary else '',
         'tags': [t.strip() for t in tags.group(1).split(',') if t.strip()] if tags else [],
         'updated': updated.group(1) if updated else '',
+        'owner': owner.group(1) if owner else '',
         'text': text,
     }
 
@@ -110,10 +114,22 @@ def with_index(readme, notes):
     return pattern.sub(lambda _: f'{BEGIN}\n{index_table(notes)}\n{END}', readme, count=1)
 
 
-def problems_of(note):
-    """What is wrong with one note."""
+def note_owners():
+    """{note path from the root: owner handle} of the notes that name an owner."""
+    return {rel(n['path']): n['owner'] for n in map(parse, note_paths()) if n['owner']}
+
+
+def problems_of(note, members=None, owners_file=None):
+    """What is wrong with one note. MEMBERS are the handles of the team (None: not checked);
+    OWNERS_FILE is the text of .github/CODEOWNERS (None: the project has none)."""
     where = rel(note['path'])
     found = []
+    if note['owner'] and members is not None and note['owner'] not in members:
+        found.append(f'{where}: Owner {note["owner"]!r} is not a member of docs/team.toml')
+    elif note['owner'] and owners_file is not None \
+            and f'/{where} @{note["owner"]}' not in owners_file.splitlines():
+        found.append(f'{where}: its owner has no line in .github/CODEOWNERS, so a change by someone else '
+                     'would not ask for their review: run python3 scripts/team.py codeowners --write')
     if not NAME.fullmatch(note['path'].name):
         found.append(f'{where}: name it in lower case with hyphens, for example payment-provider.md')
     if not note['title']:
@@ -132,7 +148,14 @@ def check():
     if not INDEX.exists():
         sys.exit('docs/brain/README.md is missing: take it from the template (docs/kit.md)')
     notes = [parse(p) for p in note_paths()]
-    problems = [p for n in notes for p in problems_of(n)]
+    try:
+        import team
+        members = set(team.handles(team.load()))
+    except (ImportError, ValueError):
+        members = None              # team.py check reports a broken team
+    owners = ROOT / '.github' / 'CODEOWNERS'
+    owners_file = owners.read_text(encoding='utf-8') if owners.exists() else None
+    problems = [p for n in notes for p in problems_of(n, members, owners_file)]
     problems += [f'{rel(p)}: notes sit directly in docs/brain, where the index and find look for them'
                  for p in sorted(BRAIN.rglob('*.md')) if p.parent != BRAIN]
     readme = INDEX.read_text(encoding='utf-8')
