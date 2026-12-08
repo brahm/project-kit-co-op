@@ -9,7 +9,7 @@ project, and how the project and the template stay in step.
 | --- | --- |
 | Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
 | Kit version | 0.1.0 |
-| Original | Project Kit 1.22.0 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
+| Original | Project Kit 1.23.0 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit
 
@@ -63,7 +63,7 @@ agent reading what the rules point to.
 ## The files that come from the kit
 
 `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/`, `scripts/`,
-`.github/`, `.pi/extensions/`, `.opencode/plugins/`, and in `docs`: `README.md`, `engineering.md`,
+`.github/`, `.gitattributes`, `.pi/extensions/`, `.opencode/plugins/`, and in `docs`: `README.md`, `engineering.md`,
 `writing-style.md`, `kit.md`, and the `README.md` of `backlog`, `brain`,
 `dashboard`, `inventory`, `security` and `specs` (after taking the one of `brain`, run
 `python3 scripts/brain.py index` to list the project's notes in it). The

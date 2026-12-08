@@ -29,6 +29,10 @@ original Project Kit (D-034), and the kit that runs this project.
 - **Before you push** a change to the product, run `tools/build-kit.py`
   when a skill or the template's `review.yml` changed, and
   `tools/test-kit.sh`; the CI runs the same test (`kit.yml`).
+- **When another pull request was merged** while yours was open, merge
+  `main` into yours with git: `HISTORY.md` and the records join by
+  themselves (`.gitattributes`); take the next kit version if the other
+  took yours, and run both tools again.
 
 ## How the work is run
 
