@@ -104,8 +104,10 @@ def collisions():
         for r in refs():
             if r == f'origin/{here}':
                 continue
-            theirs = ids(prefix, r) - before
-            out += [(i, r) for i in sorted(mine & theirs)]
+            # From where this branch and R parted: a branch stacked on R shares R's new ids (B-029).
+            parted = git('merge-base', 'HEAD', r, check=False).strip()
+            shared = ids(prefix, parted) if parted and parted != base else before
+            out += [(i, r) for i in sorted((mine - shared) & (ids(prefix, r) - shared))]
     return out
 
 

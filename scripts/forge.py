@@ -95,6 +95,12 @@ def comment(repo, pr, marker, body, create=True):
     return 'created'
 
 
+def draft(repo, head, base, title, body):
+    """Opens a draft pull request of HEAD into BASE; its address."""
+    text = json.dumps({'head': head, 'base': base, 'title': title, 'body': body, 'draft': True})
+    return _run(['api', '-X', 'POST', f'repos/{repo}/pulls', '--input', '-', '--jq', '.html_url'], stdin=text).strip()
+
+
 def opened(repo, pr):
     """The date pull request PR was opened, YYYY-MM-DD."""
     return _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.created_at']).strip()[:10]
