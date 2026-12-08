@@ -40,5 +40,5 @@ jobs:
         run: |
           git worktree add -q --detach "$RUNNER_TEMP/base" "origin/$BASE"
           script="$RUNNER_TEMP/base/scripts/review-ci.sh"
-          [ -f "$script" ] || script=scripts/review-ci.sh   # the pull request that brings it
+          [ -f "$script" ] || { echo 'Automatic review skipped: the base branch has no review yet.'; exit 0; }
           REPO="$GITHUB_REPOSITORY" BASE_TREE="$RUNNER_TEMP/base" bash "$script"

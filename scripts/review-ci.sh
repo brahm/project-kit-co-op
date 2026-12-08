@@ -19,7 +19,8 @@ set -euo pipefail
 : "${BASE:?}" "${PR:?}" "${REPO:?}" "${COMMIT:?}" "${BASE_TREE:?}"
 MARK='<!-- automatic-review -->'
 # Every token a CI may hold: none reaches the model, and none may reach the comment.
-TOKENS=(GITLAB_TOKEN COOP_KIT_TOKEN CI_JOB_TOKEN GITEA_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN)
+TOKENS=(GITLAB_TOKEN COOP_KIT_TOKEN CI_JOB_TOKEN CI_REGISTRY_PASSWORD CI_DEPENDENCY_PROXY_PASSWORD
+        CI_DEPLOY_PASSWORD GITEA_TOKEN GITHUB_TOKEN ACTIONS_RUNTIME_TOKEN)
 SECRETS=(ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN "${TOKENS[@]}")
 
 if [ -z "${ANTHROPIC_API_KEY:-}${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
@@ -28,9 +29,10 @@ if [ -z "${ANTHROPIC_API_KEY:-}${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
 fi
 T=$(mktemp -d)
 # The rules, the prompt, the schema and the scripts of the base branch: a pull
-# request cannot change how it is reviewed. A base without one yet takes the pull request's.
+# request cannot change how it is reviewed. A base without them is not reviewed, since
+# the pull request's copies would run beside the tokens.
 for f in .opencodereview/rule.json .opencodereview/prompt.md .opencodereview/schema.json scripts/review.py scripts/review-report.py; do
-    cp "$BASE_TREE/$f" "$T/" 2>/dev/null || cp "$f" "$T/"
+    cp "$BASE_TREE/$f" "$T/" 2>/dev/null || { echo "Automatic review skipped: the base branch has no $f yet."; exit 0; }
 done
 unset_tokens=()
 for v in "${TOKENS[@]}"; do unset_tokens+=(-u "$v"); done
@@ -41,8 +43,11 @@ npm_install "@alibaba-group/open-code-review@${OCR_VERSION:-1.14.6}" \
     || echo 'The ocr CLI could not be installed: the files are chosen with git.'
 command -v claude >/dev/null || npm_install "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION:?}" \
     || { echo 'The Claude Code CLI could not be installed.' >&2; exit 1; }
-REVIEW_ROOT="$PWD" python3 -I "$T/review.py" prepare --base "origin/$BASE" --rule "$T/rule.json" --out "$T/plan"
-mkdir -p .review/base
+env "${unset_tokens[@]}" -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN REVIEW_ROOT="$PWD" \
+    python3 -I "$T/review.py" prepare --base "origin/$BASE" --rule "$T/rule.json" --out "$T/plan"
+# A fresh folder: a .review committed as links would send the writes below elsewhere.
+rm -rf .review
+mkdir .review .review/base
 for f in AGENTS.md docs/review.md .claude/skills/open-code-review .claude/skills/security-review .claude/skills/security-audit; do
     git archive "origin/$BASE" "$f" 2>/dev/null | tar -x -C .review/base 2>/dev/null \
         || { [ ! -e "$f" ] || cp -R --parents "$f" .review/base/; }
@@ -60,7 +65,8 @@ else:
     forge.comment(sys.argv[2], int(sys.argv[3]), sys.argv[4], body)' "$@"); }
 
 # The same change as the last review saw, and it did not block: that review stands (B-021, B-043).
-fingerprint=$(REVIEW_ROOT="$PWD" python3 -I "$T/review.py" print .review/change.diff | cut -c1-40)
+fingerprint=$(env "${unset_tokens[@]}" -u ANTHROPIC_API_KEY -u CLAUDE_CODE_OAUTH_TOKEN REVIEW_ROOT="$PWD" \
+    python3 -I "$T/review.py" print .review/change.diff | cut -c1-40)
 forge read "$REPO" "$PR" "$MARK" >"$T/last.md" || : >"$T/last.md"
 if FINGERPRINT="$fingerprint" python3 -I - "$T/last.md" <<'PY'
 import json, os, re, sys
@@ -80,7 +86,9 @@ text = open(sys.argv[1], encoding='utf-8').read()
 print(text.replace('$PR', os.environ['PR']).replace('$REPO', os.environ['REPO']))
 PY
 # The model reads the checkout but .git, and nothing else; it has no shell and no token of the CI.
-env "${unset_tokens[@]}" claude -p --output-format json --json-schema "$(cat "$T/schema.json")" --strict-mcp-config \
+# Only the user's settings, from an empty home: the hooks of the checkout's .claude/settings.json
+# are commands of the pull request, and would run beside this script's tokens.
+env "${unset_tokens[@]}" HOME="$(mktemp -d)" claude -p --setting-sources user --output-format json --json-schema "$(cat "$T/schema.json")" --strict-mcp-config \
     --allowedTools 'Read(./**),Grep,Glob' \
     --disallowedTools 'Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Read(./.git/**),Read(//proc/**),Read(//etc/**),Read(//tmp/**),Read(//root/**),Read(//run/**),Read(//var/**)' \
     <"$T/prompt.txt" >"$T/answer.json" || true

@@ -852,6 +852,7 @@ assert ci['Agreement']['script'][0].startswith('cd /tmp/base') and 'python3 -I s
 assert ci['Review']['script'][0].startswith('script=/tmp/base/scripts/review-ci.sh')
 # review-ci.sh, the review of GitLab and Gitea: the base's files, a read-only model without the CI's tokens.
 review = open('scripts/review-ci.sh').read()
+assert '--setting-sources user' in review and 'rm -rf .review' in review
 assert 'cp "$BASE_TREE/$f"' in review and "--allowedTools 'Read(./**),Grep,Glob'" in review and 'Read(./.git/**)' in review
 assert not re.search(r'python3 (?!-I)', review), 'the review runs Python that imports from the checkout'
 # S-055: on Gitea the agreement and the review run from the base branch's workflow files.

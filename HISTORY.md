@@ -7,8 +7,19 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.8.0 (unreleased)
+## Changes in 0.8.0 (2026-12-08)
 
+* Fixed: The review of GitLab and Gitea starts Claude with the user's
+  settings only, from an empty home, so the hooks of a merge request's
+  own `.claude/settings.json` never run beside the CI's tokens; it makes
+  `.review` fresh before writing there, and a base branch without the
+  review's scripts is not reviewed (S-032, S-033) (#66).
+* Fixed: The GitLab docs, comments and `setup-gitlab.sh` say that a merge
+  request running its own CI file can read the project's tokens, and ask
+  a team to keep the file in another project (S-031) (#66).
+* Changed: The CI's project access token on GitLab has the Developer
+  role, and the Gitea checks give the token only what each job needs
+  (#66).
 * Added: `docs/parity.md` lists what a team gets on GitHub, GitLab and
   Gitea, and `tools/parity.py` checks it on a real project of each
   (S-056) (#65).

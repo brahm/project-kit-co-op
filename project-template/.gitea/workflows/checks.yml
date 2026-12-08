@@ -11,6 +11,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
 
+permissions:
+  contents: read
+
 jobs:
   rules:
     name: Backlog, dashboard, pages, records and licences
@@ -67,6 +70,10 @@ jobs:
     name: Record the dashboard on the data branch
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write   # the notice
+      issues: write          # its label
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:

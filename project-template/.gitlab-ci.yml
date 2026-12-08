@@ -4,12 +4,14 @@
 #
 # - COOP_KIT_TOKEN, the token the CI comments and records with, and
 #   CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY) for the automatic review,
-#   as masked variables of the environment coop-kit. Only the jobs below
-#   that declare it get them, and each runs the scripts of the target
-#   branch: a merge request's code never runs beside a secret.
+#   as masked variables of the environment coop-kit. The jobs below that
+#   declare it run the scripts of the target branch, never a merge
+#   request's code. A merge request that runs its own copy of this file
+#   can declare that environment too and read them: keep the file in
+#   another project (below) as soon as someone else opens merge requests.
 # - "Pipelines must succeed" and "all threads resolved" on merge requests,
 #   and main protected (no push).
-# - On the Free plan, where a merge request runs its own copy of this file,
+# - Where a merge request runs its own copy of this file (on every plan),
 #   the CI read from a copy in a project only the leader changes
 #   (setup-gitlab.sh --ci-project GROUP/NAME), so that a merge request cannot
 #   rewrite its own checks. Change that copy when this one changes.
@@ -113,10 +115,10 @@ Review:
   rules:
     - if: $CI_MERGE_REQUEST_IID && $CI_MERGE_REQUEST_DRAFT != "true" && $CI_MERGE_REQUEST_TITLE !~ /^Draft:/
   script:
-    # The base branch's script; the merge request that brings it uses its own.
+    # The base branch's script: the merge request that brings it is not reviewed.
     - |
       script=/tmp/base/scripts/review-ci.sh
-      [ -f "$script" ] || script=scripts/review-ci.sh
+      [ -f "$script" ] || { echo 'Automatic review skipped: the base branch has no review yet.'; exit 0; }
       PR="$CI_MERGE_REQUEST_IID" REPO="$CI_PROJECT_PATH" COMMIT="$CI_COMMIT_SHA" BASE_TREE=/tmp/base bash "$script"
 
 # After each merge into main: the dashboard recorded on kit-data, the
