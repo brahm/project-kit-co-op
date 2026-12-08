@@ -33,6 +33,24 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: sessions per person (S-014, #27)
+
+- `sessions.py` writes each session to the file of its member,
+  `docs/dashboard/sessions/HANDLE.tsv`, as D-021 asked. A team of one
+  writes to the leader's file without asking the service; a larger team
+  asks `team.py who`, and a session nobody can be named for goes to
+  `unknown.tsv`.
+- `record_sessions = false` in `docs/team.toml` turns the record off,
+  and `team.py check` refuses another value.
+- The dashboard reads the folder and the older single file, so projects
+  made before this version keep their history.
+- A first version marked the call to the service with a `shortcut:`
+  comment in the template, which put a shortcut in the ledger of every
+  new project; the test of the ledger caught it and the comment became a
+  plain one.
+- Nothing left undone. A view per person on the dashboard is not part of
+  the item.
+
 ### 2026-12-08: the scope ledger by change (S-043, #26)
 
 - The ledger already stored each change as a count, not a total, so

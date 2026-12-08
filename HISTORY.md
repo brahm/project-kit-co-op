@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Changed: Sessions are recorded in a file per member,
+  `docs/dashboard/sessions/HANDLE.tsv`, which the dashboard adds up, and
+  `record_sessions = false` in `docs/team.toml` turns the record off
+  (#27).
 * Changed: Each row of the scope ledger names the items it changed
   (`+F-008 -F-006`) and its branch; `check-records.py` fails when an item
   entered or left the scope and the change's rows do not name it, which
