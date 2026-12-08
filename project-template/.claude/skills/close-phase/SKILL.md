@@ -31,6 +31,8 @@ A phase ends with its backlog at zero.
    and `scripts/check-all.sh`.
 6. **Mark the phase done** in `docs/dashboard/phases.tsv` with `ended` =
    today, and set the next phase to `in-progress` if work on it starts.
+   In a team, the next phase starts with `split-work` and
+   `distribute-work`.
    Fold the entries of `docs/log/` into the project log
    (`python3 scripts/fragments.py log`).
 7. **Correct the estimate**: the real days of the phase against its

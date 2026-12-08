@@ -39,7 +39,7 @@ unprompted. Read the pages you fill; scripts and skills need no reading now.
    phase `Security audit` (`docs/security`), recorded as a decision.
    `docs/verification.md`: the references, where each runs, how parity
    documents are made. `docs/architecture.md`: the parts and their
-   boundaries, as checkable sentences.
+   checkable boundaries. In a team: `split-work`, `distribute-work`.
 6. **Settle what the brief left out.** Go through `docs/engineering.md`
    and the list "What is usually left out" of `docs/specs/README.md` for
    the project as a whole. Delete the sections that do not apply, and

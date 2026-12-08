@@ -21,12 +21,13 @@ what its author declares:
 
   scope          a row that enters or leaves the inventory, a changed scope
                  or phase column, a new row of the scope ledger, docs/goals.md
-  decision       a new decision that is not assumed, or a changed status
+  decision       any change of a decision page but a new assumed one
   assumed        a new decision whose status says assumed
-  plan           docs/roadmap.md, the phases and the forecast of the dashboard
+  plan           docs/roadmap.md, the phases and the forecast of the dashboard,
+                 an owner of the inventory changed or taken away (who does what)
   architecture   docs/architecture.md, docs/contracts/
   rules          the rules, skills and hooks of the agents, scripts/, the CI,
-                 docs/team.toml, docs/review.toml
+                 docs/team.toml, docs/review.toml, docs/working-agreements.md
   review_account the field paid_by of docs/team.toml
   dependency     a manifest of dependencies (package.json, pyproject.toml...)
 
@@ -60,7 +61,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Compared case-folded: a checkout on macOS or Windows writes `.Claude/` into `.claude/`.
 RULES = tuple(p.casefold() for p in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/', '.github/', '.opencode/',
                                      '.pi/', '.opencodereview/', 'scripts/', 'docs/team.toml', 'docs/review.toml',
-                                     'docs/review.md'))
+                                     'docs/review.md', 'docs/working-agreements.md'))
 PLAN = ('docs/roadmap.md', 'docs/dashboard/phases.tsv', 'docs/dashboard/forecast.tsv')
 ARCHITECTURE = ('docs/architecture.md', 'docs/contracts/')
 MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'Cargo.toml', 'go.mod', 'Gemfile',
@@ -127,6 +128,10 @@ def classes(base, head):
             a, b = rows(old(path)), rows(new(path))
             if a.keys() != b.keys() or any(a[k].get(c) != b[k].get(c) for k in a for c in ('scope', 'phase')):
                 found.add('scope')
+            # Taking an item that has no owner is the claim (S-016); moving one that has an owner
+            # is the distribution of the work (S-064).
+            if any(a[k].get('owner') not in (b[k].get('owner'), '-', '', None) for k in a.keys() & b.keys()):
+                found.add('plan')
         elif path == 'docs/dashboard/scope.tsv':
             if rows(new(path)).keys() - rows(old(path)).keys():
                 found.add('scope')

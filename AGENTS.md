@@ -65,7 +65,8 @@ was not specified, and to keep the records.
    | A task arrives, before the first change | `plan-task-set` |
    | The behaviour of an item is not fully defined | `specify-work` |
    | The owner decides, or a task conflicts with a decision | `record-decision` |
-   | In a team: others must agree, or a member joins | `propose-change`, `join-project` |
+   | In a team, others must agree to a change | `propose-change` |
+   | In a team: a phase starts, someone joins | `split-work`, `distribute-work`, `join-project` |
    | Something is left undone, or moves to a later phase | `defer-work` |
    | Before calling behaviour done | `validate-against-reference` |
    | You take a deliberate shortcut in code | `ponytail-debt` |
@@ -144,7 +145,7 @@ owner's choice of level for the project is a decision.
 6. **Prioritize before you execute.** List what the task needs, order it
    (what unblocks other work, what the owner asked for first, what carries
    the most risk), say the order in your first report, then work through
-   it. Do not start with the easy parts because they are easy.
+   it.
 7. **Check the decisions.** [docs/decisions.md](docs/decisions.md) holds
    every decision of the project. When a task conflicts with one, or with
    an earlier instruction of the owner, **stop and ask the owner**; never
@@ -165,12 +166,12 @@ owner's choice of level for the project is a decision.
     [docs/engineering.md](docs/engineering.md): logic apart from input and
     output, failures handled, no secret in the repository, a reason for
     every dependency.
-12. **Comments** follow [CONTRIBUTING.md](CONTRIBUTING.md#comments), for
-    a person or an agent reading one file: a short header, a contract per
-    public item, inside a body only the why. None repeats the code.
+12. **Comments** follow [CONTRIBUTING.md](CONTRIBUTING.md#comments): a
+    short header, a contract per public item, inside a body only the why.
+    None repeats the code.
 13. **Tests.** Run the tests of what you changed while you work, and
-    `scripts/check-all.sh` once before you finish. One good test for risky
-    logic, not coverage. A bug is fixed with a test that fails first.
+    `scripts/check-all.sh` once before you finish. A bug is fixed with a
+    test that fails first.
     Never skip, disable or loosen a test to make it pass. Report a
     failure as it is, with its output.
 14. **Validate against the reference.** Behaviour that a reference defines

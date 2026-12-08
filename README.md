@@ -99,7 +99,7 @@ Each piece goes in only when the one below it cannot do the job:
 
 1. **Automatic checks**, the base. `scripts/check-all.sh`, hooks and the
    CI fail by themselves when something is forgotten.
-2. **A short skill at the right moment.** 24 skills, each with its moment.
+2. **A short skill at the right moment.** 26 skills, each with its moment.
    You never invoke one.
 3. **A rule**, in `AGENTS.md`, only when nothing else will do.
 
@@ -141,7 +141,7 @@ review and the checks of the CI still hold at each pull request.
 
 | Folder | What it is | Where it goes |
 | --- | --- | --- |
-| `project-template/` | The repository model: `AGENTS.md`, `docs/`, 24 skills, hooks, scripts, and CI with an automatic review | Each project |
+| `project-template/` | The repository model: `AGENTS.md`, `docs/`, 26 skills, hooks, scripts, and CI with an automatic review | Each project |
 | `user-level/` | Your rules and defaults for every project, such as "ask me before a prototype" | Your computer |
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
@@ -311,7 +311,7 @@ backlog items, ranked by importance. One step stays with you:
   `gh pr create` while the change has no recorded review, or has an open
   critical or high finding.
 
-## The 24 skills, and when they run
+## The 26 skills, and when they run
 
 You never invoke a skill. Each reaches the agent three ways: the table of
 rule 2 of `AGENTS.md`, which every agent reads; the description of each
@@ -331,6 +331,8 @@ estimate of time and tokens.
 | `interview-owner` | `ponytail-debt` | `security-audit` | `update-brain` | |
 | `build-prototype` (asks) | | | `report-to-owner` | |
 | `propose-change` | `join-project` | | `humanizer` | |
+| `split-work` | | | | |
+| `distribute-work` | | | | |
 
 <details>
 <summary>When each skill runs</summary>
@@ -352,6 +354,8 @@ estimate of time and tokens.
 | `security-audit` | When a phase closes (quick, on what changed), in a phase named `Security audit` that the plan puts before each critical milestone, when the kit is adopted (standard, the whole repository), or when a security audit is asked; findings registered in `docs/security/` |
 | `record-decision` | The maker decides, a task conflicts with a decision, or the agent settles what was left open |
 | `propose-change` | In a team, a change needs the agreement of others: the proposal, before the code when its price is above `proposal_days`, who must agree, and the work that goes on meanwhile |
+| `split-work` | In a team, a phase starts or a project is planned: items that fit one session and one pull request, each with its area and dependencies, the common base first |
+| `distribute-work` | In a team, items without an owner, someone away or a stalled claim: who takes what by area, capacity and dependencies (`team.py suggest`), decided by the leader in a pull request |
 | `join-project` | In a team, a collaborator or a machine is new, or the team changes: `coop-kit join` without touching a file of the project, and `coop-kit member` in a pull request |
 | `defer-work` | Something is left undone or moves phase |
 | `capture-lesson` | The maker corrects the agent, or a mistake repeats: the lesson and its guard |

@@ -55,7 +55,8 @@ for page in ('project-template/AGENTS.md', 'README.md', 'LEIA-ME.md', 'desktop/p
 count = (kit / 'project-template/TEMPLATE.md').read_text(encoding='utf-8')
 words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
          'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
-         'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five']
+         'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven',
+         'twenty-eight', 'twenty-nine', 'thirty']
 if f'{words[len(skills)]} skills' not in count:
     problems.append(f'project-template/TEMPLATE.md does not say "{words[len(skills)]} skills"')
 json.loads((kit / 'project-template/.claude/settings.json').read_text(encoding='utf-8'))
@@ -268,6 +269,25 @@ python3 scripts/team.py payer ana >/dev/null && python3 scripts/team.py remove c
 python3 scripts/team.py leader bia >/dev/null && has "$(cat .github/CODEOWNERS)" '/.github/ @bia @ana' \
     && python3 scripts/team.py check >/dev/null || fail 'another leader'
 python3 scripts/team.py leader ana >/dev/null
+# S-064: who takes what; the ready items of a person; the owners written in the inventory.
+python3 - <<'PY' || fail 'the suggestion of who takes what'
+import sys
+sys.path.insert(0, 'scripts')
+import team as t
+crew = {'leader': 'ana', 'member': [{'handle': 'ana'}, {'handle': 'bia', 'days_per_week': 2}, {'handle': 'caio'}]}
+def row(i, area, dep='-', owner='-', phase='P1'):
+    return {'id': i, 'area': area, 'item': i, 'scope': 'In', 'state': 'missing', 'phase': phase, 'owner': owner, 'depends': dep}
+rows = [row('A-1', 'Base'), row('A-2', 'UI', 'A-1'), row('A-3', 'UI', 'A-1'), row('A-4', 'API', 'A-1'),
+        row('A-5', 'API', owner='ana'), row('A-6', 'Old', phase='P0')]
+plan = t.suggest(crew, rows, 'P1')
+assert list(plan)[0] == 'A-1' and plan['A-2'] == plan['A-3'], plan     # the base first; one area, one person
+assert 'A-5' not in plan and 'A-6' not in plan, plan
+assert [r['id'] for r in t.ready(rows)] == ['A-1', 'A-6'] and [r['id'] for r in t.ready(rows, 'ana')] == ['A-1', 'A-5', 'A-6']
+before = open('docs/inventory/main.tsv').read()
+t.set_owners({'F-001': 'bia'})
+assert open('docs/inventory/main.tsv').read() == before.replace('\tP0\t-\t', '\tP0\tbia\t', 1)
+open('docs/inventory/main.tsv', 'w').write(before)
+PY
 # Who the session is: the variable, else the login of the service; a stranger is refused.
 has "$(COOP_KIT_MEMBER=bia python3 scripts/team.py who)" bia
 must_fail 'a stranger in the variable' 'no member' env COOP_KIT_MEMBER=zed python3 scripts/team.py who
@@ -1399,6 +1419,10 @@ classed decision 'a decision page named outside D-nnn.md' "cp docs/decisions/D-0
 classed rules 'a plugin of OpenCode' 'echo x >>.opencode/plugins/project-kit.js'
 classed rules 'a folder of rules in another case' 'mkdir -p .Claude/skills/x && echo x >.Claude/skills/x/SKILL.md'
 classed rules 'what the review follows' 'echo x >>docs/review.md'
+# S-064: taking an item without an owner is the claim; moving one that has an owner is the plan.
+own() { echo "awk -F'\t' -v OFS='\t' '\$1 == \"F-001\" {\$8 = \"$1\"} 1' docs/inventory/main.tsv >x && mv x docs/inventory/main.tsv"; }
+classed '' 'taking an item without an owner' "$(own bia)"
+classed plan 'moving an item to another owner' "$(own bia) && git commit -qam claim && $(own ana)"
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2

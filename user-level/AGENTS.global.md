@@ -23,7 +23,8 @@ organise.
    project whose `docs/team.toml` has more than one member, the owner's
    part holds only once the people it names approve the pull request:
    follow the `propose-change` skill; a new member or machine follows
-   `join-project`.
+   `join-project`, and a phase starts with `split-work` and
+   `distribute-work`.
 4. **Specify before building**, as much as the work needs: acceptance
    criteria a test can check, and a look at what an owner tends to leave
    out (failures, limits, data, security, accessibility). A small fix
