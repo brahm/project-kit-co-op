@@ -1065,9 +1065,10 @@ def load_team(today, items, stale_days, repo='', use_github=False):
 
 
 def load_pace(repo, use_github, today, reviews, days=30):
-    """In a team (S-069): the day each item was first claimed (its claim commit on main), the working
-    days from ready to merge of the pull requests merged in the last DAYS, and the agent of each pull
-    request reviewed in them. The service answers the last two; without it they are empty."""
+    """In a team (S-069): the day each item was first claimed, the working days from ready to merge of
+    the pull requests merged in the last DAYS, and the agent of each pull request reviewed in them.
+    The service answers in one search: the claim is the opening of the item's pull request, which
+    holds for every way of merging; without the service, the claim commits on main stand for it."""
     claimed = {}
     for line in (git('log', '-E', '--grep=^Claim [A-Z]+-[0-9]+ for ', '--format=%cs%x09%s') or '').splitlines():
         day, subject = line.split('\t', 1)
@@ -1080,16 +1081,19 @@ def load_pace(repo, use_github, today, reviews, days=30):
         try:
             import agreement
             import forge
-            for line in (git('log', '--first-parent', f'--since={since}', '--format=%cs%x09%s') or '').splitlines():
-                day, subject = line.split('\t', 1)
-                number = re.search(r'#(\d+)', subject)
-                if number:
-                    opened = datetime.date.fromisoformat(forge.opened(repo, number[1]))
-                    merged.append(agreement.working_days(opened, datetime.date.fromisoformat(day)))
+            for pr in forge.merged(repo, since):
+                item = re.match(r'([A-Z]+-\d+): ', pr['title'] or '')
+                ready = pr['created']
+                if item:
+                    # The pull request of a claim opens as a draft: it waits for review once out of it.
+                    claimed[item[1]] = min(claimed.get(item[1], '9999'), pr['created'][:10])
+                    ready = forge.opened(repo, pr['number'], {'draft': False, 'opened': pr['created']})
+                merged.append(agreement.working_days(to_day(ready), to_day(pr['merged'])))
+                agents[str(pr['number'])] = pr['agent']
             for r in reviews:
                 if (r.get('date') or '') >= since and str(r.get('pr', '')).isdigit() and r['pr'] not in agents:
                     agents[r['pr']] = forge.agent(repo, r['pr'])
-        except (ImportError, RuntimeError, ValueError) as e:
+        except (ImportError, RuntimeError, ValueError, KeyError, TypeError) as e:
             print(f'warning: the pace of the team is incomplete ({e})', file=sys.stderr)
     return {'claimed': claimed, 'merged': merged, 'agents': agents}
 

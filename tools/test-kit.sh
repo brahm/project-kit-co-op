@@ -266,6 +266,9 @@ must_fail 'removing the payer' 'pays the automatic review' python3 scripts/team.
 must_fail 'a payer outside the team' "paid_by 'zed' is not a member" python3 scripts/team.py payer zed
 python3 scripts/team.py payer ana >/dev/null && python3 scripts/team.py remove caio >/dev/null \
     && ! grep -q caio docs/team.toml && has "$(cat .github/CODEOWNERS)" '/.github/ @ana @bia' || fail 'a member who leaves'
+# B-043: a member written another way, indented and in single quotes, valid TOML, leaves too.
+printf "\n[[member]]\n  handle = 'dani'\n  language = 'en'\n  timezone = 'UTC'\n" >>docs/team.toml && python3 scripts/team.py remove dani >/dev/null \
+    && ! grep -q dani docs/team.toml || fail 'a member written another way'
 python3 scripts/team.py leader bia >/dev/null && has "$(cat .github/CODEOWNERS)" '/.github/ @bia @ana' \
     && python3 scripts/team.py check >/dev/null || fail 'another leader'
 python3 scripts/team.py leader ana >/dev/null
@@ -722,6 +725,11 @@ python3 scripts/dashboard.py --no-prs --out "$WORK/site/index.html" >/dev/null
 has "$(cat "$WORK/site/index.html")" '#7</a> Squash the plan'
 
 step 'The automatic review posts what it found, and blocks what must be fixed'
+# L-006: a workflow that is not valid YAML never runs, and its required check never reports.
+for f in "$KIT"/.github/workflows/*.yml "$KIT"/project-template/.github/workflows/*.yml; do
+    ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$f" 2>/dev/null || python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$f" \
+        || fail "$f is not valid YAML"
+done
 # The schema the workflow gives the model is the shape the script reads.
 python3 - <<'PY'
 import json, pathlib, re, runpy
@@ -755,9 +763,11 @@ pathlib.Path('.same.py').write_text(
     '\n'.join(l[10:] for l in step[step.index("<<'PY'\n") + 7:step.index('\n          PY\n')].splitlines()), encoding='utf-8')
 PY
 same() { printf '%s' "$2" >"$WORK/last.md" && FINGERPRINT=$1 python3 .same.py "$WORK/last.md" | paste -sd, -; }
-[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 1} -->')" = skip=true,blocked=true ] || fail 'the same change kept its review'
-[ "$(same ab12 '<!-- review-data {"fingerprint": "cd34", "high": 0} -->')" = skip=false,blocked=false ] || fail 'another change reviewed again'
-[ "$(same '' '')" = skip=false,blocked=false ] || fail 'a first review'
+[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 0} -->')" = skip=true ] || fail 'the same change kept its review'
+# B-043: a review that blocked runs again on the same change, so that a re-run can clear a false finding.
+[ "$(same ab12 'x <!-- review-data {"fingerprint": "ab12", "high": 1} -->')" = skip=false ] || fail 'a blocking review held without a new look'
+[ "$(same ab12 '<!-- review-data {"fingerprint": "cd34", "high": 0} -->')" = skip=false ] || fail 'another change reviewed again'
+[ "$(same '' '')" = skip=false ] || fail 'a first review'
 rm .same.py
 # The workflow runs a copy of the script from elsewhere, at the root.
 cp scripts/review-report.py "$WORK/review-report.py"
@@ -1420,6 +1430,7 @@ case "$*" in
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*' --jq .body // ""') printf 'Requested-by: ana\nAgent: Codex (gpt-5)\n' ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
+    'api -X GET search/issues -f q=repo:ana/crew is:pr is:merged '*) cat "$CREW_GH/merged" 2>/dev/null || true ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -s "$CREW_GH/comment-$n" ] \
         || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
@@ -1463,6 +1474,13 @@ cd "$WORK/bia"
 # S-014: in a team of two, a session goes to the file of its member.
 echo "{\"session_id\": \"bia-1\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=bia python3 scripts/sessions.py record
 [ "$(ls docs/dashboard/sessions/*.tsv)" = docs/dashboard/sessions/bia.tsv ] || fail 'the session of a member went to another file'
+# B-028: a turn whose member is not found keeps the session where it was; a session found later leaves unknown.tsv.
+echo "{\"session_id\": \"bia-1\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=zed python3 scripts/sessions.py record
+[ "$(ls docs/dashboard/sessions/*.tsv)" = docs/dashboard/sessions/bia.tsv ] || fail 'a turn without its member counted the session twice'
+echo "{\"session_id\": \"bia-2\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=zed python3 scripts/sessions.py record
+echo "{\"session_id\": \"bia-2\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | COOP_KIT_MEMBER=bia python3 scripts/sessions.py record
+grep -q bia-2 docs/dashboard/sessions/bia.tsv && ! grep -q bia-2 docs/dashboard/sessions/unknown.tsv || fail 'a session left in unknown.tsv'
+rm docs/dashboard/sessions/unknown.tsv
 rm docs/dashboard/sessions/bia.tsv
 ! python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'a change agreed by nobody'
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
@@ -1491,6 +1509,8 @@ classed '' 'the status of a phase' "sed -i 's/^P2\tin-progress/P2\tdone/' docs/d
 classed plan 'a phase added' "printf 'P9\tnot-started\t-\t-\t-\n' >>docs/dashboard/phases.tsv"
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
+# The check of pull request 2 ran on the day it was opened: its comment dates the classes (D-052).
+python3 -c 'import json, sys; json.dump({"body": "<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->"}, open(sys.argv[1], "w"))' "$WORK/crew-gh/comment-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
 # S-059: past response_days, only the leader can agree to the rules: the owner is told it is late.
 must_fail 'a silent leader' 'proposal is late' check --author bia --pr 2
@@ -1519,7 +1539,7 @@ out=$(ci_step .github/workflows/agreement.yml 'Check the agreement of the team' 
 git checkout -q bia/rules && has "$out" 'ok  rules: the leader (ana)' && has "$(cat "$WORK/crew-gh/comment-2")" '| rules |'
 has "$(cat "$WORK/crew-gh/comment-2")" '| rules |' && has "$(cat "$WORK/crew-gh/comment-2")" '- D-900:'
 # S-045: after the merge, the open pull request that changes the same files is warned, the other is not.
-pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01"}\n' "$1" "$1"; }
+pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01", "draft": false}\n' "$1" "$1"; }
 { pr 1; pr 2; } >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
 notice() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py "$@" --repo ana/crew; }
 ci_step .github/workflows/propagation.yml 'Warn the open pull requests the change touches' \
@@ -1531,6 +1551,7 @@ notice synced --base HEAD --head origin/main --pr 1 && [ -f "$WORK/crew-gh/label
 ci_step .github/workflows/propagation.yml 'Check that the branch brought the base in' BASE=main HEAD="$(git rev-parse HEAD)" PR=1 \
     && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync, as propagation.yml runs it'
 # S-044, S-046: what was agreed on a branch, and the proposal that waits, from the comment of its check.
+python3 -c 'import json, sys; json.dump({"body": "<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->"}, open(sys.argv[1], "w"))' "$WORK/crew-gh/comment-2"
 rm "$WORK/crew-gh/reviews-2" && ! check --author bia --pr 2 --comment >/dev/null || fail 'the comment of a waiting check'
 has "$(cat "$WORK/crew-gh/comment-2")" '<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->'
 python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement as a
@@ -1551,6 +1572,7 @@ json.dump(d, open(sys.argv[1], 'w'))
 day = datetime.date(2026, 12, 8)
 assert a.clock('ana/crew', 2, ['assumed', 'rules'], day) == day
 assert a.clock('ana/crew', 2, ['assumed'], day) == datetime.date(2026, 12, 3)
+assert a.clock('ana/crew', 5, ['scope'], day) == day       # S4 audit: opened with no class, so no comment yet
 PY
 has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 3 working days; past response_days'
 has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
@@ -1641,6 +1663,8 @@ has "$out" 'This branch and origin/bia/notes touch the same app.txt'
 { pr 2 | sed 's|"url": "-"|"url": "https://github.com/ana/crew/pull/2"|'; pr 3; pr 4
   printf '{"number": 9, "title": "F-005", "url": "https://github.com/ana/crew/pull/9", "author": "ana", "opened": "2026-12-08", "draft": true, "head": "item/f-005", "own": true}\n'
 } >"$WORK/crew-gh/open" && for n in 3 4; do cp "$WORK/crew-gh/comment-2" "$WORK/crew-gh/comment-$n"; done
+# S4 audit: the pace reads the merged pull requests in one search; an item's claim is its pull request's opening.
+printf '{"number": 7, "title": "F-001: First", "created": "2026-12-02T09:00:00Z", "merged": "2026-12-04T09:00:00Z", "body": "Agent: Codex"}\n' >"$WORK/crew-gh/merged"
 crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 >"$WORK/crew-dash.log" 2>&1 \
     || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
 has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'
@@ -1777,6 +1801,10 @@ has "$(sed -n '/^## Decisions, with/,/^## What changed/p' docs/project-log.md)" 
 ! grep -q '^### D-001' docs/project-log.md || fail 'a section moved to its pages stayed in the log'
 [ -f docs/dashboard/sessions/ana.tsv ] && [ ! -e docs/dashboard/sessions.tsv ] || fail 'the sessions file was not moved'
 has "$(git show kit-data:history.tsv)" '2026-11-01'
+# B-025: a copy of a record the CI keeps on kit-data, committed again, would hide it.
+git show kit-data:history.tsv >docs/dashboard/history.tsv && git add docs/dashboard/history.tsv
+must_fail 'a copy of a record kept on kit-data' 'the CI keeps it on kit-data' python3 scripts/check-records.py
+git rm -q --cached docs/dashboard/history.tsv && rm docs/dashboard/history.tsv
 [ ! -e docs/dashboard/history.tsv ] || fail 'the history stayed in docs/dashboard'
 python3 scripts/decisions.py index --check >/dev/null && python3 scripts/check-backlog.py >/dev/null \
     && python3 scripts/dashboard.py --check >/dev/null 2>&1 || fail 'the converted records do not pass their checks'

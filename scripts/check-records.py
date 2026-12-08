@@ -16,7 +16,10 @@ fails while one of them is behind:
   3. an item entered or left the scope and no row this change added to
      docs/dashboard/scope.tsv names it in `change` (+ID or -ID);
   4. an item of the inventory has an owner outside docs/team.toml, or
-     depends on an item that does not exist, on itself, or in a circle.
+     depends on an item that does not exist, on itself, or in a circle;
+  5. a copy of history.tsv, snapshot.tsv or changes.tsv is committed in
+     docs/dashboard while the CI keeps them on the branch kit-data, where
+     the copy would hide the record and be pushed back over it.
 
 The dashboard is recorded by the CI after the merge, not by the change.
 The first three compare the working tree with the branch the work started
@@ -25,7 +28,7 @@ request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
 says so. A change that touches nothing but the records passes, and so
 does one that only moves owners in the inventory (`team.py give-back`
-and `suggest --propose`, which the plan class of the agreement covers).
+and `suggest --propose`; moving an owner is the plan class of the agreement).
 
 Run it through scripts/check-all.sh once the records are written
 (the `close-task-set` skill does it in that order).
@@ -170,6 +173,12 @@ def main():
         if missing:
             problems.append(f'docs/dashboard/scope.tsv names no change for {" ".join(missing)}: run '
                             '`python3 scripts/dashboard.py --scope "what changed and why"`')
+
+    if any(git('rev-parse', '--verify', '--quiet', ref) for ref in (f'origin/{dk.DATA_BRANCH}', dk.DATA_BRANCH)):
+        for name in ('history.tsv', 'snapshot.tsv', 'changes.tsv'):
+            if git('ls-files', f'docs/dashboard/{name}'):
+                problems.append(f'docs/dashboard/{name} is committed, but the CI keeps it on {dk.DATA_BRANCH}: '
+                                f'git rm docs/dashboard/{name}')
 
     try:
         members = set(team.handles(team.load()))

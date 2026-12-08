@@ -16,7 +16,7 @@ Usage:
                                                         --team: up to date with it, and no bypass
 
 The other scripts import it (`prs`, `ci_comments`, `approvals`, `comment`,
-`opened`, `open_prs`, `files`, `label`, `agent`) or run it
+`opened`, `open_prs`, `merged`, `files`, `label`, `agent`) or run it
 (`setup-github.sh`), and none of them runs the service's CLI itself. A
 secret goes from standard input to the CLI through a pipe, never on a
 command line. `protect` prints `created` or `updated`; when the service
@@ -119,11 +119,15 @@ def approve(repo, pr):
     _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '-f', 'event=APPROVE'])
 
 
-def opened(repo, pr):
+def opened(repo, pr, known=None):
     """The date pull request PR was last opened for review, YYYY-MM-DD: created, or later reopened or
     taken out of draft, so that an old draft is not late on the day it asks (B-036); today while it is
-    a draft, which waits for nobody (S3 audit)."""
-    draft, created = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', r'"\(.draft) \(.created_at)"']).split()
+    a draft, which waits for nobody (S3 audit). KNOWN, a row of open_prs, saves asking for the pull
+    request itself."""
+    if known:
+        draft, created = str(known['draft']).lower(), known['opened']
+    else:
+        draft, created = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', r'"\(.draft) \(.created_at)"']).split()
     if draft == 'true':
         return datetime.date.today().isoformat()
     events = _run(['api', f'repos/{repo}/issues/{int(pr)}/events', '--paginate', '--jq',
@@ -136,6 +140,21 @@ def agent(repo, pr):
     body = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.body // ""'])
     found = re.search(r'^Agent:[ \t]*(\S.*?)\s*$', body, re.M)
     return found[1][:60] if found else ''
+
+
+def merged(repo, since):
+    """The pull requests merged since the day SINCE (YYYY-MM-DD), in one search, newest first: number,
+    title, created and merged (times), and agent (the `Agent:` line of the description, or '')."""
+    jq = '.items[] | {number, title, created: .created_at, merged: .pull_request.merged_at, body: (.body // "")}'
+    out = _run(['api', '-X', 'GET', 'search/issues', '-f', f'q=repo:{repo} is:pr is:merged merged:>={since}',
+                '-f', 'per_page=100', '--paginate', '--jq', jq])
+    rows = []
+    for line in out.splitlines():
+        if line.strip():
+            row = json.loads(line)
+            found = re.search(r'^Agent:[ \t]*(\S.*?)\s*$', row.pop('body') or '', re.M)
+            rows.append({**row, 'agent': found[1][:60] if found else ''})
+    return rows
 
 
 def open_prs(repo, base):

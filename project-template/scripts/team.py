@@ -425,7 +425,8 @@ def claim(team, me, item, rows):
 
 def propose(me, owners, branch, title, why):
     """Writes OWNERS on BRANCH, new from origin/main in a worktree of its own, pushes it and opens a
-    pull request of the plan class; the address, or the branch when no pull request could be opened.
+    pull request (moving an owner is the plan class, a first owner none); the address, or the branch
+    when no pull request could be opened.
     The clone the person works in is not touched. Raises ValueError with why not."""
     git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
     with tempfile.TemporaryDirectory() as tmp:
@@ -489,14 +490,17 @@ def remove(team, handle):
     if handle == team.get('review', {}).get('paid_by'):
         raise ValueError(f"{handle}'s account pays the automatic review: name another member first")
     lines = TEAM.read_text(encoding='utf-8').splitlines(keepends=True)
-    at = next(i for i, line in enumerate(lines) if re.match(rf'handle\s*=\s*"{re.escape(handle)}"', line))
+    at = next((i for i, line in enumerate(lines)
+               if re.match(rf'\s*handle\s*=\s*(["\']){re.escape(handle)}\1\s*(#.*)?$', line)), None)
+    if at is None:
+        raise ValueError(f'docs/team.toml has no line handle = "{handle}" to take out: remove the member by hand')
     start = max(i for i in range(at + 1) if lines[i].startswith('[[member]]'))
     # The block runs to the next table, less the blank and comment lines that open that table.
     end = next((i for i in range(at + 1, len(lines)) if lines[i].startswith('[')), len(lines))
     while end > at + 1 and (not lines[end - 1].strip() or lines[end - 1].startswith('#')):
         end -= 1
     text = ''.join(lines[:start] + lines[end:])
-    write(re.sub(rf'^deputy\s*=\s*"{re.escape(handle)}".*\n', '', text, flags=re.M))
+    write(re.sub(rf'^\s*deputy\s*=\s*(["\']){re.escape(handle)}\1.*\n', '', text, flags=re.M))
 
 
 def set_leader(team, handle):
@@ -659,7 +663,7 @@ def main(argv):
             print(f"{i}\t{h}\t{names[i]['area']}: {names[i]['item'][:70]}")
         if args.write:
             set_owners(plan)
-            print('The owners are written in docs/inventory: a pull request of the plan class.')
+            print('The owners are written in docs/inventory: a pull request (moving an owner is the plan class).')
         if args.propose:
             me = who(team)
             if me not in handles(team):

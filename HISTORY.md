@@ -7,8 +7,26 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.6.0 (unreleased)
+## Changes in 0.6.0 (2026-12-08)
 
+* Fixed: `tools/test-kit.sh` parses every workflow as YAML, after the
+  review workflow of #52 failed to load (L-006) (#52).
+* Fixed: A pull request that gets its first class after it was opened
+  starts the leader's time that day, as D-052 meant (S4 audit, S-014)
+  (#52).
+* Fixed: The pace of the team reads the merged pull requests in one
+  search, and an item's claim from the opening of its pull request, for
+  any way of merging (S4 audit) (#52).
+* Fixed: `check-records.py` refuses a copy of history.tsv, snapshot.tsv
+  or changes.tsv committed in `docs/dashboard` while the CI keeps them on
+  kit-data (B-025) (#52).
+* Fixed: A session keeps the member of its first turn: one question to
+  the service a session, and a turn where it fails no longer counts the
+  session twice (B-028) (#52).
+* Fixed: The automatic review runs again on the same change when its last
+  review blocked; `team.py remove` takes out a member written indented or
+  in single quotes; the wait for agreement asks the service once less per
+  pull request (B-043) (#52).
 * Added: `dashboard.py --serve`, the dashboard on 127.0.0.1 with a token,
   where take, give back, distribute and approve are buttons that run the
   scripts as the person; `team.py give-back` and `suggest --propose` open
