@@ -50,7 +50,7 @@ S-046	Propagation	"Your turn" of the dashboard per person: the proposals waiting
 S-047	Agreement	An assumed decision is confirmed by the approval of the PR that brings it; the check lists the assumed ones in the comment	In	Missing	-	S2	D-019
 S-048	Services	scripts/forge.py: one layer for PR, approvals, comment, protection, secret and page, with the GitHub backend; the gate and the scripts stop calling gh directly	In	Done	-	S0	D-016; docs/specs/S-048-forge.md; comment and address moved to B-010 and B-011
 S-049	Growth	A collaborator joins or leaves and the leader changes (coop-kit member add and remove), with the protection applied again when the team goes from one to two	In	Missing	-	S3	D-015, D-017
-S-050	Records	records.py migrate: converts the records of a project on the original Project Kit (1.22.0 or newer) to the new formats, once	In	Missing	-	S1	Used by S-078, and first by this repository
+S-050	Records	records.py migrate: converts the records of a project on the original Project Kit (1.22.0 or newer) to the new formats, once	In	Done	-	S1	Used by S-078, and first by this repository
 S-051	Agents	The Pi extension and the OpenCode plugin show the team and the proposals and apply the same gates	In	Missing	-	S6	-
 S-052	Review	Cross review in the team: done per machine, recorded in the PR; the review by the agent of another collaborator, from another provider, counts as a second opinion	In	Missing	-	S5	-
 S-053	Agents	Project instructions of the desktop without a terminal with the role of collaborator: proposes in text and gives the agreement on the service	In	Missing	-	S6	-
