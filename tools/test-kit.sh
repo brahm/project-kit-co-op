@@ -320,6 +320,38 @@ cp "$WORK/deferred.tsv" docs/backlog/deferred.tsv
 git rm -qf notes.py
 python3 scripts/check-backlog.py >/dev/null
 
+step 'A pull request says who asked and which agent wrote it, from a good branch'
+printf 'Requested-by: @ana\r\nAgent: Claude Code, Claude Opus\r\n\r\n## What this changes\r\n' >"$WORK/pr.md"
+pr() { python3 scripts/check-pr.py --branch "${1:-s0/team}" --base HEAD --head HEAD --body-file "$WORK/pr.md"; }
+has "$(pr)" 'follows the conventions'
+has "$(PR_BODY=$(cat "$WORK/pr.md") python3 scripts/check-pr.py --branch s0/team --base HEAD --head HEAD)" 'follows the conventions'
+cp "$WORK/pr.md" "$WORK/pr.good"
+for broken in 's/^Requested-by: .*/Requested-by: zed\r/|zed is not a member' 's/^Requested-by: .*/Requested-by:\r/|no line "Requested-by' \
+              's/^Agent: .*/Agent:   \r/|no line "Agent' '/^Agent:/d|no line "Agent'; do
+    sed "${broken%%|*}" "$WORK/pr.good" >"$WORK/pr.md"
+    must_fail "the description: ${broken%%|*}" "${broken#*|}" pr
+done
+cp "$WORK/pr.good" "$WORK/pr.md"
+must_fail 'a branch in capitals' 'is not lower case' pr Feature/Export
+must_fail 'a pull request from main' 'or is main' pr main
+python3 - <<'PY'
+import runpy
+problems = runpy.run_path('scripts/check-pr.py')['problems']
+body = 'Requested-by: ana\nAgent: none\n'
+assert problems(body, 'x', ['Add the export', 'A' * 72], ['ana']) == []
+assert 'longer than 72' in problems(body, 'x', ['A' * 73], ['ana'])[0]
+assert 'empty' in problems(body, 'x', [''], ['ana'])[0]
+PY
+# The description, written by whoever opens the pull request, reaches the script only through the environment.
+python3 - <<'PY'
+import re
+wf = open('.github/workflows/checks.yml', encoding='utf-8').read()
+assert 'PR_BODY: ${{ github.event.pull_request.body }}' in wf, 'the description is not passed to check-pr.py'
+runs = re.findall(r'^\s*run: .*$', wf, re.M)
+assert not any('github.event' in r or 'head_ref' in r for r in runs), 'a run line expands text of the pull request'
+PY
+has "$(head -n 2 .github/pull_request_template.md)" 'Agent: NAME'
+
 step 'A change of scope is recorded with its reason and its price'
 has "$(tail -n 1 docs/dashboard/scope.tsv)" "$(printf -- '-\t6\t-')"            # the first record wrote where the scope started
 cp docs/inventory/main.tsv "$WORK/main.tsv"

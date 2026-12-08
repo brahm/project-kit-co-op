@@ -9,6 +9,9 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: A pull request starts with `Requested-by: LOGIN` and `Agent:
+  NAME`, and the CI checks them with its branch and the subjects of its
+  commits (`scripts/check-pr.py`, `CONTRIBUTING.md`) (#15).
 * Added: The installer knows the team: `--leader` and `--member` write
   `docs/team.toml`, `detect` shows a line `Team:`, and a team of two or
   more is warned when nothing stops a merge without another person's

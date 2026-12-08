@@ -33,6 +33,22 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the conventions of a pull request (S-008)
+
+- The template's pull request form starts with `Requested-by: LOGIN`
+  and `Agent: NAME`. `scripts/check-pr.py` fails a pull request whose
+  `Requested-by` is missing or not a member of `docs/team.toml`, whose
+  `Agent` is missing, whose branch is `main` or not in lower case
+  letters, digits, `.`, `_`, `-` and `/` (D-045), or whose commits have
+  a subject that is empty or longer than 72 characters.
+- `checks.yml` runs it on every pull request not opened by a bot. The
+  description reaches it only through the environment, and the kit test
+  fails if a `run` line of the workflow expands text of the pull
+  request.
+- `CONTRIBUTING.md` of the template states the four conventions.
+- This repository's own pull requests do not carry the two lines yet:
+  its kit takes them with the template of 0.2.0, at the close of S0.
+
 ### 2026-12-08: the installer knows the team (S-004)
 
 - `install.sh` takes `--leader` (passed to `init-project.sh`) and
@@ -391,6 +407,21 @@ project kit on the same repository.
 - Nothing was left behind.
 
 ## Decisions, with their reasons and consequences
+
+### D-045: the name of a branch (2026-12-08, assumed)
+
+**Decision.** The CI checks only that a branch is not `main` and is
+written in lower case letters, digits, `.`, `_`, `-` and `/`. A prefix
+per person or per item is left to the team.
+
+**Why.** S-008 asks for a convention of branch, and the plan names
+none. A prefix the kit imposed would clash with the names that cloud
+sessions and services give (`claude/...`, `patch-1`), while the
+characters keep the names safe in a shell and readable in a list.
+
+**Consequences.** `check-pr.py` refuses capitals, spaces and `main`.
+A team that wants `ana/` or `s-012-` writes it in its working
+agreements (S3). Brahm confirms or replaces this.
 
 ### D-044: the local review gate keeps refusing (2026-12-08)
 
