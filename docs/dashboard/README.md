@@ -99,7 +99,10 @@ current as the last `--record`.
 
 **Your turn** lists what only the maker can move: a merge held by the
 review, a critical or high security finding, and each decision the agent
-assumed. Each comes with a sentence ready to paste to the agent.
+assumed. Each comes with a sentence ready to paste to the agent. In a
+team it also lists each open pull request that waits for agreement, with
+whom it waits for and its age in working days, as the comment of its
+`Agreement` check left them (`scripts/agreement.py`).
 
 **The work** has three columns: what is done (by the day `--record` saw
 it done, with the latest pull requests), the phases in progress with
@@ -169,7 +172,9 @@ for a second look. "Risks" are worked out from the records, each with
 what to do: a forecast outside the margin, a scope more than 20% over
 its start, a change of scope not recorded, a decision assumed for more
 than a week, failing tests, a shortcut without a trigger, backlog due in
-the phase in progress, and a phase closed with no security audit yet.
+the phase in progress, a phase closed with no security audit yet, and in
+a team three or more proposals in 30 days that waited past `stale_days`,
+with the median wait per class of change and the two ways out.
 
 The blocks "How the agent worked", "Code review" and "Security" keep the
 detail: the latest sessions with agent time (the time inside a turn

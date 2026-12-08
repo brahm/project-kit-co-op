@@ -9,6 +9,13 @@ skill).
 
 ## Changes in 0.4.0 (unreleased)
 
+* Added: In a team, `status.py` lists what was agreed on main since the
+  last session or the base of the branch, with what it touches of the
+  branch, and the proposals that wait for the member or that they wait
+  on (#37).
+* Added: In a team, the dashboard shows each proposal waiting for
+  agreement in Your turn, and the risk of stalled proposals with the
+  median wait per class (#37).
 * Added: The skill `propose-change`, and a team section in rule 3: in a
   team the owner's part is decided by the approval of the pull request,
   and a change of scope above `proposal_days` goes first as a proposal

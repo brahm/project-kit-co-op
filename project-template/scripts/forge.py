@@ -101,10 +101,11 @@ def opened(repo, pr):
 
 
 def open_prs(repo, base):
-    """The numbers of the open pull requests into the branch BASE."""
+    """The open pull requests into the branch BASE: number, title, url, author, opened (YYYY-MM-DD)."""
+    jq = '.[] | {number, title, url: .html_url, author: .user.login, opened: .created_at[:10]}'
     out = _run(['api', '-X', 'GET', f'repos/{repo}/pulls', '-f', 'state=open', '-f', f'base={base}',
-                '-f', 'per_page=100', '--paginate', '--jq', '.[].number'])
-    return [int(n) for n in out.split()]
+                '-f', 'per_page=100', '--paginate', '--jq', jq])
+    return [json.loads(line) for line in out.splitlines() if line.strip()]
 
 
 def files(repo, pr):

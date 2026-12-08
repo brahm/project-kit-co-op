@@ -1295,7 +1295,10 @@ case "$*" in
     'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
     'api repos/ana/crew/pulls/'*' --jq .created_at') echo 2026-12-01T09:00:00Z ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
+    'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -f "$CREW_GH/comment-$n" ] \
+        || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
+    'repo view --json nameWithOwner -q .nameWithOwner') echo ana/crew ;;
     'api -X POST repos/ana/crew/issues/'*'/comments --input -') cat >"$CREW_GH/comment-$n" ;;
     'api -X POST repos/ana/crew/issues/'*'/labels -f labels[]=needs-sync') touch "$CREW_GH/label-$n" ;;
     'api repos/ana/crew/issues/'*'/labels --jq .[].name') [ ! -f "$CREW_GH/label-$n" ] || echo needs-sync ;;
@@ -1348,13 +1351,24 @@ must_fail 'an assumed decision no peer has seen' 'MISSING assumed' check --autho
 check --author bia --pr 2 --comment >/dev/null || fail 'the check with its comment'
 has "$(cat "$WORK/crew-gh/comment-2")" '| rules |' && has "$(cat "$WORK/crew-gh/comment-2")" '- D-900:'
 # S-045: after the merge, the open pull request that changes the same files is warned, the other is not.
-printf '1\n2\n' >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
+pr() { printf '{"number": %s, "title": "Work %s", "url": "-", "author": "bia", "opened": "2026-12-01"}\n' "$1" "$1"; }
+{ pr 1; pr 2; } >"$WORK/crew-gh/open" && echo AGENTS.md >"$WORK/crew-gh/files-1" && echo docs/goals.md >"$WORK/crew-gh/files-2"
 notice() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py "$@" --repo ana/crew; }
 notice notice --base origin/main --head HEAD --branch main >/dev/null || fail 'the notice after a merge'
 [ -f "$WORK/crew-gh/label-1" ] && [ ! -e "$WORK/crew-gh/label-2" ] || fail 'needs-sync on the wrong pull requests'
 has "$(cat "$WORK/crew-gh/comment-1")" 'AGENTS.md'
 notice synced --base HEAD --head origin/main --pr 1 && [ -f "$WORK/crew-gh/label-1" ] || fail 'needs-sync came off before the sync'
 notice synced --base origin/main --head HEAD --pr 1 && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync'
+# S-044, S-046: what was agreed on a branch, and the proposal that waits, from the comment of its check.
+rm "$WORK/crew-gh/reviews-2" && ! check --author bia --pr 2 --comment >/dev/null || fail 'the comment of a waiting check'
+has "$(cat "$WORK/crew-gh/comment-2")" '<!-- missing: assumed,rules; approved: - -->'
+python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement as a
+assert [k for _, _, k, _ in a.agreed("origin/main", "HEAD")] == [["assumed", "rules"]]' || fail 'what was agreed on a branch'
+lines() { COOP_KIT_MEMBER=$1 CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 -c 'import datetime, sys
+sys.path.insert(0, "scripts"); import status; print("\n".join(status.team_lines(datetime.date(2026, 12, 8))))'; }
+has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 5 working days; past response_days'
+has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
+echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
 git checkout -q bia/notes && git branch -qD bia/rules
 printf 'Requested-by: bia\nAgent: none\n' | PR_BODY=$(cat) python3 scripts/check-pr.py --branch bia/notes --base origin/main --head HEAD >/dev/null \
     || fail 'the conventions of a member'
