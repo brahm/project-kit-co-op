@@ -2,13 +2,17 @@
 
 What changed in the kit, newest first, one line per change. The kit is
 made from the original Project Kit (brahm/project-kit); the versions from
-1.23.0 down are the original's, kept as they were. A project made
+1.23.1 down are the original's, kept as they were. A project made
 from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
 ## Changes in 0.1.0 (unreleased)
 
+* Changed: The kit stands on version 1.23.1 of the original, whose
+  installer leaves a project of the Co-op kit as it is; with the Co-op
+  installer leaving a project of the original alone, neither kit goes
+  over the other (#7).
 * Changed: The kit stands on version 1.23.0 of the original, taken by
   the routine of `docs/upstream.md`: two pull requests open at once no
   longer leave wrong totals in the records, and git keeps the rows of
@@ -66,6 +70,12 @@ skill).
   documentation, the backlog register and the progress dashboard.
 * Added: The analysis of what changes for teams, the inventory and the
   roadmap in six phases.
+## Changes in 1.23.1 (2026-12-07)
+
+* Fixed: The installer leaves a project of Project Kit Co-op, the kit
+  for a team made from this one, as it is. It offered to update it with
+  this kit's template; now `new`, `existing` and `update` refuse it, and
+  `detect` says the Co-op kit stays.
 
 ## Changes in 1.23.0 (2026-12-07)
 

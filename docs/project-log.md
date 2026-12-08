@@ -33,6 +33,17 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: B-002 done in the original, and 1.23.1 taken
+
+- Brahm chose to fix B-002 in the original. Pull request 44 of
+  brahm/project-kit has its installer refuse a project of the Co-op kit,
+  as version 1.23.1; Brahm approved it and asked for the merge.
+- 1.23.1 came in by the routine. Its only change is that refusal, which
+  has no place in the Co-op installer, so every file it touched kept the
+  Co-op side; `docs/kit.md` now names 1.23.1 as the original.
+- Neither kit goes over the other's projects now (S-073). The backlog of
+  K0 is at zero.
+
 ### 2026-12-08: version 1.23.0 of the original taken
 
 - The original released 1.23.0 the same day, which keeps the records
