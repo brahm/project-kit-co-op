@@ -1624,7 +1624,9 @@ has "$out" 'Ready without an owner: F-006 (claim-work)' && has "$out" 'On what: 
 has "$out" 'Away: bia until 2099-01-31' && has "$out" 'Claims with no commit for 2 working days: F-002 (ana, since 2026-12-01)'
 has "$out" 'This branch and origin/bia/notes touch the same app.txt'
 # B-040: the dashboard of a team: a card for each waiting proposal, and the risk once three wait past stale_days.
-{ pr 2; pr 3; pr 4; } >"$WORK/crew-gh/open" && for n in 3 4; do cp "$WORK/crew-gh/comment-2" "$WORK/crew-gh/comment-$n"; done
+{ pr 2 | sed 's|"url": "-"|"url": "https://github.com/ana/crew/pull/2"|'; pr 3; pr 4
+  printf '{"number": 9, "title": "F-005", "url": "https://github.com/ana/crew/pull/9", "author": "ana", "opened": "2026-12-08", "draft": true, "head": "item/f-005", "own": true}\n'
+} >"$WORK/crew-gh/open" && for n in 3 4; do cp "$WORK/crew-gh/comment-2" "$WORK/crew-gh/comment-$n"; done
 crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 >"$WORK/crew-dash.log" 2>&1 \
     || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
 has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'
@@ -1635,6 +1637,11 @@ has "$page" '<h2 class="h2">Now in the team</h2>' && has "$page" '<article class
 has "$page" 'Away until Jan 31 2099' && has "$page" '<b class="m">F-002</b>' && has "$page" '1 away</span>'
 has "$page" 'The team closed' && has "$page" 'id="dk-who"' && has "$page" '<article class="turn" data-who="ana">'
 ! grep -q '<span class="k">Cost</span>' <<<"$page" || fail 'a team still has the Cost sign on Today'
+# S-067: Distribution: the suggestion on top, the board by owner, a draft's page, the page to approve.
+has "$page" '<a class="tab" href="#dk-board">Distribution</a>' && has "$page" "<h2 class=\"h2\">The agent's suggestion</h2>"
+has "$page" '<div class="col" data-who="bia">' && has "$page" '<div class="col" data-who="-">'
+has "$page" '<a href="https://github.com/ana/crew/pull/9">draft</a>' && has "$page" 'Open #2 to approve it'
+has "$page" 'Claim item F-006 for me.'
 # B-039: where the history stops, as in a shallow clone, the past waits end there instead of failing.
 (mkdir "$WORK/one" && cd "$WORK/one" && git init -q && cp -R "$WORK/ana/scripts" "$WORK/ana/docs" . && git add -A \
     && git commit -qm 'Start (#3)' && python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement

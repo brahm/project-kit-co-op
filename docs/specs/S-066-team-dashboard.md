@@ -85,6 +85,10 @@ applies only when `team.py size` is 2 or more.
   published page is the same for everyone.
 - The suggestion of AC-5 is computed when the page is generated, after
   the merge; it can be a day old, as the rest of the page.
+- The warning of AC-6 marks a member whose open items per day of
+  `days_per_week` pass half again the team's mean, with more than one
+  item: the inventory gives no estimate per item, so the count stands
+  for the work.
 - Giving an item back in AC-9 is the owner set to `-` in a pull
   request, which the `plan` class covers (S-064).
 
