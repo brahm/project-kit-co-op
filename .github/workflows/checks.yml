@@ -32,6 +32,10 @@ jobs:
         run: python3 scripts/dashboard.py --check
       - name: Check the pages (links, ids, decision log)
         run: python3 scripts/check-docs.py
+      - name: Check the security register and the Second Brain
+        run: |
+          python3 scripts/security.py check
+          python3 scripts/brain.py check
       # A pull request must record the dashboard and add its HISTORY line
       # and its project log entry. Pull requests opened by a bot (dependency
       # updates) are let through.
@@ -40,6 +44,15 @@ jobs:
         env:
           BASE: ${{ github.base_ref }}
         run: python3 scripts/check-records.py --base "origin/$BASE"
+      # The guarantee of the code review (D-012): the hooks of the agents
+      # only remind. A change whose code has no review recorded, or one that
+      # left a critical or high finding open, fails here.
+      - name: Check that the change had its code review
+        if: github.event_name == 'pull_request' && !endsWith(github.actor, '[bot]')
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/review.py check --strict --base "origin/$BASE" --head "$HEAD"
       - name: REUSE compliance
         # reuse 5, in fsfe/reuse-action@v5, stops at the placeholders of
         # project-template/REUSE.toml even where REUSE.toml overrides them;

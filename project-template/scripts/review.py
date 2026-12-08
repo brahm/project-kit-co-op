@@ -9,7 +9,8 @@ Usage:
   scripts/review.py record --ci PR
   scripts/review.py cross [--by claude|codex]              (a second opinion from another provider)
   scripts/review.py gate [--format plain|cursor|copilot]   (a hook: reads the tool call on stdin)
-  scripts/review.py check                                  (the pre-push hook: warns only)
+  scripts/review.py check [--base REF] [--head REF] [--strict]
+                                                           (the pre-push hook warns; the CI, --strict, fails)
 
 `prepare` lists the files of the change against the main branch and the
 review rules of each, with the `ocr` CLI in delegation mode when it is
@@ -31,7 +32,10 @@ Code, Codex, Gemini CLI, Cursor and Copilot): it refuses `gh pr create` and
 `gh pr ready` while the change has no review recorded, or a critical or
 high finding left open. It never blocks anything else, and an error of its
 own lets the command through. `check` says the same before a push, for
-every agent and for people, without blocking it.
+every agent and for people, without blocking it. In the CI, `check
+--strict --head` the pull request's commit fails the check `Backlog,
+dashboard, pages, records and licences` while the change has no review
+recorded: that is the guarantee, the hooks only remind.
 
 The change is known by its fingerprint: a hash of its diff against the
 merge base, without `docs/` and `HISTORY.md`, so that the records written
@@ -154,10 +158,12 @@ def base_ref(given=None):
     raise RuntimeError('no main branch found; give --base')
 
 
-def fingerprint(base):
-    """The hash of the change against the merge base (working tree included), or '' for no change."""
-    merge = git('merge-base', base, 'HEAD').strip()
-    diff = git('diff', '--no-ext-diff', '--no-textconv', '--no-color', merge, '--', '.', *NOT_REVIEWED)
+def fingerprint(base, head=None):
+    """The hash of the change against the merge base, or '' for no change: HEAD with the working
+    tree, or the commit HEAD names (the CI checks out a merge commit, not the pull request's)."""
+    merge = git('merge-base', base, head or 'HEAD').strip()
+    diff = git('diff', '--no-ext-diff', '--no-textconv', '--no-color', merge, *([head] if head else []),
+               '--', '.', *NOT_REVIEWED)
     return hashlib.sha256(diff.encode()).hexdigest()[:16] if diff.strip() else ''
 
 
@@ -495,9 +501,9 @@ def record(args):
     return 0
 
 
-def verdict(base=None):
+def verdict(base=None, head=None):
     """None when the change may go to a pull request, else the reason why not."""
-    print_ = fingerprint(base_ref(base))
+    print_ = fingerprint(base_ref(base), head)
     if not print_:
         return None
     rows = [r for r in read_ledger() if r.get('source') == 'local' and r.get('fingerprint') == print_]
@@ -545,13 +551,17 @@ def gate(args):
     return 2
 
 
-def check(_args):
+def check(args):
     try:
-        why = verdict()
-    except Exception:
+        why = verdict(args.base, args.head)
+    except Exception as e:
+        if args.strict:                       # in the CI a mistake is reported, never taken for a pass
+            print(f'review: the check could not run: {e}', file=sys.stderr)
+            return 1
         return 0
     if why:
-        print(f'review: warning: {why}', file=sys.stderr)
+        print(f"review: {'' if args.strict else 'warning: '}{why}", file=sys.stderr)
+        return 1 if args.strict else 0
     return 0
 
 
@@ -572,7 +582,10 @@ def main():
     c.add_argument('--by', choices=['claude', 'codex'], help='the reviewer, instead of the provider the agent is not')
     g = sub.add_parser('gate')
     g.add_argument('--format', choices=['plain', 'cursor', 'copilot'], default='plain')
-    sub.add_parser('check')
+    k = sub.add_parser('check')
+    k.add_argument('--base')
+    k.add_argument('--head', help='the commit of the change, instead of HEAD and the working tree')
+    k.add_argument('--strict', action='store_true', help='exit 1 when the review is missing (the CI)')
     args = parser.parse_args()
     try:
         return {'prepare': prepare, 'record': record, 'cross': cross, 'gate': gate, 'check': check}[args.cmd](args)
