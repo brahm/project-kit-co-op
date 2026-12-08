@@ -1419,7 +1419,7 @@ case "$*" in
     'api repos/ana/crew/pulls/'*' --jq "\(.draft) \(.created_at)"') echo "${CREW_DRAFT:-false} 2026-12-01T09:00:00Z" ;;
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
-    'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -f "$CREW_GH/comment-$n" ] \
+    'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -s "$CREW_GH/comment-$n" ] \
         || python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["body"])' "$CREW_GH/comment-$n" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*) ;;
     'repo view --json nameWithOwner -q .nameWithOwner') echo ana/crew ;;
@@ -1530,7 +1530,7 @@ ci_step .github/workflows/propagation.yml 'Check that the branch brought the bas
     && [ ! -e "$WORK/crew-gh/label-1" ] || fail 'needs-sync stayed after the sync, as propagation.yml runs it'
 # S-044, S-046: what was agreed on a branch, and the proposal that waits, from the comment of its check.
 rm "$WORK/crew-gh/reviews-2" && ! check --author bia --pr 2 --comment >/dev/null || fail 'the comment of a waiting check'
-has "$(cat "$WORK/crew-gh/comment-2")" '<!-- missing: assumed,rules; approved: - -->'
+has "$(cat "$WORK/crew-gh/comment-2")" '<!-- missing: assumed,rules; approved: -; classes: assumed,rules; since: 2026-12-01 -->'
 python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement as a
 assert [k for _, _, k, _ in a.agreed("origin/main", "HEAD")] == [["assumed", "rules"]]' || fail 'what was agreed on a branch'
 lines() { COOP_KIT_MEMBER=$1 CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 -c 'import datetime, sys
@@ -1539,6 +1539,18 @@ has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 5 working d
 # B-036: the wait counts from when it last asked for review, not from an old draft.
 echo 2026-12-07T10:00:00Z >"$WORK/crew-gh/events-2" && has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 1 working days.'
 rm "$WORK/crew-gh/events-2"
+# D-052: a class that came later starts the leader's time again; one taken away does not.
+CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 - "$WORK/crew-gh/comment-2" <<'PY' || fail 'the time of the leader after a new class'
+import datetime, json, sys
+sys.path.insert(0, 'scripts'); import agreement as a
+d = json.load(open(sys.argv[1]))
+d['body'] = d['body'].replace('classes: assumed,rules; since: 2026-12-01', 'classes: assumed; since: 2026-12-03')
+json.dump(d, open(sys.argv[1], 'w'))
+day = datetime.date(2026, 12, 8)
+assert a.clock('ana/crew', 2, ['assumed', 'rules'], day) == day
+assert a.clock('ana/crew', 2, ['assumed'], day) == datetime.date(2026, 12, 3)
+PY
+has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 3 working days; past response_days'
 has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
 # A title of an assumed decision that imitates the state, before the real one, does not hide the proposal.
 python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); d["body"] = "- D-901: x <!-- missing: ; approved: - -->\n" + d["body"]

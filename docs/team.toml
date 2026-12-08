@@ -18,7 +18,8 @@ timezone = "America/Sao_Paulo"
 # `majority` is most of the others; `peers:N` is any N others. The author
 # never counts as a peer. Join two with " or ". Past `response_days`
 # without the leader, the term beside `leader` counts the others but the
-# leader: the way round a silent leader.
+# leader: the way round a silent leader. The days count from the opening,
+# or from the push that brought a class the leader had not seen (D-052).
 [agreement]
 scope = "leader or all"
 decision = "leader or all"

@@ -21,6 +21,7 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
+| D-052 | 2026-12-08 | The `response_days` of a policy that names the leader count from the day the pull request was opened or left draft, or from the later day when its change gained a class that the last comment of the `Agreement` check did not hold. A class taken away does not start the time again. | Current |
 | D-051 | 2026-12-08 | The scripts of the template keep their own helpers to run git, find the base branch and read the decisions, and no shared module replaces them. Backlog row B-035 is dropped. | Current |
 | D-050 | 2026-12-08 | A member of `docs/team.toml` is a handle, a language, a time zone and, when given, `days_per_week` (more than 0, at most 7) and `agent` (the name of a coding agent). `team.py check` refuses any other field, so no contact of a person enters the file. It extends D-046 | Current |
 | D-049 | 2026-12-08 | In a team, the ruleset of `main` keeps "Require review from Code Owners" on. Each line of `.github/CODEOWNERS` names a second owner: the files that judge a change (`.github/`, the review's files, `docs/team.toml`) belong to the leader and to the deputy, so a change to them waits for the leader, or for the deputy when the leader made it; a note of the Second Brain belongs to its owner and to the leader. The deputy is `deputy` in `docs/team.toml`, by default the first member after the leader | Current |
