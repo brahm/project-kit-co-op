@@ -8,4 +8,4 @@ S-004	needs_validation	-	Access control	project-template/scripts	2026-12-08	audi
 S-005	needs_validation	-	Access control	project-template/scripts	2026-12-08	audit 2026-12-08	B-012	open	-	21af11ad040f
 S-006	needs_validation	-	Chained vulnerabilities and trust boundaries	.	2026-12-08	audit 2026-12-08	B-023	fixed	2026-12-08 #19	71f8445238e1
 S-007	needs_validation	-	Indirect injection through retrieved or ingested content	.github/workflows	2026-12-08	audit 2026-12-08	B-024	open	-	df2ab0c99331
-S-008	needs_validation	-	Untrusted code in a privileged workflow	project-template/scripts	2026-12-08	audit 2026-12-08	B-034	open	-	772fd1a27548
+S-008	needs_validation	-	Untrusted code in a privileged workflow	project-template/scripts	2026-12-08	audit 2026-12-08	B-034	fixed	2026-12-08 #32	772fd1a27548

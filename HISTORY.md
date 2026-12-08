@@ -13,6 +13,8 @@ skill).
   takes no app as the bypass of a ruleset: there the ruleset of
   `kit-data` blocks deletion and force pushes, and the full one is kept
   for organizations (#32).
+* Changed: This repository's `kit-data` is guarded by its ruleset, and
+  the security lead it answered is closed (#33).
 
 ## Changes in 0.3.0 (2026-12-08)
 
