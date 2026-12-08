@@ -361,6 +361,26 @@ script avisa e segue: a revisão continua comentando em cada pull request,
 mas não consegue impedir um merge. Torne o repositório público, ou passe
 para o GitHub Pro, e rode de novo.
 
+## Um time
+
+O líder acrescenta cada pessoa, num pull request, e cada pessoa prepara
+a própria máquina:
+
+```sh
+coop-kit member add LOGIN     # o líder, no projeto: docs/team.toml e CODEOWNERS
+coop-kit join                 # o novo membro, no clone dele, depois do merge
+```
+
+O `member` também aceita `remove`, `leader` (outro membro passa a
+liderar) e `payer` (de quem é a conta que paga a revisão automática).
+Quando o time passa de um para dois, ele pergunta de quem é a conta que
+paga a revisão, o que pede o acordo de todos, e protege a `main` no
+GitHub de novo na hora: a aprovação de outra pessoa e code owners com um
+segundo dono (D-049). O `join` confere que você está no
+`docs/team.toml`, instala o driver de merge dos registros no seu clone e
+oferece as regras para o seu usuário; não muda arquivo do projeto. Quem
+paga a revisão salva o segredo dela com `coop-kit github`.
+
 ## As suas regras para todos os projetos
 
 ```sh

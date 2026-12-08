@@ -19,7 +19,10 @@ only a sentence in the report.
    `.env.example`, the README, the configuration of the framework, and
    each `secrets.*` or `vars.*` of `.github/workflows/`. For each value
    know where the owner gets it, where it is written (`.env`, a GitHub
-   secret, both, or nowhere) and whether it is secret.
+   secret, both, or nowhere) and whether it is secret. In a team, also
+   know who takes it: the project's steps (a secret of the repository, a
+   hosting setting) are done once, by the person who holds that account;
+   each member's steps (their `.env`, a CLI sign-in) on every machine.
 2. **Write each step as a stranger could follow it**: the page to open,
    what to click, where the value shows, which variable it fills. Where
    you do not know the current screen of a service, say so in the step
@@ -29,7 +32,9 @@ only a sentence in the report.
    `scripts/setup-NAME.sh` and replace the example stage with one `stage`
    per step, in order, with its helpers (`open_url`, `ask`, `ask_secret`
    for anything secret, `write_env`, `set_secret` only for what the CI
-   needs, `confirm`). Keep the library above the marker as it is.
+   needs, `confirm`). In a team, put the project's stages under
+   `if [ "${1:-}" = --project ]`, so that a member who joins runs the
+   script alone and gets only their own (`join-project`). Keep the library above the marker as it is.
 4. **Check it without running it**: `bash -n`, `shellcheck` when present,
    `chmod +x`; follow it by reading that each value lands where step 1
    said and that each secret name matches the workflows. Do not run it:

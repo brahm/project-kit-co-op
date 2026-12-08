@@ -13,6 +13,9 @@ Usage:
   scripts/team.py agreement CLASS --author H [--approved A,B]
                                                  who must agree to a change of CLASS by H;
                                                  with --approved, exit 0 when they did
+  scripts/team.py remove HANDLE                  a member leaves (not the leader, nor the payer)
+  scripts/team.py leader HANDLE                  another member leads the team
+  scripts/team.py payer [HANDLE]                 whose account pays the automatic review, or name it
   scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader and,
                                                  in a team, the deputy
 
@@ -33,7 +36,8 @@ import zoneinfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEAM = ROOT / 'docs/team.toml'
-MEMBER_KEYS = {'handle', 'language', 'timezone'}
+MEMBER_KEYS = {'handle', 'language', 'timezone', 'agent', 'days_per_week'}
+AGENT = re.compile(r'[a-z][a-z0-9-]*')
 CLASSES = ('scope', 'decision', 'plan', 'architecture', 'rules', 'review_account', 'dependency', 'assumed')
 DAYS = ('proposal_days', 'response_days', 'stale_days')
 HANDLE = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?')
@@ -56,13 +60,20 @@ def problems(team):
         if not isinstance(h, str) or not HANDLE.fullmatch(h):
             out.append(f'member handle {h!r} is not a login of the repository service')
             continue
-        if h in seen:
+        # Logins of the service ignore case: two spellings of one login are one member.
+        if h.casefold() in (x.casefold() for x in seen):
             out.append(f"handle '{h}' appears more than once")
             continue
         seen.append(h)
         # No contact of a person in the repository (D-046): an e-mail or a phone has no field.
         for key in sorted(set(m) - MEMBER_KEYS):
-            out.append(f"member '{h}': {key!r} is not a field of a member (handle, language, timezone)")
+            out.append(f"member '{h}': {key!r} is not a field of a member "
+                       '(handle, language, timezone, agent, days_per_week)')
+        days = m.get('days_per_week', 5)
+        if not isinstance(days, (int, float)) or isinstance(days, bool) or not 0 < days <= 7:
+            out.append(f"member '{h}': days_per_week {days!r} is not a number of days above 0 and up to 7")
+        if not AGENT.fullmatch(str(m.get('agent', 'claude'))):
+            out.append(f"member '{h}': agent {m.get('agent')!r} is not the name of a coding agent, such as codex")
         try:
             zoneinfo.ZoneInfo(m.get('timezone', ''))
         except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
@@ -73,6 +84,9 @@ def problems(team):
         out.append(f"leader {team.get('leader')!r} is not a member")
     if 'deputy' in team and (team['deputy'] not in seen or team['deputy'] == team.get('leader')):
         out.append(f"deputy {team['deputy']!r} is not a member other than the leader")
+    payer = team.get('review', {}).get('paid_by') if isinstance(team.get('review'), dict) else None
+    if 'review' in team and payer not in seen:
+        out.append(f'[review] paid_by {payer!r} is not a member: the account that pays the automatic review')
     if not isinstance(team.get('record_sessions', True), bool):
         out.append('record_sessions must be true or false')
     policy = team.get('agreement')
@@ -111,6 +125,17 @@ def handles(team):
     return [m['handle'] for m in team['member']]
 
 
+def canon(team, login):
+    """The handle of team.toml for LOGIN, whatever its case (the service returns the user's own
+    spelling); LOGIN itself when no member has it."""
+    return next((h for h in handles(team) if h.casefold() == str(login).casefold()), login)
+
+
+def payer(team):
+    """Whose account pays the automatic review: [review] paid_by, else the leader (D-031)."""
+    return team.get('review', {}).get('paid_by') or team['leader']
+
+
 def deputy(team):
     """Who approves the leader's own change to the files that judge a change: `deputy` of
     team.toml, else the first member after the leader; None alone."""
@@ -120,12 +145,14 @@ def deputy(team):
 def counted(team, policy, author, late=False):
     """The members a term other than `leader` counts: all but the author, and, once the leader of a
     policy that names them is LATE (past response_days), all but the leader too (D-048)."""
+    author = canon(team, author)
     skip = {author, team['leader']} if late and 'leader' in policy.split(' or ') else {author}
     return [h for h in handles(team) if h not in skip]
 
 
 def holds(team, policy, author, approved, late=False):
     """Whether the approvals satisfy POLICY for a change by AUTHOR."""
+    author, approved = canon(team, author), [canon(team, a) for a in approved]
     if not [h for h in handles(team) if h != author]:
         return True            # the author is the whole team
     others = counted(team, policy, author, late)
@@ -144,6 +171,7 @@ def holds(team, policy, author, approved, late=False):
 
 def describe(team, policy, author, late=False):
     """Who must agree, in words, for a change by AUTHOR."""
+    author = canon(team, author)
     if not [h for h in handles(team) if h != author]:
         return 'nobody else: the author is the whole team'
     others = counted(team, policy, author, late)
@@ -167,11 +195,11 @@ def who(team):
     """The handle of the collaborator of this session, or None."""
     member = os.environ.get('COOP_KIT_MEMBER', '').strip()
     if member:
-        return member if member in handles(team) else None
+        return canon(team, member) if canon(team, member) in handles(team) else None
     try:
         sys.path.insert(0, str(ROOT / 'scripts'))
         import forge
-        login = forge.login()
+        login = canon(team, forge.login())
         if login in handles(team):
             return login
     except (ImportError, RuntimeError):
@@ -190,11 +218,59 @@ def add(team, handle, language=None, timezone=None):
     old = TEAM.read_text(encoding='utf-8')
     at = old.find('# Who gives the agreement')
     at = at if at >= 0 else old.find('[agreement]')
-    new = old[:at] + entry + old[at:] if at >= 0 else old.rstrip('\n') + '\n\n' + entry
+    write(old[:at] + entry + old[at:] if at >= 0 else old.rstrip('\n') + '\n\n' + entry)
+
+
+def write(new):
+    """Writes NEW as team.toml once it passes the check; raises ValueError with its problems."""
     found = problems(tomllib.loads(new))
     if found:
         raise ValueError('\n'.join(found))
     TEAM.write_text(new, encoding='utf-8')
+
+
+def remove(team, handle):
+    """Takes HANDLE's [[member]] out of team.toml, and its deputy line. The leader and the
+    account that pays the review are moved first: refused while HANDLE is one of them."""
+    handle = canon(team, handle)
+    if handle not in handles(team):
+        raise ValueError(f'{handle!r} is not a member')
+    if handle == team['leader']:
+        raise ValueError(f'{handle} leads the team: make another member the leader first')
+    if handle == team.get('review', {}).get('paid_by'):
+        raise ValueError(f"{handle}'s account pays the automatic review: name another member first")
+    lines = TEAM.read_text(encoding='utf-8').splitlines(keepends=True)
+    at = next(i for i, line in enumerate(lines) if re.match(rf'handle\s*=\s*"{re.escape(handle)}"', line))
+    start = max(i for i in range(at + 1) if lines[i].startswith('[[member]]'))
+    # The block runs to the next table, less the blank and comment lines that open that table.
+    end = next((i for i in range(at + 1, len(lines)) if lines[i].startswith('[')), len(lines))
+    while end > at + 1 and (not lines[end - 1].strip() or lines[end - 1].startswith('#')):
+        end -= 1
+    text = ''.join(lines[:start] + lines[end:])
+    write(re.sub(rf'^deputy\s*=\s*"{re.escape(handle)}".*\n', '', text, flags=re.M))
+
+
+def set_leader(team, handle):
+    """Makes HANDLE, a member, the leader; a deputy who becomes the leader is no deputy any more."""
+    handle = canon(team, handle)
+    if handle not in handles(team):
+        raise ValueError(f'{handle!r} is not a member')
+    text = re.sub(r'^leader\s*=.*$', lambda _: f'leader = "{handle}"', TEAM.read_text(encoding='utf-8'),
+                  count=1, flags=re.M)
+    write(re.sub(rf'^deputy\s*=\s*"{re.escape(handle)}".*\n', '', text, flags=re.M))
+
+
+def set_payer(team, handle):
+    """Names HANDLE, a member, as the account that pays the automatic review ([review] paid_by)."""
+    handle = canon(team, handle)
+    if handle not in handles(team):
+        raise ValueError(f"paid_by {handle!r} is not a member: the account that pays the automatic review")
+    old = TEAM.read_text(encoding='utf-8')
+    line = f'paid_by = "{handle}"'
+    new, n = re.subn(r'^paid_by\s*=\s*"[^"]*"', lambda _: line, old, count=1, flags=re.M)
+    if not n:
+        new = old.rstrip('\n') + f'\n\n# Whose account pays the automatic review in the CI (D-031).\n[review]\n{line}\n'
+    write(new)
 
 
 def owners(team, handle):
@@ -240,6 +316,9 @@ def main(argv):
     n.add_argument('handle')
     n.add_argument('--language')
     n.add_argument('--timezone')
+    sub.add_parser('remove').add_argument('handle')
+    sub.add_parser('leader').add_argument('handle')
+    sub.add_parser('payer').add_argument('handle', nargs='?')
     c = sub.add_parser('codeowners')
     c.add_argument('--write', action='store_true')
     args = p.parse_args(argv)
@@ -256,19 +335,24 @@ def main(argv):
             return 1
         n = len(team['member'])
         print(f"The team: {n} member{'s' if n > 1 else ''}, led by {team['leader']}")
-    elif args.cmd == 'add':
-        if any(m['handle'] == args.handle for m in team['member']):
-            print(f'{args.handle} is already a member')
-            return 0
+    elif args.cmd == 'add' and canon(team, args.handle) in handles(team):
+        print(f'{args.handle} is already a member')
+        return 0
+    elif args.cmd == 'payer' and not args.handle:
+        print(payer(team))
+    elif args.cmd in ('add', 'remove', 'leader', 'payer'):
+        change = {'add': lambda: add(team, args.handle, args.language, args.timezone),
+                  'remove': lambda: remove(team, args.handle), 'leader': lambda: set_leader(team, args.handle),
+                  'payer': lambda: set_payer(team, args.handle)}[args.cmd]
         try:
-            add(team, args.handle, args.language, args.timezone)
+            change()
         except ValueError as e:
-            print(f'team.py: {args.handle} not added: {e}'.replace('\n', '\n  '), file=sys.stderr)
+            verb = {'add': 'added', 'remove': 'removed', 'leader': 'made the leader', 'payer': 'named the payer'}
+            print(f'team.py: {args.handle} not {verb[args.cmd]}: {e}'.replace('\n', '\n  '), file=sys.stderr)
             return 1
-        print(f'{args.handle} added to docs/team.toml')
-        args.write = (ROOT / '.github/CODEOWNERS').exists()     # the second owners change with the team
-        if not args.write:
-            return 0
+        print({'add': f'{args.handle} added to docs/team.toml', 'remove': f'{args.handle} removed from docs/team.toml',
+               'leader': f'{args.handle} leads the team', 'payer': f"{args.handle}'s account pays the review"}[args.cmd])
+        args.write = (ROOT / '.github/CODEOWNERS').exists()     # the owners change with the team
         team = load()
     elif args.cmd == 'size':
         print(len(team['member']))
@@ -285,7 +369,7 @@ def main(argv):
             print(describe(team, policy, args.author))
         else:
             return 0 if holds(team, policy, args.author, [h for h in args.approved.split(',') if h]) else 1
-    if args.cmd in ('add', 'codeowners') and args.write:
+    if getattr(args, 'write', False):
         path = ROOT / '.github/CODEOWNERS'
         path.parent.mkdir(exist_ok=True)
         path.write_text(codeowners(team, path.read_text(encoding='utf-8') if path.exists() else ''),

@@ -134,7 +134,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 
 | Pasta | O que é | Para quê |
 | --- | --- | --- |
-| `project-template/` | Um repositório para começar projetos novos: `AGENTS.md` (a fonte única das regras), `CLAUDE.md` apontando para ele, `docs/` (objetivos, decisões, arquitetura, roteiro, verificação, padrões de engenharia, especificações, inventário, pendências, log do projeto, lições, estilo de escrita, painel e o Second Brain), `HISTORY.md`, `CONTRIBUTING.md`, 23 skills, hooks de sessão, scripts, modelos de PR e de issue, CI com revisão automática de cada pull request, `REUSE.toml` e `init-project.sh` | Cada repositório novo |
+| `project-template/` | Um repositório para começar projetos novos: `AGENTS.md` (a fonte única das regras), `CLAUDE.md` apontando para ele, `docs/` (objetivos, decisões, arquitetura, roteiro, verificação, padrões de engenharia, especificações, inventário, pendências, log do projeto, lições, estilo de escrita, painel e o Second Brain), `HISTORY.md`, `CONTRIBUTING.md`, 24 skills, hooks de sessão, scripts, modelos de PR e de issue, CI com revisão automática de cada pull request, `REUSE.toml` e `init-project.sh` | Cada repositório novo |
 | `user-level/` | As suas regras de trabalho para todos os projetos, os seus padrões para projetos novos e `install-user.sh`, que os instala com as skills no Claude Code, no Codex e no Pi sem sobrescrever seus arquivos | Seu computador, uma vez |
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
@@ -358,6 +358,7 @@ perguntar" ou "nenhum".
 | `specify-work` | Item cujo comportamento nenhuma referência define: critérios de aceitação, lacunas, suposições |
 | `record-decision` | O maker decidiu, uma tarefa conflita com uma decisão, ou o agente resolveu o que ficou em aberto |
 | `propose-change` | Num time, uma mudança precisa do acordo de outros: a proposta, antes do código quando o preço passa de `proposal_days`, quem precisa concordar, e o trabalho que segue enquanto isso |
+| `join-project` | Num time, chega uma pessoa ou uma máquina nova, ou o time muda: `coop-kit join` sem mexer em arquivo do projeto, e `coop-kit member` num pull request |
 | `defer-work` | Algo ficou sem fazer ou mudou de fase |
 | `validate-against-reference` | Antes de dar um comportamento por pronto |
 | `ponytail-debt` | Um atalho deliberado no código: o comentário `shortcut:` com seu gatilho, e a lista deles |
@@ -399,6 +400,8 @@ resumo:
 | `install.sh update [PASTA]` | O kit mais novo (`git pull`), as regras e skills dele para todos os seus projetos, e a versão do kit do projeto `PASTA` comparada com a mais nova |
 | `install.sh github [PASTA]` | Só a parte do GitHub, `scripts/setup-github.sh`: o segredo `CLAUDE_CODE_OAUTH_TOKEN` e o ruleset da `main` |
 | `install.sh user` | Só as regras e skills para todos os seus projetos, `user-level/install-user.sh` |
+| `install.sh join [PASTA]` | Prepara você e esta máquina para trabalhar no projeto de um time que você clonou, como membro do `docs/team.toml`, sem mudar arquivo do projeto |
+| `install.sh member add\|remove\|leader\|payer LOGIN [PASTA]` | Muda o time no `docs/team.toml` e no `.github/CODEOWNERS`, para um pull request; protege a `main` de novo quando o time passa de um para dois |
 
 Com `--no-git`, o `new` e o `existing` instalam só os arquivos, sem
 repositório: serve para uma pasta que você mantém sem git e para um

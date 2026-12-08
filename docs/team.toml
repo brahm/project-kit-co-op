@@ -31,3 +31,9 @@ assumed = "peers:1"
 proposal_days = 2                 # above this price, a change of scope goes first as a proposal
 response_days = 1                 # working days the leader has to answer a proposal
 stale_days = 2                    # the wait from which a proposal counts as stalled
+
+# Whose account pays the automatic review in the CI (D-031): with one member,
+# theirs; when another joins, the team chooses it with the agreement of all
+# (the review_account class), and that person saves the secret.
+[review]
+paid_by = "brahm"

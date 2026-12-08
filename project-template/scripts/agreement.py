@@ -201,7 +201,8 @@ def waits(repo, team, today, branch='main'):
         missing = [c for c in state[0].split(',') if c in team['agreement']] if state else []
         if not missing:
             continue
-        approved = [h for h in state[1].split(',') if h and h != '-']
+        approved = [teams.canon(team, h) for h in state[1].split(',') if h and h != '-']
+        pr['author'] = teams.canon(team, pr['author'])
         days = working_days(datetime.date.fromisoformat(pr['opened']), today)
         late = days > team['agreement'].get('response_days', 1)
         found.append({**pr, 'days': days, 'missing': missing,
@@ -307,6 +308,8 @@ def main(argv):
         approved = forge.approvals(args.repo or forge.repo_here(), args.pr)
     else:
         sys.exit('agreement.py check: give --pr N or --approved A,B')
+    # The service spells a login as its user does: compare the handles of team.toml.
+    args.author, approved = teams.canon(team, args.author), [teams.canon(team, a) for a in approved]
     found_verdicts = verdicts(team, found, args.author, approved)
     if alone:
         # Alone, there is no one else to agree: every class holds, whoever opened the pull request

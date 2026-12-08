@@ -21,6 +21,15 @@
 #                                      review and the rules of main
 #   install.sh user [options]          only the rules and skills for your user
 #                                      (user-level/install-user.sh)
+#   install.sh join [DIR]              prepares you and this machine to work in
+#                                      a team project you cloned (DIR), as a
+#                                      member of its docs/team.toml, without
+#                                      changing a file of the project
+#   install.sh member add|remove|leader|payer LOGIN [DIR]
+#                                      changes the team of the project DIR in
+#                                      docs/team.toml and .github/CODEOWNERS,
+#                                      for a pull request; protects main again
+#                                      on GitHub when the team grows to two
 #
 # Options of new and existing:
 #   --public              make the new repository public (default: private)
@@ -144,7 +153,12 @@ KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/ki
 usage() { sed -n '2,60p' "$KIT/install.sh"; }
 COMMAND=auto
 case "${1:-}" in
-    new|existing|update|github|user|auto|detect|-h|--help|help) COMMAND=$1; shift ;;
+    new|existing|update|github|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
+    member)
+        COMMAND=member
+        case "${2:-}" in add|remove|leader|payer) ;; *) printf 'install.sh: member needs add, remove, leader or payer\n' >&2; exit 2 ;; esac
+        [ $# -ge 3 ] || { printf 'install.sh: member %s needs a login\n' "$2" >&2; exit 2; }
+        MEMBER_ACTION=$2 MEMBER_LOGIN=$3; shift 3 ;;
 esac
 case "$COMMAND" in
     -h|--help|help) usage; exit 0 ;;
@@ -459,6 +473,7 @@ cmd_existing() {
     fi
 
     if [ -f "$dir/docs/kit.md" ]; then
+        [ ${#MEMBERS[@]} -eq 0 ] || die "the kit is already in $dir: add a member with coop-kit member add LOGIN"
         say "The kit is already in $dir (docs/kit.md). To take a newer version: install.sh update $dir"
     else
         # A branch of its own, so that the kit arrives by pull request.
@@ -634,6 +649,7 @@ MSG
 }
 
 cmd_update() {
+    [ ${#MEMBERS[@]} -eq 0 ] || die 'update does not change the team: coop-kit member add LOGIN does'
     need_tools
     # COOP_KIT_NO_PULL=1 keeps the copy as it is (the tests).
     if [ -z "${COOP_KIT_NO_PULL:-}" ] && git -C "$KIT" rev-parse -q --verify HEAD >/dev/null 2>&1; then
@@ -668,6 +684,68 @@ cmd_update() {
     elif [ -n "$TARGET" ]; then
         die "$TARGET has no docs/kit.md: it is not a project of the kit (install.sh existing $TARGET)"
     fi
+}
+
+cmd_member() {  # the team of the project, in its files, for a pull request
+    local dir=${TARGET:-.} before after repo
+    [ -f "$dir/docs/team.toml" ] || die "$dir has no docs/team.toml: it is not a project of the Co-op kit"
+    dir=$(cd "$dir" && pwd)
+    before=$(cd "$dir" && python3 scripts/team.py size) || die 'docs/team.toml does not pass: python3 scripts/team.py check'
+    (cd "$dir" && python3 scripts/team.py "$MEMBER_ACTION" "$MEMBER_LOGIN") || exit 1
+    after=$(cd "$dir" && python3 scripts/team.py size)
+    # The second member: the team chooses whose account pays the automatic review (S-034, D-031).
+    if [ "$before" -lt 2 ] && [ "$after" -ge 2 ]; then
+        local payer; payer=$(cd "$dir" && python3 scripts/team.py payer)
+        say ''
+        say "The automatic review runs on $payer's account. With a team, you choose whose account pays it,"
+        say '  and the change needs the agreement of all (the class review_account).'
+        if tty; then
+            local who; read -r -p "Whose account pays it? [$payer] " who || who=
+            [ -z "$who" ] || [ "$who" = "$payer" ] || (cd "$dir" && python3 scripts/team.py payer "$who") || exit 1
+        fi
+    fi
+    say ''
+    say 'Commit docs/team.toml and .github/CODEOWNERS on a branch, and open a pull request: the change'
+    say '  holds once it is merged. Whoever pays the review then saves its secret: coop-kit github.'
+    repo=$(origin_repo "$dir")
+    if [ "$before" -lt 2 ] && [ "$after" -ge 2 ] && [ -n "$repo" ] && [ "$GITHUB" = 1 ]; then
+        # More protection holds at once: another person's approval, code owners with a second owner.
+        need_gh
+        step "GitHub: the rules of main for a team of $after"
+        "$TEMPLATE/scripts/setup-github.sh" --dir "$dir" --repo "$repo" --no-token
+    elif [ "$before" -ge 2 ] && [ "$after" -lt 2 ]; then
+        say 'The team is one person again: once the pull request is merged, run coop-kit github, which gives'
+        say '  main the protection of one member.'
+    fi
+}
+
+# A collaborator and a machine, ready for a team project they cloned (S-029):
+# the tools, who they are in docs/team.toml, the merge driver of the records,
+# and the rules for their user. It changes no file of the project.
+cmd_join() {
+    local dir=${TARGET:-.} me status
+    [ -f "$dir/docs/team.toml" ] || die "$dir has no docs/team.toml: clone the team's project and run this in it"
+    dir=$(cd "$dir" && pwd)
+    refuse_original "$dir"
+    git -C "$dir" rev-parse --show-toplevel >/dev/null 2>&1 || die "$dir is not a clone: a team works through git"
+    need_tools
+    status=$(git -C "$dir" status --porcelain)
+    step "Joining the team of $dir"
+    command -v gh >/dev/null || say 'Note: without the GitHub CLI (gh), set COOP_KIT_MEMBER to your login in your shell.'
+    me=$(cd "$dir" && python3 scripts/team.py who) \
+        || die "you are not a member of docs/team.toml yet: ask the leader to run coop-kit member add YOUR_LOGIN, and merge it"
+    say "You are $me in docs/team.toml."
+    (cd "$dir" && python3 scripts/records.py install) || die 'the merge driver of the records was not installed'
+    say 'The merge driver of the records is installed in this clone: two branches that add rows join by themselves.'
+    user_step
+    if [ "$(cd "$dir" && python3 scripts/team.py payer)" = "$me" ]; then
+        say ''
+        say 'Your account pays the automatic review: save its secret with coop-kit github (your token never'
+        say '  passes through a conversation).'
+    fi
+    [ "$(git -C "$dir" status --porcelain)" = "$status" ] || die 'joining changed a file of the project, which it must not'
+    say ''
+    say "Ready. Open your coding agent in $dir: the session starts with the state of the project and your queue."
 }
 
 cmd_github() {
@@ -875,6 +953,8 @@ case "$COMMAND" in
     existing) cmd_existing ;;
     update) cmd_update ;;
     github) cmd_github ;;
+    member) cmd_member ;;
+    join) cmd_join ;;
     auto) cmd_auto ;;
     detect) cmd_detect ;;
     *) die "unknown command: $COMMAND (install.sh --help)" ;;

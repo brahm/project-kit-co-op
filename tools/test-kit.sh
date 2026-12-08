@@ -246,6 +246,28 @@ agrees scope bia ana && agrees scope caio ana,bia || fail 'the leader, or all th
 agrees dependency bia caio && ! agrees dependency bia bia || fail 'one peer, never the author'
 ! agrees review_account ana bia && agrees review_account ana bia,caio || fail 'all the others decide the account'
 has "$(python3 scripts/team.py agreement scope --author bia)" 'the leader (ana), or all the others (ana, caio)'
+# B-038: the service spells a login as its user does; two spellings of one handle are refused.
+agrees scope Bia ANA || fail 'a login in another case'
+printf '\n[[member]]\nhandle = "BIA"\nlanguage = "en"\ntimezone = "UTC"\n' >>docs/team.toml
+must_fail 'one handle in two cases' "handle 'BIA' appears more than once" python3 scripts/team.py check
+sed -i '/^\[\[member\]\]$/{N;/handle = "BIA"/{N;N;d}}' docs/team.toml && python3 scripts/team.py check >/dev/null || fail 'the second spelling stayed'
+# D-050: the capacity and the agent of a member.
+printf 'agent = "codex"\ndays_per_week = 3\n' >>docs/team.toml && python3 scripts/team.py check >/dev/null || fail 'the capacity of a member'
+sed -i 's/^days_per_week = 3/days_per_week = 9/' docs/team.toml
+must_fail 'a week of nine days' 'days_per_week 9' python3 scripts/team.py check
+sed -i 's/^days_per_week = 9/days_per_week = 3/; s/^agent = "codex"/agent = "Co dex"/' docs/team.toml
+must_fail 'an agent that is not a name' "agent 'Co dex'" python3 scripts/team.py check
+sed -i 's/^agent = "Co dex"/agent = "codex"/' docs/team.toml
+# S-049, S-034: who leaves, who leads, who pays the review; CODEOWNERS follows.
+must_fail 'removing the leader' 'leads the team' python3 scripts/team.py remove ana
+python3 scripts/team.py payer bia >/dev/null && [ "$(python3 scripts/team.py payer)" = bia ] || fail 'naming the payer'
+must_fail 'removing the payer' 'pays the automatic review' python3 scripts/team.py remove bia
+must_fail 'a payer outside the team' "paid_by 'zed' is not a member" python3 scripts/team.py payer zed
+python3 scripts/team.py payer ana >/dev/null && python3 scripts/team.py remove caio >/dev/null \
+    && ! grep -q caio docs/team.toml && has "$(cat .github/CODEOWNERS)" '/.github/ @ana @bia' || fail 'a member who leaves'
+python3 scripts/team.py leader bia >/dev/null && has "$(cat .github/CODEOWNERS)" '/.github/ @bia @ana' \
+    && python3 scripts/team.py check >/dev/null || fail 'another leader'
+python3 scripts/team.py leader ana >/dev/null
 # Who the session is: the variable, else the login of the service; a stranger is refused.
 has "$(COOP_KIT_MEMBER=bia python3 scripts/team.py who)" bia
 must_fail 'a stranger in the variable' 'no member' env COOP_KIT_MEMBER=zed python3 scripts/team.py who
@@ -1077,6 +1099,15 @@ out=$("$KIT/install.sh" new crew --no-github --no-user --leader lia --member bia
 has "$out" 'WARNING: the team has 3 members'
 has "$(cat crew/docs/team.toml)" 'handle = "caio"'
 has "$("$KIT/install.sh" detect crew)" 'Team:         3 members, led by lia'
+# S-049: the team changes through the installer, for a pull request; update leaves the team alone (B-016).
+"$KIT/install.sh" member add dani crew </dev/null >/dev/null && has "$(cat crew/docs/team.toml)" 'handle = "dani"' \
+    && "$KIT/install.sh" member remove dani crew </dev/null >/dev/null && ! grep -q dani crew/docs/team.toml \
+    || fail 'install.sh member'
+must_fail 'member with no action' 'needs add, remove' "$KIT/install.sh" member
+must_fail 'update with a member' 'does not change the team' "$KIT/install.sh" update crew --member dani
+# S-029: a collaborator joins a clone, and no file of the project changes; a stranger is told to ask the leader.
+has "$(COOP_KIT_MEMBER=bia "$KIT/install.sh" join crew --no-user </dev/null 2>&1)" 'You are bia in docs/team.toml'
+must_fail 'joining as a stranger' 'coop-kit member add' env COOP_KIT_MEMBER=zed "$KIT/install.sh" join crew --no-user
 has "$("$KIT/install.sh" detect "$WORK/elsewhere" --member bia)" 'Team:         you lead it, with bia'
 must_fail 'a member who is not a login' 'not added' "$KIT/install.sh" new crew2 --no-github --no-user --member 'bia lima' </dev/null
 # Run again with the member put right, the project made by the failed run gets it.
