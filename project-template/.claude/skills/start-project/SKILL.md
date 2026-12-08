@@ -24,8 +24,8 @@ unprompted. Read the pages you fill; scripts and skills need no reading now.
    set the first priorities, and you merge the kit into what was kept: one
    `AGENTS.md` without the kit's markers, the template's pages, `kit-` workflows.
 4. **`docs/goals.md`**: the target and its rules, each rule pointing to a
-   decision. **`docs/decisions.md`**: one row per decision the brief
-   contains, dated today, status `Current`.
+   decision. **`docs/decisions/`**: a page per decision of the brief, in
+   place of the examples, then `python3 scripts/decisions.py index`.
 5. **The plan.** `docs/inventory/<track>.tsv`: every item of the target,
    from the reference (manuals, specification, the existing product) or
    from the brief, one row each, with scope (`In`, `Out: reason`, `N/A`),
@@ -57,8 +57,8 @@ unprompted. Read the pages you fill; scripts and skills need no reading now.
    outside skill only when the technology clearly needs it.
 9. **Remove the template's marks**: the example rows (inventory, backlog,
    `docs/lessons.md`) and the `kit:not-started` section of `AGENTS.md`.
-10. **First records**: the first timeline entry of the project log with
-    the reasons of the first decisions, and the first lines of
+10. **First records**: the first timeline entry of the project log, the
+    reasons of the first decisions in their pages, and the first lines of
     `HISTORY.md`. Seed the Second Brain (`update-brain`): the words of the
     domain in `docs/brain/glossary.md`, and a note for each subject of the
     brief that will be needed again (the reference, the users, an outside

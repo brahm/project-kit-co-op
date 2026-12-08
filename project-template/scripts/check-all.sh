@@ -36,6 +36,7 @@ step 'Second Brain: notes and their index'
 python3 scripts/brain.py check
 
 step 'Pages: links, ids and the decision log'
+python3 scripts/decisions.py index --check
 python3 scripts/check-docs.py
 
 # Fails while the dashboard was not recorded, or the change has no line in

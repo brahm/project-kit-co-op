@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Changed: Each decision is a page of its own in `docs/decisions/`, with
+  who proposed it, its pull request, its reason and its consequences;
+  `docs/decisions.md` is its index, written by `scripts/decisions.py`
+  and checked in `check-all.sh` and the CI (#21).
 * Added: `scripts/ids.py` gives the next free id of a record looking at
   `main` and the branches of the open pull requests, names an id another
   branch also took, and renumbers a row with its citations; the skills

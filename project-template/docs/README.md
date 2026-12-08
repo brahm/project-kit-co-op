@@ -8,7 +8,7 @@ person.
 | --- | --- |
 | [goals.md](goals.md) | What the project is trying to be, and the rules of its target |
 | [team.toml](team.toml) | Who is in the project, who leads it, and who gives the agreement for each class of change |
-| [decisions.md](decisions.md) | Every decision of the project, and the ones each replaced |
+| [decisions.md](decisions.md) | Every decision of the project, and the ones each replaced: the index of [decisions/](decisions/), one page per decision with its reason |
 | [architecture.md](architecture.md) | The parts of the system, their boundaries and how data flows, with diagrams |
 | [roadmap.md](roadmap.md) | The phases, what each delivers, and how a phase is run and closed |
 | [verification.md](verification.md) | What the work is checked against, where, and how the result is recorded |

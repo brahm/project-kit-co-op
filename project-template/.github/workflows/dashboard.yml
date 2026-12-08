@@ -12,6 +12,7 @@ on:
       - docs/roadmap.md
       - docs/backlog/**
       - docs/decisions.md
+      - docs/decisions/**
       - docs/dashboard/**
       - docs/security/**
       - scripts/dashboard.py

@@ -296,10 +296,14 @@ echo 'See [the plan](missing-page.md) and D-999.' >>docs/goals.md
 must_fail 'a link to a page that does not exist' 'the link to missing-page.md leads nowhere' python3 scripts/check-docs.py
 must_fail 'a decision cited but never recorded' 'D-999 is cited' python3 scripts/check-docs.py
 cp "$WORK/goals.md" docs/goals.md
-cp docs/decisions.md "$WORK/decisions.md"
-sed -i 's/^| D-002 | \(.*\) | Current |$/| D-002 | \1 | Maybe |/' docs/decisions.md
+# S-009: a decision is a page; the index of docs/decisions.md is written from the pages.
+status() { sed -i "/^| \(Date\|---\) |/!s/^\(| [^|]* | \)[^|]* \(| [^|]* | [^|]* |\)\$/\1$2 \2/" "docs/decisions/$1.md"; }
+cp -R docs/decisions docs/decisions.md "$WORK/"
+status D-002 Maybe
+must_fail 'an index that lags behind its pages' 'lags behind docs/decisions/' python3 scripts/decisions.py index --check
+python3 scripts/decisions.py index >/dev/null
 must_fail 'a decision with an unknown status' 'D-002 has the status "Maybe"' python3 scripts/check-docs.py
-cp "$WORK/decisions.md" docs/decisions.md
+rm -r docs/decisions && cp -R "$WORK/decisions" "$WORK/decisions.md" docs/
 echo 'A {{'PROJECT_NAME'}} left behind.' >>docs/roadmap.md
 must_fail 'a placeholder left after the start' 'a placeholder of the template is left' python3 scripts/check-docs.py
 sed -i '$d' docs/roadmap.md
@@ -567,7 +571,7 @@ has "$page" 'github.com/cloudflare/security-audit-skill'
 git rm -qf src/util.py && git checkout -q docs/dashboard/sessions.tsv
 
 step 'Decisions assumed and lessons without a guard reach the owner and the agent'
-sed -i 's/^| D-003 | \(.*\) | Current |$/| D-003 | \1 | Current (assumed, not contested) |/' docs/decisions.md
+status D-003 'Current (assumed, not contested)' && python3 scripts/decisions.py index >/dev/null
 sed -i 's/^| L-001 | \(.*\) | guarded |$/| L-001 | \1 | open |/' docs/lessons.md
 state=$(python3 scripts/status.py)
 has "$state" 'Decisions assumed and not yet confirmed by the owner: D-003'
@@ -1232,14 +1236,19 @@ has "$(cat HISTORY.md)" 'Notes of ana' && has "$(cat HISTORY.md)" 'Notes of bia'
 has "$(cat docs/project-log.md)" 'notes of ana' && has "$(cat docs/project-log.md)" 'notes of bia'
 python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the joined records'
 # S-010: two decisions at once. Ana pushes D-004; Bia's next id sees it on the remote.
-decide() { sed -i "0,/^| --- | --- | --- | --- |\$/s//&\n| $1 | 2026-12-08 | $2 | Current |/" docs/decisions.md; }
+decide() {  # decide ID TEXT: the page of a decision, and the index
+    printf '# %s: a test\n\n| Date | Status | Proposed by | Pull request |\n| --- | --- | --- | --- |\n| 2026-12-08 | Current | - | - |\n\n**Decision.** %s\n' \
+        "$1" "$2" >"docs/decisions/$1.md" && git add "docs/decisions/$1.md" && python3 scripts/decisions.py index >/dev/null
+}
 (cd "$WORK/ana" && git checkout -qb ana/decide && decide D-004 'Ana decides' && git commit -qam 'Decide D-004' \
     && git push -q origin ana/decide)
 [ "$(python3 scripts/ids.py next D --fetch)" = D-005 ] || fail 'the next id ignores a pushed branch'
 # Bia took D-004 before Ana pushed: check names the clash, renumber moves her row and its citations.
 decide D-004 'Bia decides' && sed -i 's/Notes of bia (#1)/Notes of bia, after D-004 (#1)/' HISTORY.md
 must_fail 'an id taken on another branch' 'D-004 is also new on origin/ana/decide' python3 scripts/ids.py check
-python3 scripts/ids.py renumber D-004 "$(python3 scripts/ids.py next D)" >/dev/null || fail 'renumber'
+python3 scripts/ids.py renumber D-004 "$(python3 scripts/ids.py next D)" >/dev/null && python3 scripts/decisions.py index >/dev/null \
+    || fail 'renumber'
+[ -f docs/decisions/D-005.md ] && [ ! -e docs/decisions/D-004.md ] || fail 'renumber leaves the page of the decision'
 has "$(cat docs/decisions.md)" '| D-005 | 2026-12-08 | Bia decides' && has "$(cat HISTORY.md)" 'after D-005'
 python3 scripts/ids.py check >/dev/null || fail 'the clash after renumber'
 cd "$WORK"
