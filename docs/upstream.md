@@ -14,6 +14,11 @@ merged into `main` with `--allow-unrelated-histories`. From then on git
 merges each new version against the previous one, and stops only where
 both kits changed the same lines.
 
+| Version of the original | Commit of the original | Taken on | Pull request |
+| --- | --- | --- | --- |
+| 1.22.0 | `ba903b5` | 2026-12-07 | #1 |
+| 1.23.0 | `a5eb4ce` | 2026-12-08 | #6 |
+
 The history of the original stays in its own repository: its commit
 messages cite pull requests of that repository, which here would point
 to the wrong place (D-033).
@@ -36,7 +41,7 @@ to the wrong place (D-033).
 
 | Path | What the Co-op kit does with it | Why |
 | --- | --- | --- |
-| `AGENTS.md` | Keeps this project's rules, with the section "Two kits in one repository" taken from the original's rules for working on the kit | Both repositories have an `AGENTS.md` at the root: the original's is for working on the kit, this one runs this project with the installed kit, and the section carries what the original's said |
+| `AGENTS.md` | Keeps this project's rules, with the section "Two kits in one repository" taken from the original's rules for working on the kit; a new rule of the original for working on the kit becomes a line of that section, as the one for a pull request another overtook did in 1.23.0 | Both repositories have an `AGENTS.md` at the root: the original's is for working on the kit, this one runs this project with the installed kit, and the section carries what the original's said |
 | `CLAUDE.md` | Keeps this project's | It points to `AGENTS.md` and to the session hook of the installed kit |
 | `README.md`, `LEIA-ME.md` | The original's, with the Co-op kit's own opening (what it is, version 0.1.0, teams in "Who it is for"), a section "When the original is the better choice", the routine of this page in "Changing the kit", the landing page marked as not published, the origin and the credit naming both kits, and the guides linked to the original's site (S-076) | The test suite and the landing page read the skills and the credits from them, so the rest stays the original's text, which describes what both kits share. A merge keeps the Co-op parts and takes the original's changes elsewhere |
 | `INSTALL.md`, `INSTALACAO.md`, `INSTALL-AGENT.md`, `OTHER-MODELS.md`, `OUTROS-MODELOS.md` | The Co-op name in the opening and in the prompt, the guides linked to the original's site with a note to type `coop-kit`, and what happens in a project of the original | The Co-op kit has no landing page until phase S7 (S-079) |
@@ -48,9 +53,9 @@ to the wrong place (D-033).
 | `install.sh`, `user-level/`, `tools/test-kit.sh`, `project-template/scripts/setup-github.sh`, the manuals | The command `coop-kit`, the folder `~/.coop-kit`, the variables `COOP_KIT_*`, the markers `project-kit-co-op:`, the branch and the ruleset `coop-kit`, and the addresses of brahm/project-kit-co-op, in place of the original's | Both kits install on one machine (D-035, S-073); every new line of the original that names one of these takes the Co-op name at the merge |
 | `install.sh` | A project whose `docs/kit.md` names another template is refused, and `detect` says the original stays | The Co-op kit does not go over a project of the original; `coop-kit migrate` takes it over later (S-078) |
 | `user-level/install-user.sh` | Next to the original's rules in a file, the Co-op kit's are taken out and its skills are not added; the defaults of either kit count | The rules of both kits are written once (S-073, D-039) |
-| `project-template/docs/kit.md` | Its own name and version (0.1.0), and a row with the version of the original | The version of the Co-op kit is its own (D-035) |
+| `project-template/docs/kit.md` | Its own name and version (0.1.0), and a row with the version of the original, which each version taken updates | The version of the Co-op kit is its own (D-035); the test suite checks that the row names a heading of `HISTORY.md` |
 | `project-template/scripts/dashboard.py` | The credit names Project Kit Co-op and the original | The dashboard of a project says which kit made it |
-| `tools/test-kit.sh` | The landing page is checked against the last version released, with its date; tests for both kits on one machine | `HISTORY.md` starts with the unreleased 0.1.0, and `tools/build-site.py` shows only a released version |
+| `tools/test-kit.sh` | The landing page is checked against the last version released, with its date; tests for both kits on one machine; the order of the versions in `HISTORY.md` is checked in two runs, the Co-op kit's and the original's, cut at the version of the original that `docs/kit.md` names | `HISTORY.md` starts with the unreleased 0.1.0, and `tools/build-site.py` shows only a released version |
 | `tools/build-kit.py`, `.github/workflows/review.yml` | The kit's review workflow keeps the template's paths, with only the header and the owner's language changed | This repository runs on the kit installed at its root: the review reads its `docs/decisions.md`, `docs/review.md` and scripts, as in any project, and not the template's, whose decision log is empty (B-001) |
 | `tools/build-site.py` | The addresses of the repository and of the site are the Co-op kit's | The landing page comes back as the Co-op kit's (S-079) |
 | `REUSE.toml` | Not in the original's root. This project's, with the licences of the imported tree | The template's files carry placeholders that a project fills in; here they are the original's, under MIT |
