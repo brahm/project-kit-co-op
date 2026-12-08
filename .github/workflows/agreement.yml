@@ -41,6 +41,12 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
+          # The pull request that brings the check cannot be judged by it:
+          # the base has no agreement in force yet.
+          if [ ! -f scripts/agreement.py ]; then
+            echo "::notice::The base branch has no scripts/agreement.py yet; nothing to check."
+            exit 0
+          fi
           git fetch -q origin "refs/pull/$PR/head"
           python3 -I scripts/agreement.py check --base "origin/$BASE" --head "$HEAD" \
               --pr "$PR" --repo "$GITHUB_REPOSITORY" --author "$AUTHOR"

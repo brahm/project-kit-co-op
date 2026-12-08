@@ -13,3 +13,7 @@
   what was agreed); the manifests of dependencies are a fixed list.
 - Left undone: the comment listing the assumed decisions (S-047) and
   the notice to affected pull requests (S-045), next with B-010.
+
+The first run of the check failed on this pull request itself: the base
+branch had no `scripts/agreement.py` yet. The workflow now passes with a
+notice when the base has no checker, since no agreement is in force there.
