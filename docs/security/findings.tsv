@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
 # SPDX-License-Identifier: MIT
 id	verdict	severity	class	where	found	source	backlog	status	closed	fingerprint
-S-001	needs_validation	-	Resource and file handling	.	2026-12-07	audit 2026-12-07	B-007	open	-	f5b21b33f5e4
-S-002	needs_validation	-	Untrusted code in a privileged workflow	.github/workflows	2026-12-07	audit 2026-12-07	B-008	open	-	932a11a48a2d
-S-003	needs_validation	-	Untrusted code in a privileged workflow	.github/workflows	2026-12-07	audit 2026-12-07	B-009	open	-	399de3333b5d
+S-001	confirmed	medium	Resource and file handling	.	2026-12-07	audit 2026-12-07	B-007	fixed	2026-12-08 #17	f5b21b33f5e4
+S-002	needs_validation	-	Untrusted code in a privileged workflow	.github/workflows	2026-12-07	audit 2026-12-07	B-008	rejected	2026-12-08 #17	932a11a48a2d
+S-003	needs_validation	-	Untrusted code in a privileged workflow	.github/workflows	2026-12-07	audit 2026-12-07	B-009	rejected	2026-12-08 #17	399de3333b5d

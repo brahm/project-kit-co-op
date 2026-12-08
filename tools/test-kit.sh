@@ -1054,6 +1054,23 @@ for option in $(grep -oE -- '--[a-z][a-z-]+' "$KIT/INSTALL-AGENT.md" | sort -u);
 done
 echo 'ok'
 
+step 'A repository with links that lead outside it: the installer writes only inside'
+# B-007 (security lead S-001): .claude and AGENTS.md of a cloned repository point to the user's own files.
+mkdir -p "$WORK/outside/.claude" "$WORK/linked"
+echo '{}' >"$WORK/outside/.claude/settings.json" && echo '# Mine' >"$WORK/outside/AGENTS.md"
+(cd "$WORK/linked" && git init -q -b main && ln -s "$WORK/outside/.claude" .claude && ln -s "$WORK/outside/AGENTS.md" AGENTS.md \
+    && echo '# Linked' >README.md && git add -A && git commit -qm 'Links' \
+    && "$KIT/install.sh" existing --no-github --no-user </dev/null >"$WORK/linked.log" 2>&1) \
+    || { cat "$WORK/linked.log"; fail 'install.sh existing on a repository with links'; }
+[ "$(cat "$WORK/outside/.claude/settings.json")" = '{}' ] || fail 'the installer wrote the settings of the user through a link'
+[ "$(cat "$WORK/outside/AGENTS.md")" = '# Mine' ] || fail 'the installer wrote a file outside the project through a link'
+[ ! -e "$WORK/outside/.claude/skills" ] || fail 'the installer copied the skills outside the project'
+has "$(cat "$WORK/linked.log")" '.claude/settings.json (a link leads outside the project: left alone)'
+# The choice of the cross review, through a dangling link of docs/review.toml.
+(cd "$WORK/linked" && rm docs/review.toml && ln -s "$WORK/outside/review.toml" docs/review.toml && COOP_KIT_NO_PULL=1 "$KIT/install.sh" update --cross-review on </dev/null >"$WORK/linked2.log" 2>&1) \
+    || { cat "$WORK/linked2.log"; fail 'install.sh update on a link'; }
+[ ! -e "$WORK/outside/review.toml" ] && has "$(cat "$WORK/linked2.log")" 'leads outside the project' || fail 'the cross review was written through a link'
+
 step 'The installer adds the kit to a project under way without overwriting it'
 mkdir -p "$WORK/app/.claude" "$WORK/app/.github/workflows" "$WORK/app/docs"
 cd "$WORK/app"
