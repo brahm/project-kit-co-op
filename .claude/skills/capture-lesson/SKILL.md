@@ -1,6 +1,6 @@
 ---
 name: capture-lesson
-description: Use when the owner corrects you or has to repeat an instruction, when a check or a review catches what a rule should have prevented, when the same mistake happens twice, or when work is redone because something was not specified. Records the lesson in docs/lessons.md and turns it into a guard, so that the owner never has to say it again.
+description: Use when the owner corrects you or has to repeat an instruction, when a check or a review catches what a rule should have prevented, when the same mistake happens twice, when the state report says a check failed in three pull requests of one agent, or when work is redone because something was not specified. Records the lesson in docs/lessons.md and turns it into a guard, so that the owner never has to say it again.
 ---
 
 # Turn a lesson into a guard
@@ -9,7 +9,10 @@ The rules of this project came from failures the owner caught. Keep that
 going yourself: the owner should not have to write the rule.
 
 1. **Fix what went wrong** first, or record it with `defer-work`.
-2. **Find the cause.** Was there no rule? Was the rule unclear? Was it
+2. **Find the cause.** When the state report names a check that failed
+   in three pull requests of one agent or model, read why it failed in
+   each (`forge.py failures`, the logs of the CI): the cause is in what
+   that agent misses, never in the person who asked. Was there no rule? Was the rule unclear? Was it
    clear and not applied? Was something never specified? A rule that was
    not applied is not fixed by another rule: it needs a check, or a line
    in the skill that runs at that moment.

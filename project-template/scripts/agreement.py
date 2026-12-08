@@ -27,7 +27,8 @@ what its author declares:
                  an owner of the inventory changed or taken away (who does what)
   architecture   docs/architecture.md, docs/contracts/
   rules          the rules, skills and hooks of the agents, scripts/, the CI,
-                 docs/team.toml, docs/review.toml, docs/working-agreements.md
+                 docs/team.toml, docs/review.toml, docs/working-agreements.md,
+                 the kit's version (docs/kit.md) and tools (mise.toml, .devcontainer/)
   review_account the field paid_by of docs/team.toml
   dependency     a manifest of dependencies (package.json, pyproject.toml...)
 
@@ -61,7 +62,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Compared case-folded: a checkout on macOS or Windows writes `.Claude/` into `.claude/`.
 RULES = tuple(p.casefold() for p in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/', '.github/', '.opencode/',
                                      '.pi/', '.opencodereview/', 'scripts/', 'docs/team.toml', 'docs/review.toml',
-                                     'docs/review.md', 'docs/working-agreements.md'))
+                                     'docs/review.md', 'docs/working-agreements.md', 'docs/kit.md',
+                                     'mise.toml', '.devcontainer/'))
 PLAN = ('docs/roadmap.md', 'docs/dashboard/forecast.tsv')
 ARCHITECTURE = ('docs/architecture.md', 'docs/contracts/')
 MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'Cargo.toml', 'go.mod', 'Gemfile',

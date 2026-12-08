@@ -32,7 +32,7 @@ S-028	Skills	report-to-owner reports to whoever asked, in that person's language
 S-029	Growth	install.sh join and skill join-project: prepare a collaborator and a machine without touching a versioned file	In	Done	-	S3	-	-	D-015
 S-030	Machines	Pinned versions of Python, gh and ocr (.tool-versions or mise) and an optional devcontainer	In	Done	-	S6	-	-	mise.toml and .devcontainer/, checked against the workflows by tools/test-kit.sh
 S-031	Machines	Personal AGENTS.local.md and settings.local.json, gitignored, never against AGENTS.md	In	Done	-	S6	-	-	AGENTS.md reads AGENTS.local.md; check-records.py refuses a commit of a personal file
-S-032	Kit	Update of the kit in a single PR, of the rules class; kit-version check in the CI	In	Missing	-	S6	-	-	-
+S-032	Kit	Update of the kit in a single PR, of the rules class; kit-version check in the CI	In	Done	-	S6	-	-	update-from-template: one pull request alone, rules class; check-records.py refuses an update beside other work
 S-033	Kit	Parity matrix of the agents tested in the CI of the kit	In	Missing	-	S6	-	-	-
 S-034	Review	The account that pays the automatic review is on record in team.toml: with one collaborator it is theirs; when the second joins, the kit asks the team whose account it will be, the choice needs the agreement of all, and the person named sets the secret with the wizard	In	Done	-	S3	-	-	D-031. Until 2026-12-07 it was an API key of the organisation, in S6 (D-009)
 S-035	Growth	write-setup-wizard separates the steps of the project and the steps of each member	In	Done	-	S3	-	-	-
@@ -61,7 +61,7 @@ S-057	Scope	Several collaborators on a project without git, or with only the fil
 S-058	Scope	Bitbucket, Forgejo and other repository services	Out: outside the three services considered	Missing	-	-	-	-	Kept on record (D-016)
 S-059	Agreement	Time for the leader to answer (response_days in team.toml): after it, the check and status.py guide the author to seek the agreement of the others	In	Done	-	S2	brahm	-	D-023
 S-060	Propagation	The dashboard measures the wait of the proposals per class and raises the risk of stalled proposals, with what to do: raise the price limit or loosen a class	In	Done	-	S2	brahm	-	D-023
-S-061	Agents	A required check that fails repeatedly in the PRs of the same agent or model becomes a warning in status.py and calls capture-lesson; the count is never per person	In	Missing	-	S6	-	-	D-023
+S-061	Agents	A required check that fails repeatedly in the PRs of the same agent or model becomes a warning in status.py and calls capture-lesson; the count is never per person	In	Done	-	S6	-	-	D-023; forge.py failures, the record job of checks.yml and status.py; D-053
 S-062	Records	Columns owner and depends in the inventory: who does each item and which item it depends on; check-records refuses an owner outside the team and a circular dependency; a deferred item goes back to the queue without an owner	In	Done	-	S1	-	-	D-025
 S-063	Division	Skill split-work, called by start-project and at the start of each phase: breaks the work into items that fit one session, each with the area it touches and its dependencies; the common base and the contracts come out before the parallel fronts	In	Done	-	S3	-	-	D-024
 S-064	Division	Skill distribute-work and team.py suggest: propose who takes what by front, capacity and dependencies; the leader accepts and the distribution becomes a PR; they redistribute when someone is away or a claim stalls	In	Done	-	S3	-	-	D-025

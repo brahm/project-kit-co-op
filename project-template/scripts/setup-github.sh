@@ -62,6 +62,10 @@ say() { printf '%s\n' "$*"; }
 die() { printf 'setup-github.sh: %s\n' "$*" >&2; exit 1; }
 interactive() { [ -t 0 ] && [ "$DRY" = 0 ]; }
 
+# A project made before kit 0.2.0 has no team file nor forge.py of its own: the protection of main
+# would be guessed (B-020).
+[ -f docs/team.toml ] && [ -f scripts/forge.py ] \
+    || die 'this project has a kit older than 0.2.0 (no docs/team.toml or scripts/forge.py): update the kit of this project first (update-from-template)'
 command -v gh >/dev/null || die 'the GitHub CLI is not installed: https://cli.github.com (then run: gh auth login)'
 if ! gh auth status >/dev/null 2>&1; then
     if interactive; then

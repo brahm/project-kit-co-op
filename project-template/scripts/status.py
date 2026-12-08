@@ -82,6 +82,19 @@ def open_lessons():
     return rows
 
 
+def repeated_failures(dk, today, days=30, times=3):
+    """A line for each check that failed in TIMES pull requests of the same agent in DAYS (S-061), from
+    failures.tsv, which the CI records on kit-data after each merge. Per agent, never per person."""
+    since = (today - datetime.timedelta(days=days)).isoformat()
+    prs = collections.defaultdict(set)
+    for row in dk.read_recorded('failures.tsv'):
+        if (row.get('date') or '') >= since and (row.get('agent') or '-') != '-' and row.get('check'):
+            prs[(row['agent'], row['check'])].add(row.get('pr'))
+    return [f'The check "{check}" failed in {len(numbers)} pull requests of {agent} in {days} days: record the '
+            'mistake as a lesson and give it a guard with the capture-lesson skill.'
+            for (agent, check), numbers in sorted(prs.items()) if len(numbers) >= times]
+
+
 def phase_lines(dk, phase, items, backlog, label):
     """The lines for one phase: its progress, its rows still to do, its backlog."""
     todo = [i for i in items if i['phase'] == phase['id'] and i['state'] in dk.STATES
@@ -149,6 +162,7 @@ def digest():
     if assumed:
         out.append('Decisions assumed and not yet confirmed by the owner: '
                    + ', '.join(d['id'] for d in assumed) + ' (docs/decisions.md).')
+    out += repeated_failures(dk, today)
     lessons = open_lessons()
     if lessons:
         out.append('Lessons without a guard yet: ' + ', '.join(lessons)

@@ -326,12 +326,12 @@ git add -A && git commit -qm 'Start the project'
 git update-ref refs/remotes/origin/main HEAD
 # S-013: after a merge the CI records the dashboard on kit-data, and no change writes the history.
 ci_record() {  # the job record of checks.yml as written, with the fetch and the push on local refs
-    sed -n '/Record and push to kit-data/,$p' .github/workflows/checks.yml | sed '1,2d; s/^          //' \
+    sed -n '/Record and push to kit-data/,$p' .github/workflows/checks.yml | sed '1,/run: |/d; s/^          //' \
         | sed 's|^git fetch .*|:|; s|^git push -q origin "$commit:refs/heads/kit-data"|git update-ref refs/remotes/origin/kit-data "$commit"|' \
         >"$WORK/record.sh"
     grep -q 'update-ref refs/remotes/origin/kit-data' "$WORK/record.sh" || fail 'the record job of checks.yml no longer pushes kit-data'
     bash -e "$WORK/record.sh" >/dev/null || fail 'the record job of checks.yml failed'
-    rm -f docs/dashboard/history.tsv docs/dashboard/snapshot.tsv docs/dashboard/changes.tsv
+    rm -f docs/dashboard/history.tsv docs/dashboard/snapshot.tsv docs/dashboard/changes.tsv docs/dashboard/failures.tsv
     git checkout -q -- docs/dashboard/scope.tsv
 }
 ci_record
@@ -345,6 +345,13 @@ has "$state" 'Phase in progress: P0 Planning'
 has "$state" 'Nothing is left in P0: close it now with the close-phase skill'
 has "$state" 'Rules: AGENTS.md'
 [ "$(wc -l <<<"$state")" -le 30 ] || fail 'the state report is longer than 30 lines'
+# S-061: a check that fails in three pull requests of one agent asks for a lesson; two do not.
+has "$(git show origin/kit-data:failures.tsv)" 'date	pr	agent	check'
+{ printf 'date\tpr\tagent\tcheck\n'; for n in 4 5; do printf '%s\t%s\tCodex (gpt-5)\tChecks\n' "$(date +%F)" $n; done; } >docs/dashboard/failures.tsv
+! grep -q 'failed in' <<<"$(python3 scripts/status.py)" || fail 'two failures asked for a lesson'
+printf '%s\t6\tCodex (gpt-5)\tChecks\n' "$(date +%F)" >>docs/dashboard/failures.tsv
+has "$(python3 scripts/status.py)" 'The check "Checks" failed in 3 pull requests of Codex (gpt-5) in 30 days'
+rm docs/dashboard/failures.tsv
 scripts/check-all.sh >"$WORK/check.log" 2>&1 || { cat "$WORK/check.log"; fail 'check-all.sh on a project under way'; }
 
 step 'Each guard catches the mistake it exists for'
@@ -808,6 +815,13 @@ PY
 echo 'Prefer short answers.' >AGENTS.local.md && git add -f AGENTS.local.md
 must_fail 'a personal file committed' 'AGENTS.local.md is personal' python3 scripts/check-records.py
 git rm -q --cached AGENTS.local.md && rm AGENTS.local.md
+# S-032: an update of the kit comes alone in its pull request.
+cp docs/kit.md "$WORK/kit.md" && sed -i 's/^| Kit version | \([^|]*\) |/| Kit version | 9.9.9 |/' docs/kit.md && mkdir -p src && echo 'x = 1' >src/app.py
+must_fail 'an update of the kit beside other work' 'keep the update alone in its pull request' python3 scripts/check-records.py --base HEAD
+rm -r src && ! python3 scripts/check-records.py --base HEAD 2>&1 | grep -q 'keep the update alone' || fail 'an update alone was refused'
+python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement as a; assert "docs/kit.md".startswith(a.RULES)' \
+    || fail 'an update of the kit is not of the rules class'
+cp "$WORK/kit.md" docs/kit.md
 cp scripts/review-report.py "$WORK/review-report.py"
 review() {
     python3 "$WORK/review-report.py" "$WORK/review.json" --out "$WORK/review.md" --repo ana/acme \
@@ -1283,6 +1297,9 @@ out=$(FAKE_GH_FREE=1 CLAUDE_CODE_OAUTH_TOKEN=not-a-token demo/scripts/setup-gith
 has "$out" 'GitHub Free has no rules for private repositories'
 has "$out" 'Secret CLAUDE_CODE_OAUTH_TOKEN: not saved.'
 [ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'a token that is not one replaced the secret'
+# B-020: a project made before kit 0.2.0 is sent to the update first.
+mkdir -p "$WORK/pre-0.2/scripts" && must_fail 'a project older than 0.2.0' 'update the kit of this project first' \
+    demo/scripts/setup-github.sh --no-token --dir "$WORK/pre-0.2" </dev/null
 mkdir -p "$WORK/other" && echo x >"$WORK/other/notes.txt"
 must_fail 'a folder that is not a project of the kit' 'install.sh existing' "$KIT/install.sh" new "$WORK/other" </dev/null
 has "$(cd demo && COOP_KIT_NO_PULL=1 "$KIT/install.sh" update </dev/null)" 'the newest'
@@ -1467,6 +1484,10 @@ case "$*" in
     'api repos/ana/crew/pulls/'*' --jq "\(.draft) \(.created_at)"') echo "${CREW_DRAFT:-false} 2026-12-01T09:00:00Z" ;;
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) [ ! -e "$CREW_GH/no-events" ] || exit 1
         cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
+    'api repos/ana/crew/commits/'*'/pulls --jq '*) printf '{"number": 7, "body": "Agent: Codex (gpt-5)"}\n' ;;
+    'api repos/ana/crew/pulls/7/commits --paginate --jq .[].sha') printf 'c1\nc2\n' ;;
+    'api repos/ana/crew/commits/c1/check-runs --paginate --jq '*) printf 'Checks\nReview\n' ;;
+    'api repos/ana/crew/commits/c2/check-runs --paginate --jq '*) printf 'Checks\n' ;;
     'api repos/ana/crew/pulls/'*' --jq .head.sha') printf 'a%.0s' {1..40}; echo ;;
     'api repos/ana/crew/pulls/'*' --jq .body // ""') printf 'Requested-by: ana\nAgent: Codex (gpt-5)\n' ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
@@ -1724,6 +1745,8 @@ crew ana python3 scripts/dashboard.py --out "$WORK/crew.html" --date 2026-12-08 
     || { cat "$WORK/crew-dash.log"; fail 'the dashboard of a team'; }
 has "$(cat "$WORK/crew.html")" 'Agreement · #2, for ana' && has "$(cat "$WORK/crew.html")" 'Agreement · #4, for ana'
 has "$(cat "$WORK/crew.html")" '3 proposals waited for agreement longer than stale_days'
+# S-061: the checks that failed in the merged pull request, once each, with its agent.
+has "$(crew ana python3 scripts/forge.py failures abc123)" "$(printf '%s\t7\tCodex (gpt-5)\tChecks\n%s\t7\tCodex (gpt-5)\tReview' "$(date +%F)" "$(date +%F)")"
 # B-048: the opening of a merged pull request is asked once and kept in the clone.
 has "$(cat "$WORK/ana/.git/coop-kit/opened.json")" '"ana/crew#7": "2026-12-02"'
 touch "$WORK/crew-gh/no-events" && crew ana python3 scripts/dashboard.py --out "$WORK/crew-2.html" --date 2026-12-08 2>&1 \
