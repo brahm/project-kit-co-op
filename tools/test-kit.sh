@@ -566,6 +566,40 @@ must_fail 'a review result of the wrong shape' 'not usable' review
 must_fail 'an empty review result' 'not usable' review
 has "$(cat "$WORK/review.md")" 'não devolveu um resultado utilizável'
 
+step 'The scripts reach the repository service only through forge.py'
+# S-048: one file talks to the service; setup-github.sh keeps only the sign-in of its CLI.
+calls=$(grep -nE "(^|[^-])\bgh (api|pr|repo|secret)\b|\[.gh.," scripts/*.py scripts/*.sh | grep -v '^scripts/forge.py:' \
+    | grep -vE '^[^:]+:[0-9]+:\s*#|refuses `gh pr|`gh pr ready`' || true)
+[ -z "$calls" ] || fail "a script calls the service's CLI itself: $calls"
+# Canned answers of the service, one file per request.
+mkdir -p "$WORK/forge/bin"
+cat >"$WORK/forge/bin/gh" <<'SH'
+#!/usr/bin/env bash
+case "$*" in
+    'api repos/ana/acme/pulls/7/reviews --paginate --jq .[]') printf '%s\n' \
+        '{"user":{"login":"bia"},"state":"APPROVED"}' '{"user":{"login":"bia"},"state":"COMMENTED"}' \
+        '{"user":{"login":"caio"},"state":"APPROVED"}' '{"user":{"login":"caio"},"state":"CHANGES_REQUESTED"}' \
+        '{"user":{"login":"duda"},"state":"CHANGES_REQUESTED"}' '{"user":{"login":"duda"},"state":"APPROVED"}' \
+        '{"user":{"login":"eli"},"state":"APPROVED"}' '{"user":{"login":"eli"},"state":"DISMISSED"}' ;;
+    'api -X GET search/issues '*) echo '{"items": [
+        {"number": 9, "title": "Open", "state": "open", "updated_at": "2026-12-08T01:00:00Z", "html_url": "u9", "pull_request": {}},
+        {"number": 8, "title": "Merged", "state": "closed", "updated_at": "2026-12-08T00:00:00Z", "html_url": "u8",
+         "pull_request": {"merged_at": "2026-12-07T23:00:00Z"}}]}' ;;
+    *) echo "unexpected: $*" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$WORK/forge/bin/gh"
+# A comment keeps an approval; a later request for changes or a dismissal ends it.
+[ "$(PATH="$WORK/forge/bin:$PATH" python3 scripts/forge.py --repo ana/acme approvals 7 | tr '\n' ' ')" = 'bia duda ' ] \
+    || fail 'forge.py approvals counts the wrong people'
+out=$(PATH="$WORK/forge/bin:$PATH" python3 scripts/forge.py --repo ana/acme prs)
+python3 - "$out" <<'PY'
+import json, sys
+rows = json.loads(sys.argv[1])
+assert [(r['number'], r['state'], r['date']) for r in rows] == [(9, 'open', '2026-12-08'), (8, 'merged', '2026-12-07')], rows
+PY
+must_fail 'a service that refuses' 'forge.py: unexpected' env PATH="$WORK/forge/bin:$PATH" python3 scripts/forge.py --repo ana/acme approvals 8
+
 step 'The Second Brain: notes are found, kept well formed and asked for'
 has "$(cat docs/brain/glossary.md)" "Updated: $(date +%F)"
 has "$(python3 scripts/status.py)" 'Second Brain: 1 note in docs/brain'

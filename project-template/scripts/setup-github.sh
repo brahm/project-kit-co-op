@@ -20,8 +20,9 @@
 # script runs from elsewhere (the kit's install.sh does).
 #
 # The token is read from the variable CLAUDE_CODE_OAUTH_TOKEN, or typed at
-# the terminal without being shown. It goes from memory to `gh secret set`
-# through a pipe: never to a file, never on a command line.
+# the terminal without being shown. It goes from memory to
+# `scripts/forge.py secret --set`, which talks to GitHub, through a pipe:
+# never to a file, never on a command line.
 #
 # A personal account cannot approve its own pull request, so the ruleset
 # asks for no approval count; the repository's admins (the owner) may merge
@@ -47,6 +48,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 cd "$DIR"
+FORGE=(python3 scripts/forge.py)
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'setup-github.sh: %s\n' "$*" >&2; exit 1; }
@@ -63,7 +65,7 @@ if ! gh auth status >/dev/null 2>&1; then
 fi
 
 if [ -z "$REPO" ]; then
-    REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null) \
+    REPO=$("${FORGE[@]}" repo 2>/dev/null) \
         || die 'no GitHub repository found here; give it with --repo owner/name'
 fi
 [[ "$REPO" =~ ^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$ ]] || die "--repo \"$REPO\" is not owner/name"
@@ -71,8 +73,7 @@ say "Repository: $REPO"
 
 # 1. The token of the owner's Claude plan, as a secret of the repository.
 token_step() {
-    if gh secret list --repo "$REPO" 2>/dev/null | grep -q '^CLAUDE_CODE_OAUTH_TOKEN[[:space:]]' \
-        && [ "$REPLACE" = 0 ]; then
+    if [ "$REPLACE" = 0 ] && "${FORGE[@]}" --repo "$REPO" secret CLAUDE_CODE_OAUTH_TOKEN 2>/dev/null; then
         say 'Secret CLAUDE_CODE_OAUTH_TOKEN: already set, kept (--replace-token to replace it).'
         return
     fi
@@ -113,7 +114,7 @@ token_step() {
         say 'would: save the secret CLAUDE_CODE_OAUTH_TOKEN'
         return
     fi
-    printf '%s' "$token" | gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo "$REPO" >/dev/null
+    printf '%s' "$token" | "${FORGE[@]}" --repo "$REPO" secret CLAUDE_CODE_OAUTH_TOKEN --set >/dev/null
     say 'Secret CLAUDE_CODE_OAUTH_TOKEN: saved. It lasts about a year; then run this script with --replace-token.'
 }
 
@@ -129,47 +130,14 @@ rules_step() {
         fi
     fi
     [ -f .github/CODEOWNERS ] || say 'Note: there is no .github/CODEOWNERS here, so no file waits for the owner (docs/kit.md).'
-    local body
-    body=$(CHECKS=$CHECKS NAME=$RULESET_NAME python3 - <<'PY'
-import json, os
-checks = [c.strip() for c in os.environ['CHECKS'].splitlines() if c.strip()]
-print(json.dumps({
-    'name': os.environ['NAME'],
-    'target': 'branch',
-    'enforcement': 'active',
-    'conditions': {'ref_name': {'include': ['~DEFAULT_BRANCH'], 'exclude': []}},
-    # The repository's admins (the owner) may merge a pull request that
-    # waits for them, through the pull request only: never a direct push.
-    'bypass_actors': [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'pull_request'}],
-    'rules': [
-        {'type': 'deletion'},
-        {'type': 'non_fast_forward'},
-        {'type': 'pull_request', 'parameters': {
-            'required_approving_review_count': 0,   # a personal account cannot approve its own
-            'require_code_owner_review': True,       # .github/ and the review's judge wait for the owner
-            'dismiss_stale_reviews_on_push': False,
-            'require_last_push_approval': False,
-            'required_review_thread_resolution': False}},
-        {'type': 'required_status_checks', 'parameters': {
-            'strict_required_status_checks_policy': False,
-            'required_status_checks': [{'context': c} for c in checks]}},
-    ],
-}))
-PY
-)
-    local id action=created
-    id=$(gh api "repos/$REPO/rulesets?includes_parents=false" --jq ".[] | select(.name == \"$RULESET_NAME\") | .id" 2>/dev/null | head -n 1 || true)
-    [ -z "$id" ] || action=updated
+    local args=() check
+    while IFS= read -r check; do [ -z "$check" ] || args+=(--check "$check"); done <<<"$CHECKS"
     if [ "$DRY" = 1 ]; then
-        say "would: save ($action) the ruleset \"$RULESET_NAME\" requiring: ${CHECKS//$'\n'/; }"
+        say "would: save the ruleset \"$RULESET_NAME\" requiring: ${CHECKS//$'\n'/; }"
         return
     fi
-    local out
-    if [ -n "$id" ]; then
-        out=$(printf '%s' "$body" | gh api -X PUT "repos/$REPO/rulesets/$id" --input - 2>&1 >/dev/null) || rules_failed "$out"
-    else
-        out=$(printf '%s' "$body" | gh api -X POST "repos/$REPO/rulesets" --input - 2>&1 >/dev/null) || rules_failed "$out"
-    fi
+    local out action
+    out=$("${FORGE[@]}" --repo "$REPO" protect "$RULESET_NAME" "${args[@]}" 2>&1) && action=$out || rules_failed "$out"
     [ -n "${RULES_FAILED:-}" ] && return
     say "Ruleset \"$RULESET_NAME\": $action. Changes to the default branch need a pull request"
     say "  whose checks pass (${CHECKS//$'\n'/; }); a change to the files of CODEOWNERS waits for the owner."
