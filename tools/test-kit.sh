@@ -354,6 +354,12 @@ cp "$WORK/deferred.tsv" docs/backlog/deferred.tsv
 sed -i 's/^\(B-001\t.*\)\t-\topen\t-$/\1\tzed\topen\t-/' docs/backlog/deferred.tsv
 must_fail 'a backlog row owned by someone outside the team' "owner 'zed' is not a member" python3 scripts/check-backlog.py
 cp "$WORK/deferred.tsv" docs/backlog/deferred.tsv
+# S-062: who does an item, and what it waits for.
+cp docs/inventory/main.tsv "$WORK/main.tsv"
+sed -i 's/^\(F-002\t.*\tP1\t\)-\t-\t/\1zed\tF-003\t/' docs/inventory/main.tsv
+must_fail 'an item owned by someone outside the team' "F-002: owner 'zed' is not a member" python3 scripts/check-records.py
+must_fail 'two items that wait for each other' 'in a circle: F-002 -> F-003 -> F-002' python3 scripts/check-records.py
+cp "$WORK/main.tsv" docs/inventory/main.tsv
 git rm -qf notes.py
 python3 scripts/check-backlog.py >/dev/null
 
@@ -392,7 +398,7 @@ has "$(head -n 2 .github/pull_request_template.md)" 'Agent: NAME'
 step 'A change of scope is recorded with its reason and its price'
 has "$(tail -n 1 docs/dashboard/scope.tsv)" "$(printf -- '-\t6\t-')"            # the first record wrote where the scope started
 cp docs/inventory/main.tsv "$WORK/main.tsv"
-printf 'F-008\tCore\tA late addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+printf 'F-008\tCore\tA late addition\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
 must_fail 'a change of scope with no row in the ledger' 'docs/dashboard/scope.tsv does not say why' python3 scripts/dashboard.py --check
 must_fail 'a record made over a change of scope with no reason' 'dashboard.py --scope' python3 scripts/dashboard.py --record --no-prs
 has "$(python3 scripts/status.py 2>/dev/null)" 'The scope went from 6 to 7 items'
@@ -419,12 +425,12 @@ git clone -q . "$WORK/parallel"
     has "$(git config merge.records.driver)" 'records-merge.py merge %O %A %B'
     start=$(git rev-parse HEAD)
     git checkout -qb one
-    printf 'F-008\tCore\tA first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+    printf 'F-008\tCore\tA first addition\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
     sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'A first addition' >/dev/null 2>&1
     git commit -qam 'One'
     git checkout -qb two "$start"
-    printf 'F-009\tCore\tA second addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+    printf 'F-009\tCore\tA second addition\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
     sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'A second addition' >/dev/null 2>&1
     git commit -qam 'Two'
@@ -437,7 +443,7 @@ git clone -q . "$WORK/parallel"
     has "$(python3 scripts/dashboard.py --no-prs --out page.html && cat page.html)" 'Começou com 6 e mudou 2 vezes.'
     # Both took the same number: the checks name it.
     git checkout -qb three "$start"
-    printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+    printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
     python3 scripts/dashboard.py --scope 'Another first addition' >/dev/null 2>&1
     git commit -qam 'Three'
     git checkout -q one
@@ -445,7 +451,7 @@ git clone -q . "$WORK/parallel"
     has "$(sed -n '/^<<<<<<< ours/,/^>>>>>>> theirs/p' docs/inventory/main.tsv)" 'Another first addition'
     git merge --abort
     # Joined without the driver (a clone that never ran a session), the checks still name the id.
-    printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+    printf 'F-008\tCore\tAnother first addition\tIn\tMissing\t-\tP1\t-\t-\t-\n' >>docs/inventory/main.tsv
     must_fail 'an id two branches both took' 'inventory ids used twice' python3 scripts/dashboard.py --check
     git checkout -q docs/inventory/main.tsv
 )

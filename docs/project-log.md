@@ -33,6 +33,17 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the owner and the dependencies of each item (S-062, #25)
+
+- The inventory of the template gains `owner` and `depends`, after
+  `phase`, as D-025 asked. `check-records.py` checks them on every run:
+  the owner must be in `docs/team.toml` or `-`, each dependency must
+  exist, and a circle is named with its items.
+- `plan-task-set` reads the dependencies before the work and writes the
+  owner; `defer-work` empties the owner of an item that moves whole.
+- Nothing left undone. Claiming and suggesting items are S3 work, and
+  existing inventories get the columns through S-050.
+
 ### 2026-12-08: the record TSVs joined by id (S-012, #24)
 
 - New `scripts/records.py`, a merge driver for the record TSVs. A row

@@ -12,10 +12,12 @@ fails while one of them is behind:
 
   1. the change has no line in HISTORY.md or a fragment of changes/;
   2. the change has no entry in docs/project-log.md or a fragment of
-     docs/log/ (scripts/fragments.py).
+     docs/log/ (scripts/fragments.py);
+  3. an item of the inventory has an owner outside docs/team.toml, or
+     depends on an item that does not exist, on itself, or in a circle.
 
 The dashboard is recorded by the CI after the merge, not by the change.
-Both checks compare the working tree with the branch the work started
+The first two compare the working tree with the branch the work started
 from: --base names it (the CI passes the base branch of the pull
 request); without it, the default branch of `origin` is used. On the
 default branch itself, or without git, they are skipped and the script
@@ -28,9 +30,11 @@ import argparse
 import pathlib
 import subprocess
 import sys
+import tomllib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import dashboard as dk          # the same loaders as the dashboard  # noqa: E402
+import team                     # noqa: E402
 
 ROOT = dk.ROOT
 HISTORY = 'HISTORY.md'
@@ -81,6 +85,43 @@ def changed_since(commit):
     return {n for n in names if n}
 
 
+def inventory_problems(rows, members):
+    """The problems of the owner and depends columns of the inventory ROWS.
+
+    MEMBERS, the handles of docs/team.toml, are the owners an item may
+    name; None leaves the owner unchecked (team.py check reports a broken
+    team). A circle of dependencies is named once.
+    """
+    if rows and not {'owner', 'depends'} <= rows[0].keys():
+        return ['the inventory has no owner and depends columns (docs/inventory/README.md)']
+    out, needs = [], {}
+    for row in rows:
+        owner = (row['owner'] or '-').strip()
+        if members is not None and owner != '-' and owner not in members:
+            out.append(f'{row["id"]}: owner {owner!r} is not a member of docs/team.toml; name one, or write -')
+        needs[row['id']] = [d.strip() for d in (row['depends'] or '-').split(',') if d.strip() not in ('', '-')]
+    for item, deps in needs.items():
+        out += [f'{item}: depends on {d}, which is not in the inventory' for d in deps if d not in needs]
+    done, stack = set(), []
+
+    def visit(item):              # depth first; an item met again on the stack closes a circle
+        if item in stack:
+            circle = stack[stack.index(item):] + [item]
+            out.append('the items depend on each other in a circle: ' + ' -> '.join(circle))
+            return
+        if item in done or item not in needs:
+            return
+        stack.append(item)
+        for d in needs[item]:
+            visit(d)
+        stack.pop()
+        done.add(item)
+
+    for item in needs:
+        visit(item)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--base')
@@ -100,6 +141,12 @@ def main():
                     and (ROOT / LOG).exists():
                 problems.append(f'{LOG} has no entry for this set of tasks, nor {LOG_FRAGMENTS} a fragment '
                                 '(rule "Project log" of AGENTS.md)')
+
+    try:
+        members = set(team.handles(team.load()))
+    except ValueError:
+        members = None
+    problems += inventory_problems(dk.load_items(tomllib.loads((dk.HERE / 'config.toml').read_text(encoding='utf-8'))['tracks']), members)
 
     for p in problems:
         print(p, file=sys.stderr)

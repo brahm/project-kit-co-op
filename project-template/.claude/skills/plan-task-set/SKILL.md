@@ -19,7 +19,9 @@ written plan.
    it names the functions involved and who calls them, so you open only
    those files. Without `uv` it says so: read the code directly.
 2. **Find each piece of work in the inventory** (`grep` the id or the
-   words in `docs/inventory/*.tsv`): its id, scope, status and phase.
+   words in `docs/inventory/*.tsv`): its id, scope, status, phase and
+   `depends` (an item it needs that is not done comes first). Set its
+   `owner` to the handle `python3 scripts/team.py who` names.
    Work without a row gets a new row (its id from `python3 scripts/ids.py
    next PREFIX --fetch`, `scope` In, `status` Missing, the phase it
    belongs to) and its line in the scope ledger
