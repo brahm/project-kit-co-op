@@ -30,8 +30,8 @@ S-026	Engineering	Patterns of parallel work in engineering.md (vertical slices, 
 S-027	Skills	Skill review-peer-change to review another person's PR	In	Done	-	S5	-	-	docs/specs/S-024-contracts-and-peer-review.md
 S-028	Skills	report-to-owner reports to whoever asked, in that person's language; interview-owner interviews whoever asked	In	Done	-	S5	-	-	docs/specs/S-024-contracts-and-peer-review.md
 S-029	Growth	install.sh join and skill join-project: prepare a collaborator and a machine without touching a versioned file	In	Done	-	S3	-	-	D-015
-S-030	Machines	Pinned versions of Python, gh and ocr (.tool-versions or mise) and an optional devcontainer	In	Missing	-	S6	-	-	-
-S-031	Machines	Personal AGENTS.local.md and settings.local.json, gitignored, never against AGENTS.md	In	Missing	-	S6	-	-	-
+S-030	Machines	Pinned versions of Python, gh and ocr (.tool-versions or mise) and an optional devcontainer	In	Done	-	S6	-	-	mise.toml and .devcontainer/, checked against the workflows by tools/test-kit.sh
+S-031	Machines	Personal AGENTS.local.md and settings.local.json, gitignored, never against AGENTS.md	In	Done	-	S6	-	-	AGENTS.md reads AGENTS.local.md; check-records.py refuses a commit of a personal file
 S-032	Kit	Update of the kit in a single PR, of the rules class; kit-version check in the CI	In	Missing	-	S6	-	-	-
 S-033	Kit	Parity matrix of the agents tested in the CI of the kit	In	Missing	-	S6	-	-	-
 S-034	Review	The account that pays the automatic review is on record in team.toml: with one collaborator it is theirs; when the second joins, the kit asks the team whose account it will be, the choice needs the agreement of all, and the person named sets the secret with the wizard	In	Done	-	S3	-	-	D-031. Until 2026-12-07 it was an API key of the organisation, in S6 (D-009)

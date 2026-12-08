@@ -9,3 +9,6 @@ __pycache__/
 
 # The code graph (scripts/code-graph.sh): rebuilt by each session, never committed.
 graphify-out/
+
+# The files of one person (S-031): never against AGENTS.md, never committed.
+AGENTS.local.md

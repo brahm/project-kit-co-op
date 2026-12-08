@@ -180,6 +180,10 @@ def main():
                 problems.append(f'docs/dashboard/{name} is committed, but the CI keeps it on {dk.DATA_BRANCH}: '
                                 f'git rm docs/dashboard/{name}')
 
+    # The files of one person stay on their machine (S-031): a commit would impose them on the team.
+    for name in (git('ls-files', 'AGENTS.local.md', '.claude/settings.local.json') or '').split():
+        problems.append(f'{name} is personal and git ignores it: git rm --cached {name}')
+
     try:
         members = set(team.handles(team.load()))
     except ValueError:

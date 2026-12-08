@@ -12,3 +12,6 @@ graphify-out/
 
 # The landing page of the kit (tools/build-site.py), built by the CI.
 /_site/
+
+# The files of one person (S-031): never against AGENTS.md, never committed.
+AGENTS.local.md

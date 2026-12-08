@@ -787,6 +787,27 @@ same() { printf '%s' "$2" >"$WORK/last.md" && FINGERPRINT=$1 python3 .same.py "$
 [ "$(same '' '')" = skip=false ] || fail 'a first review'
 rm .same.py
 # The workflow runs a copy of the script from elsewhere, at the root.
+# S-030: mise.toml, the workflows and the devcontainer pin the same versions.
+python3 - <<'PY' || fail 'the pinned versions disagree'
+import glob, json, re, tomllib
+tools = tomllib.load(open('mise.toml', 'rb'))['tools']
+for f in glob.glob('.github/workflows/*.yml'):
+    for v in re.findall(r'python-version: "([^"]+)"', open(f).read()):
+        assert v == tools['python'], f'{f}: Python {v}, mise.toml {tools["python"]}'
+ocr = tools['npm:@alibaba-group/open-code-review']
+assert f'OCR_VERSION: {ocr} ' in open('.github/workflows/review.yml').read(), 'the ocr of review.yml'
+dc = open('.devcontainer/devcontainer.json').read()
+box = json.loads(re.sub(r'^\s*//.*$', '', dc, flags=re.M))
+assert box['image'].endswith(':' + tools['python']), 'the Python of the devcontainer'
+assert box['features']['ghcr.io/devcontainers/features/github-cli:1']['version'] == tools['gh'], 'the gh of the devcontainer'
+assert box['features']['ghcr.io/devcontainers/features/node:1']['version'] == tools['node'], 'the node of the devcontainer'
+assert f'open-code-review@{ocr} ' in box['postCreateCommand'], 'the ocr of the devcontainer'
+PY
+# S-031: the files of one person are ignored, and a commit of one is refused.
+{ git check-ignore -q AGENTS.local.md && git check-ignore -q .claude/settings.local.json; } || fail 'a personal file is not ignored'
+echo 'Prefer short answers.' >AGENTS.local.md && git add -f AGENTS.local.md
+must_fail 'a personal file committed' 'AGENTS.local.md is personal' python3 scripts/check-records.py
+git rm -q --cached AGENTS.local.md && rm AGENTS.local.md
 cp scripts/review-report.py "$WORK/review-report.py"
 review() {
     python3 "$WORK/review-report.py" "$WORK/review.json" --out "$WORK/review.md" --repo ana/acme \
