@@ -707,12 +707,11 @@ cmd_member() {  # the team of the project, in its files, for a pull request
     say ''
     say 'Commit docs/team.toml and .github/CODEOWNERS on a branch, and open a pull request: the change'
     say '  holds once it is merged. Whoever pays the review then saves its secret: coop-kit github.'
-    repo=$(origin_repo "$dir")
-    if [ "$before" -lt 2 ] && [ "$after" -ge 2 ] && [ -n "$repo" ] && [ "$GITHUB" = 1 ]; then
-        # More protection holds at once: another person's approval, code owners with a second owner.
-        need_gh
-        step "GitHub: the rules of main for a team of $after"
-        "$TEMPLATE/scripts/setup-github.sh" --dir "$dir" --repo "$repo" --no-token
+    # The rules of main change only after the merge: GitHub reads CODEOWNERS from main, and saved
+    # before it, the team's rules would wait on an approval nobody can give yet (S3 audit, D-049).
+    if [ "$before" -lt 2 ] && [ "$after" -ge 2 ]; then
+        say 'Once the pull request is merged, run coop-kit github: main then needs the approval of another'
+        say '  person, and code owners with a second owner (D-049).'
     elif [ "$before" -ge 2 ] && [ "$after" -lt 2 ]; then
         say 'The team is one person again: once the pull request is merged, run coop-kit github, which gives'
         say '  main the protection of one member.'

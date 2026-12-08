@@ -37,9 +37,8 @@ one shared credential is the automatic review's, on the account that
   and `.github/CODEOWNERS`. Each change goes in a pull request, with the
   agreement of the `rules` class; who pays the review is the
   `review_account` class, which asks for all.
-- When the team grows from one to two, the installer protects `main` on
-  GitHub again at once; when it shrinks to one, run `coop-kit github`
-  after the merge.
+- When the team grows to two or shrinks to one, run `coop-kit github`
+  after the merge: GitHub reads the code owners from `main`.
 - The leader cannot be removed before another member leads, nor the
   account that pays the review before another is named.
 

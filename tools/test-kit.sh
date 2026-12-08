@@ -746,6 +746,8 @@ assert 'claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}' in wf, 
 assert "secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != ''" in wf, 'either secret starts it'
 # B-021: the model runs only when the change differs from the one the last review saw.
 assert "id: review\n        if: steps.key.outputs.present == 'true' && steps.same.outputs.skip != 'true'" in wf, 'the model runs again on the same change'
+# S-019, S-020: the fingerprint covers all the model reads; no inline Python imports from the checkout.
+assert 'git patch-id --verbatim <.review/change.diff' in wf and not re.search(r'python3 (?!-I)(-c|- )', wf), 'the skip of the review'
 step = wf[wf.index('id: same'):wf.index('name: Review the change')]
 pathlib.Path('.same.py').write_text(
     '\n'.join(l[10:] for l in step[step.index("<<'PY'\n") + 7:step.index('\n          PY\n')].splitlines()), encoding='utf-8')
@@ -1214,11 +1216,12 @@ cp "$WORK/demo-team.toml" demo/docs/team.toml
 out=$(FAKE_GH_NO_DATA=1 demo/scripts/setup-github.sh --no-token </dev/null)
 has "$out" 'is not protected: GitHub refused: gh: Validation Failed' && has "$out" 'Ruleset "coop-kit: main": updated.'
 ! grep -q WARNING <<<"$out" || fail 'a refused kit-data ruleset warned that main is not protected'
-# B-040: the second member, added by coop-kit member, protects main for a team at once.
+# B-040, S3 audit: the second member changes the rules of main only after the merge, since GitHub
+# reads the code owners from main, where the leader, the author, is the only one.
+before=$(cat "$FAKE_GH/ruleset.json")
 "$KIT/install.sh" member add bia demo </dev/null >"$WORK/member.log" 2>&1 || { cat "$WORK/member.log"; fail 'coop-kit member add'; }
-has "$(cat "$WORK/member.log")" 'GitHub: the rules of main for a team of 2'
-python3 -c 'import json, sys; r = {x["type"]: x.get("parameters") for x in json.load(open(sys.argv[1]))["rules"]}
-assert r["pull_request"]["required_approving_review_count"] == 1' "$FAKE_GH/ruleset.json" || fail 'the ruleset of a team of two'
+has "$(cat "$WORK/member.log")" 'Once the pull request is merged, run coop-kit github'
+[ "$(cat "$FAKE_GH/ruleset.json")" = "$before" ] || fail 'the rules of main changed before the team was merged'
 cp "$WORK/demo-team.toml" demo/docs/team.toml && (cd demo && python3 scripts/team.py codeowners --write >/dev/null)
 # Without rulesets (GitHub Free, private) or with a token that is not one, it says so and goes on.
 rm "$FAKE_GH/ruleset.json"
@@ -1393,7 +1396,9 @@ step 'A team of two on one remote: the records join, and the other person agrees
 cp -R "$KIT/project-template" "$WORK/crew-src"
 (cd "$WORK/crew-src" && git init -q -b main \
     && ./init-project.sh --name Crew --summary 'a team test' --owner Ana --leader ana --repo ana/crew </dev/null >/dev/null \
-    && python3 scripts/team.py add bia >/dev/null && seq 1 20 >app.txt && git add -A && git commit -qm 'Start Crew') \
+    && python3 scripts/team.py add bia >/dev/null && seq 1 20 >app.txt \
+    && sed -i 's/^P0\tin-progress/P0\tdone/; s/^P2\tnot-started/P2\tin-progress/' docs/dashboard/phases.tsv \
+    && git add -A && git commit -qm 'Start Crew') \
     || fail 'the team project'
 git clone -q --bare "$WORK/crew-src" "$WORK/crew.git"
 git clone -q "$WORK/crew.git" "$WORK/ana" && git clone -q "$WORK/crew.git" "$WORK/bia"
@@ -1405,7 +1410,7 @@ a="$*"; n=${a#*/crew/*/}; n=${n%%[!0-9]*}
 case "$*" in
     'api repos/ana/crew/pulls/'*'/reviews --paginate --jq .[]') cat "$CREW_GH/reviews-$n" 2>/dev/null || true ;;
     'api repos/ana/crew/pulls/'*'/files --paginate --jq .[].filename') cat "$CREW_GH/files-$n" ;;
-    'api repos/ana/crew/pulls/'*' --jq .created_at') echo 2026-12-01T09:00:00Z ;;
+    'api repos/ana/crew/pulls/'*' --jq "\(.draft) \(.created_at)"') echo "${CREW_DRAFT:-false} 2026-12-01T09:00:00Z" ;;
     'api repos/ana/crew/issues/'*'/events --paginate --jq '*) cat "$CREW_GH/events-$n" 2>/dev/null || true ;;
     'api -X GET repos/ana/crew/pulls -f state=open -f base=main '*) cat "$CREW_GH/open" ;;
     'api repos/ana/crew/issues/'*'/comments --paginate --jq '*'| .body') [ ! -f "$CREW_GH/comment-$n" ] \
@@ -1474,13 +1479,15 @@ own() { echo "awk -F'\t' -v OFS='\t' '\$1 == \"F-001\" {\$8 = \"$1\"} 1' docs/in
 classed '' 'taking an item without an owner' "$(own bia)"
 classed plan 'moving an item to another owner' "$(own bia) && git commit -qam claim && $(own ana)"
 # B-041: a phase that starts or ends waits for nobody; a phase added is the plan.
-classed '' 'the status of a phase' "sed -i 's/^P0\tin-progress/P0\tdone/' docs/dashboard/phases.tsv"
+classed '' 'the status of a phase' "sed -i 's/^P2\tin-progress/P2\tdone/' docs/dashboard/phases.tsv"
 classed plan 'a phase added' "printf 'P9\tnot-started\t-\t-\t-\n' >>docs/dashboard/phases.tsv"
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
 # S-059: past response_days, only the leader can agree to the rules: the owner is told it is late.
 must_fail 'a silent leader' 'proposal is late' check --author bia --pr 2
+# S3 audit: a draft asks nobody yet, so it is never late.
+! CREW_DRAFT=true check --author bia --pr 2 2>&1 | grep -q 'proposal is late' || fail 'a draft counted as late'
 python3 - <<'PY' || fail 'the way round a silent leader'
 import datetime, sys
 sys.path.insert(0, 'scripts')
@@ -1584,16 +1591,19 @@ crew() { (cd "$WORK/$1" && shift && CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/
 claim() { crew "$1" env COOP_KIT_MEMBER="$1" python3 scripts/team.py claim "$2"; }
 out=$(GIT_COMMITTER_DATE=2026-12-01T10:00:00 claim ana F-002) || fail 'a claim'
 has "$out" 'F-002 is claimed for ana' && has "$out" 'Draft pull request: https://github.com/ana/crew/pull/9'
-has "$(cat "$WORK/crew-gh/draft")" '"head": "item/F-002"' && has "$(cat "$WORK/crew-gh/draft")" '"draft": true'
-[ "$(git -C "$WORK/ana" log -1 --format=%s)" = 'Claim F-002 for ana' ] && git -C "$WORK/crew.git" rev-parse -q --verify item/F-002 >/dev/null \
+has "$(cat "$WORK/crew-gh/draft")" '"head": "item/f-002"' && has "$(cat "$WORK/crew-gh/draft")" '"draft": true'
+[ "$(git -C "$WORK/ana" log -1 --format=%s)" = 'Claim F-002 for ana' ] && git -C "$WORK/crew.git" rev-parse -q --verify item/f-002 >/dev/null \
     && grep -q "^F-002	.*	P1	ana	" "$WORK/ana/docs/inventory/main.tsv" || fail 'the branch of a claim'
-must_fail 'a second claim of one item' 'claimed by ana (item/F-002)' claim bia F-002
+must_fail 'a second claim of one item' 'claimed by ana (item/f-002)' claim bia F-002
 must_fail 'a claim before its dependency' 'depends on F-002' claim bia F-003
+sed -i 's/^P1\tnot-started/P1\tin-progress/; s/^P2\tin-progress/P2\tnot-started/' docs/dashboard/phases.tsv
+must_fail 'a claim of a later phase' 'after the phase in progress, P1' claim bia f-006
+git checkout -q -- docs/dashboard/phases.tsv
 claim ana F-005 >/dev/null || fail 'a second item'
 must_fail 'a claim above the limit' 'you hold 2 items (F-002, F-005)' claim ana F-006
-printf '#!/bin/sh\n! grep -q refs/heads/item/F-006\n' >"$WORK/crew.git/hooks/pre-receive" && chmod +x "$WORK/crew.git/hooks/pre-receive"
+printf '#!/bin/sh\n! grep -q refs/heads/item/f-006\n' >"$WORK/crew.git/hooks/pre-receive" && chmod +x "$WORK/crew.git/hooks/pre-receive"
 must_fail 'a claim the remote refuses' 'git refused the claim' claim bia F-006
-[ "$(git branch --show-current)" = bia/notes ] && ! git rev-parse -q --verify item/F-006 >/dev/null || fail 'a refused claim left its branch'
+[ "$(git branch --show-current)" = bia/notes ] && ! git rev-parse -q --verify item/f-006 >/dev/null || fail 'a refused claim left its branch'
 rm "$WORK/crew.git/hooks/pre-receive"
 echo x >>app.txt && must_fail 'a claim over changes not committed' 'not committed' claim bia F-006 && git checkout -q -- app.txt
 # S-065: away until a date is a signal branch; the state and the suggestion leave the person out.
@@ -1616,6 +1626,15 @@ has "$(cat "$WORK/crew.html")" '3 proposals waited for agreement longer than sta
 (mkdir "$WORK/one" && cd "$WORK/one" && git init -q && cp -R "$WORK/ana/scripts" "$WORK/ana/docs" . && git add -A \
     && git commit -qm 'Start (#3)' && python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement
 assert agreement.waited("ana/crew", "2000-01-01") == []') || fail 'the past waits where the history stops'
+# S3 audit: the suggestion skips a claimed item; a handover moves the claim; a merge ends it.
+has "$(crew ana python3 scripts/team.py suggest --phase P2)" 'F-006' && ! crew ana python3 scripts/team.py suggest --phase P2 | grep -q F-005 \
+    || fail 'the suggestion gave out a claimed item'
+(cd "$WORK/ana" && git checkout -q item/f-002 && sed -i 's/^\(F-002\t.*\t\)ana\t/\1bia\t/' docs/inventory/main.tsv \
+    && git commit -qam 'Hand F-002 over to bia' && git push -q origin item/f-002 && git fetch -q origin)
+has "$(cd "$WORK/ana" && lines ana)" 'On what: bia F-002; ana F-005.'
+(cd "$WORK/ana" && git checkout -q main && git pull -q origin main && git merge -q --no-ff --no-edit item/f-002 \
+    && git push -q origin main && git fetch -q origin)
+has "$(cd "$WORK/ana" && lines ana)" 'On what: ana F-005.'
 crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py back >/dev/null \
     && ! git -C "$WORK/crew.git" rev-parse -q --verify away/bia/2099-01-31 >/dev/null || fail 'back'
 cd "$WORK"

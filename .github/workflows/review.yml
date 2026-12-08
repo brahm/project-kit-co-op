@@ -89,8 +89,11 @@ jobs:
           cp "$RUNNER_TEMP/plan/plan.json" "$RUNNER_TEMP/plan/rules.md" .review/
           git diff --no-ext-diff --no-textconv --no-color "origin/$BASE...HEAD" >.review/change.diff
           git log --format='%h %s%n%n%b' "origin/$BASE..HEAD" >.review/commits.txt
-          echo "engine=$(python3 -c 'import json; print(json.load(open(".review/plan.json"))["engine"])')" >>"$GITHUB_OUTPUT"
-          echo "fingerprint=$(python3 -c 'import json; print(json.load(open(".review/plan.json"))["fingerprint"])')" >>"$GITHUB_OUTPUT"
+          # -I: Python reads no module of the checkout, which the pull request writes (S-020).
+          echo "engine=$(python3 -I -c 'import json; print(json.load(open(".review/plan.json"))["engine"])')" >>"$GITHUB_OUTPUT"
+          # The whole change the model reads, docs and records included, as git patch-id sees it:
+          # a merge of the base leaves it, any other change moves it (B-021, S-019).
+          echo "fingerprint=$(git patch-id --verbatim <.review/change.diff | cut -c1-40)" >>"$GITHUB_OUTPUT"
 
       # A push that leaves the change as it was, a merge of main for one,
       # keeps its last review: the model does not run again (B-021).
@@ -105,7 +108,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
               --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- automatic-review -->"))) | .body' \
               >"$RUNNER_TEMP/last.md" || : >"$RUNNER_TEMP/last.md"
-          python3 - "$RUNNER_TEMP/last.md" >>"$GITHUB_OUTPUT" <<'PY'
+          python3 -I - "$RUNNER_TEMP/last.md" >>"$GITHUB_OUTPUT" <<'PY'
           import json, os, re, sys
           found = re.findall(r'<!-- review-data (\{[^<>]*\}) -->', open(sys.argv[1], encoding='utf-8').read())
           last = json.loads(found[-1]) if found else {}

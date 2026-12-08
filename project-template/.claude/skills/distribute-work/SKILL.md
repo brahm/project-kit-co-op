@@ -33,8 +33,10 @@ it as decided.
 
 `python3 scripts/team.py suggest --write` puts the proposal in the
 column `owner`; edit by hand what the leader changed. Open the pull
-request with the inventory only; the `Agreement` check classes it as
-`plan`.
+request with the inventory only, and ask the leader to approve it.
+Giving an owner to an item that has none is in no class of the
+`Agreement` check, since a claim does the same; moving an item that has
+an owner is `plan`, which waits for the leader.
 
 ## Redistribute
 

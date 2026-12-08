@@ -366,8 +366,9 @@ coop-kit join                 # the new member, in their clone, once the change 
 `member` also takes `remove`, `leader` (another member leads) and
 `payer` (whose account pays the automatic review). When the team grows
 from one to two, it asks whose account pays the review, which needs the
-agreement of all, and protects `main` on GitHub again at once: another
-person's approval, and code owners with a second owner (D-049). `join`
+agreement of all. Once that pull request is merged, `coop-kit github`
+protects `main` for the team: another person's approval, and code
+owners with a second owner (D-049). `join`
 checks that you are in `docs/team.toml`, installs the merge driver of
 the records in your clone and offers the rules for your user; it changes
 no file of the project. Whoever pays the review saves its secret with

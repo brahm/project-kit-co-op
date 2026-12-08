@@ -212,6 +212,8 @@ def waits(repo, team, today, branch='main'):
     of the check left them: number, title, url, author, opened, days, missing and who can move it."""
     found = []
     for pr in forge.open_prs(repo, branch):
+        if pr.get('draft'):         # a draft asks nobody yet: a claim opens one (S-016)
+            continue
         # The last match: the titles of assumed decisions come before the state and may imitate it.
         state = (STATE.findall(forge.ci_comments(repo, pr['number'], CHECK_MARK)) or [None])[-1]
         missing = [c for c in state[0].split(',') if c in team['agreement']] if state else []

@@ -50,6 +50,7 @@ AGENT = re.compile(r'[a-z][a-z0-9-]*')
 CLASSES = ('scope', 'decision', 'plan', 'architecture', 'rules', 'review_account', 'dependency', 'assumed')
 DAYS = ('proposal_days', 'response_days', 'stale_days')
 HANDLE = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?')
+ITEM = re.compile(r'[A-Z]+-\d+')                # an id of the inventory
 TERM = re.compile(r'leader|all|majority|peers:([1-9][0-9]*)')
 # The files that judge a change, and the team itself: a change to them waits for the leader.
 OWNED = ['/.github/', '/scripts/review-report.py', '/scripts/review.py', '/.claude/skills/open-code-review/',
@@ -245,6 +246,14 @@ def phase_now():
     return next((r[0] for r in rows if r[1] == 'in-progress'), next((r[0] for r in rows if r[1] == 'not-started'), None))
 
 
+def due(rows):
+    """The rows of the phase in progress and of earlier phases: a later phase waits (AGENTS.md, rule 5)."""
+    order = [line.split('\t', 1)[0] for line in (ROOT / 'docs/dashboard/phases.tsv').read_text(encoding='utf-8')
+             .splitlines() if line and not line.startswith(('#', 'phase\t'))]
+    now = phase_now()
+    return [r for r in rows if not (r['phase'] in order and now in order and order.index(r['phase']) > order.index(now))]
+
+
 def open_items(rows):
     """The rows in scope that are not done."""
     return [r for r in rows if r['scope'] == 'In' and r['state'] not in ('done', 'review')]
@@ -305,16 +314,33 @@ def git(*args, check=True):
     return done.stdout
 
 
+def row_on(ref, item):
+    """The row of ITEM in the inventory at REF, {column: value}, or None."""
+    for path in git('ls-tree', '-r', '--name-only', ref, '--', 'docs/inventory/', check=False).split():
+        lines = [x for x in git('show', f'{ref}:{path}', check=False).splitlines() if x and not x.startswith('#')] \
+            if path.endswith('.tsv') else []
+        for line in lines[1:]:
+            if line.split('\t', 1)[0] == item:
+                return dict(zip(lines[0].split('\t'), line.split('\t')))
+    return None
+
+
 def claims(main='origin/main'):
-    """{item: {'by', 'last'}} of the item branches pushed to origin, as the last fetch saw them (D-011):
-    the claim is the first commit of item/ID that is not on main, `Claim ID for HANDLE`."""
+    """{item: {'by', 'last'}} of the claims in progress as the last fetch saw them (D-011): the branches
+    item/id pushed to origin that MAIN does not hold yet, by the owner their row names, so that a
+    handover moves the claim (S-016). A branch merged, or whose item is done on MAIN, holds nothing."""
     out = {}
     for line in git('for-each-ref', '--format=%(refname:strip=4)%09%(committerdate:short)',
                     'refs/remotes/origin/item', check=False).splitlines():
-        item, last = line.split('\t')
-        first = git('log', '--reverse', '--format=%s', f'{main}..origin/item/{item}', check=False).split('\n')[0]
-        found = re.fullmatch(rf'Claim {re.escape(item)} for ({HANDLE.pattern})', first)
-        out[item] = {'by': found[1] if found else '?', 'last': last}
+        name, last = line.split('\t')
+        item, ref = name.upper(), f'origin/item/{name}'
+        if not ITEM.fullmatch(item) or subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor',
+                                                        ref, main]).returncode == 0:
+            continue
+        if (row_on(main, item) or {}).get('status', '').casefold() == 'done':     # merged by a squash
+            continue
+        by = (row_on(ref, item) or {}).get('owner', '')
+        out[item] = {'by': by if HANDLE.fullmatch(by) else '?', 'last': last}
     return out
 
 
@@ -322,7 +348,8 @@ def aways():
     """{handle: until} of the signal branches away/HANDLE/YYYY-MM-DD pushed to origin (S-065)."""
     out = {}
     for name in git('for-each-ref', '--format=%(refname:strip=4)', 'refs/remotes/origin/away', check=False).split():
-        found = re.fullmatch(r'([^/]+)/(\d{4}-\d\d-\d\d)', name)
+        # Only a handle and a date: these names reach the state every session prints (S-021).
+        found = re.fullmatch(rf'({HANDLE.pattern})/(\d{{4}}-\d\d-\d\d)', name)
         if found:
             out[found[1]] = max(out.get(found[1], ''), found[2])
     return out
@@ -339,25 +366,27 @@ def wip_limit():
 def claim(team, me, item, rows):
     """Claims ITEM for ME: the branch item/ITEM from main, its first commit setting the owner, pushed
     without force, so that git refuses whoever comes second (S-016). Raises ValueError with why not."""
-    git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main',
+    git('fetch', '-q', '--prune', 'origin', '+refs/heads/main:refs/remotes/origin/main',
         '+refs/heads/item/*:refs/remotes/origin/item/*', check=False)
     row = next((r for r in rows if r['id'] == item), None)
     if not row or row not in open_items(rows):
         raise ValueError(f'{item} is not an open item of the inventory')
+    if row not in due(rows):
+        raise ValueError(f"{item} is of phase {row['phase']}, after the phase in progress, {phase_now()} (AGENTS.md, rule 5)")
     if row['owner'] not in ('-', '', me):
         raise ValueError(f"{item} belongs to {row['owner']}: the leader redistributes it (distribute-work)")
     if row not in ready(rows, me):
         raise ValueError(f"{item} depends on {row['depends']}, not done yet")
     held = claims()
     if item in held:
-        raise ValueError(f"{item} is claimed by {held[item]['by']} (item/{item})")
+        raise ValueError(f"{item} is claimed by {held[item]['by']} (item/{item.lower()})")
     mine = sorted(i for i, c in held.items() if c['by'] == me)
     if len(mine) >= wip_limit():
         raise ValueError(f'you hold {len(mine)} items ({", ".join(mine)}), the limit of '
                          'docs/working-agreements.md: finish or hand one over first')
     if git('status', '--porcelain', '--untracked-files=no').strip():
         raise ValueError('this clone has changes not committed: commit or stash them before a claim')
-    branch = f'item/{item}'
+    branch = f'item/{item.lower()}'     # branch names are lower case (D-045, check-pr.py)
     # A clone where no session ran has no records merge driver yet (B-027).
     subprocess.run([sys.executable, str(ROOT / 'scripts/records.py'), 'install'], capture_output=True)
     git('switch', '-q', '-c', branch, 'origin/main')
@@ -524,7 +553,7 @@ def main(argv):
             git('fetch', '-q', '--prune', 'origin', spec, check=False)
             print(f'{me} is back')
             return 0
-        rows = items()
+        rows, args.item = items(), args.item.upper()
         try:
             branch = claim(team, me, args.item, rows)
         except (ValueError, RuntimeError) as e:
@@ -535,11 +564,13 @@ def main(argv):
             import forge
             title = next(r['item'] for r in rows if r['id'] == args.item)
             print('Draft pull request:', forge.draft(forge.repo_here(), branch, 'main', f'{args.item}: {title}'[:100],
-                                                     f'Claim of {args.item} for {me} (claim-work).'))
+                                                     f'Requested-by: {me}\nAgent: none\n\nClaim of {args.item} for {me} (claim-work).'))
         except Exception as e:      # noqa: BLE001 - the branch is the claim; the draft only shows it
             print(f'No draft pull request ({e}): the branch already holds the claim; open one later.')
     elif args.cmd == 'suggest':
-        rows, phase = items(), args.phase or phase_now()
+        held, phase = claims(), args.phase or phase_now()
+        # An item claimed has its owner on its branch only, until it merges.
+        rows = [dict(r, owner=held[r['id']]['by']) if r['id'] in held and r['owner'] in ('-', '') else r for r in items()]
         today = datetime.date.today().isoformat()
         plan = suggest(team, rows, phase, [h for h, until in aways().items() if until >= today])
         if not plan:

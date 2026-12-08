@@ -201,8 +201,8 @@ def queue_lines(team, me, today, rows, main='origin/main'):
     away = {h: u for h, u in away.items() if u >= today.isoformat()}
     out = []
     if me:
-        mine = [r for r in teams.ready(rows, me) if r['owner'] == me and r['id'] not in held]
-        free = [r for r in teams.ready(rows) if r['id'] not in held]
+        mine = [r for r in teams.due(teams.ready(rows, me)) if r['owner'] == me and r['id'] not in held]
+        free = [r for r in teams.due(teams.ready(rows)) if r['id'] not in held]
         if mine:
             out.append(f'Your next item: {mine[0]["id"]} {short(mine[0]["item"])} (claim-work)'
                        + (f'; {len(mine) - 1} more of yours ready' if len(mine) > 1 else '') + '.')
