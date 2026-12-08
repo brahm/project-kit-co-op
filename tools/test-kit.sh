@@ -797,6 +797,16 @@ gate 'git push && gh pr create --fill' || fail 'the gate blocked a reviewed chan
 echo 'y = 1' >>src_review.py && git commit -qam 'A fix after the review'
 must_fail 'a change made after its review' 'no code review recorded' gate 'gh pr create'
 has "$(python3 scripts/review.py check 2>&1)" 'warning'
+# The CI (checks.yml) fails where the hook only reminds: on the commit of the pull request, not the merge.
+must_fail 'the CI on a change made after its review' 'no code review recorded' \
+    python3 scripts/review.py check --strict --base main --head HEAD
+python3 scripts/review.py check --strict --base main --head HEAD~1 || fail 'the CI refused a reviewed commit'
+git checkout -q HEAD~1 && echo 'z = 2' >>src_review.py   # the working tree does not count with --head
+python3 scripts/review.py check --strict --base main --head HEAD || fail 'the CI read the working tree'
+git checkout -q src_review.py && git checkout -q review-test
+must_fail 'the CI with a base that does not exist' 'could not run' \
+    python3 scripts/review.py check --strict --base nowhere --head HEAD
+has "$(cat .github/workflows/checks.yml)" 'review.py check --strict --base "origin/$BASE" --head "$HEAD"'
 python3 scripts/dashboard.py --no-prs --out "$WORK/site/review.html" >/dev/null
 python3 - "$WORK/site/review.html" <<'PYR'
 import re, sys

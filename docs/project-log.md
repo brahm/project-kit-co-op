@@ -33,6 +33,24 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: the review gate in the CI (S-005, B-006)
+
+- `checks.yml` of the template and of this repository gains a step that
+  fails a pull request whose code has no review recorded, or whose last
+  review left a critical or high finding open. It runs `review.py check
+  --strict` on the pull request's own commit (`--head`), since the CI
+  checks out a merge commit, and a mistake of the check fails it instead
+  of letting it pass. It is a step of the job that `setup-github.sh`
+  already requires, so no ruleset changes its list.
+- The same job now runs `team.py check`, `security.py check` and
+  `brain.py check`, as `check-all.sh` does (B-006). This repository's
+  copy leaves `team.py` out until its kit takes the template of 0.2.0.
+- The local hooks keep refusing `gh pr create` without a review: in
+  Claude Code a hook that lets the command through shows nothing to the
+  agent. Brahm chose to keep the refusal (D-044), so S-005 is done.
+- B-005 (the kit test as a required check here) waits for S-003, the
+  protection of `main`, which writes the ruleset.
+
 ### 2026-12-07: the team, team.toml and team.py (S-001, S-002)
 
 - The template has `docs/team.toml`, as the plan drew it, plus an
@@ -337,6 +355,22 @@ project kit on the same repository.
 - Nothing was left behind.
 
 ## Decisions, with their reasons and consequences
+
+### D-044: the local review gate keeps refusing (2026-12-08)
+
+**Decision.** The hooks of the agents keep refusing `gh pr create` and
+`gh pr ready` while the change has no code review recorded. The step of
+`checks.yml` that fails such a pull request is the guarantee D-012
+asks for.
+
+**Why.** S-005 and D-012 said the local hooks only warn. In Claude Code
+a hook that lets the command through shows nothing to the agent, so a
+warning there would be the same as no gate, and the agent would learn
+of the missing review only when the CI failed. Brahm chose to keep the
+refusal, which was the recommendation.
+
+**Consequences.** D-012 holds for the guarantee: the CI decides. The
+review gate is the one local hook that still blocks. S-005 is done.
 
 ### D-043: "owner" means the leader (2026-12-07, assumed)
 

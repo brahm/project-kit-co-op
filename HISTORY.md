@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.2.0 (unreleased)
 
+* Added: The checks of a pull request fail when its code has no review
+  recorded, or one left a critical or high finding open
+  (`review.py check --strict`); they also check the team, the security
+  register and the Second Brain, as `check-all.sh` does (#12).
 * Added: `docs/team.toml`, who is in the project, who leads it and who
   agrees to each class of change, and `scripts/team.py`, which checks
   it, says who the collaborator of a session is and who must agree, and
