@@ -42,6 +42,13 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
         with:
           python-version: "3.12"
+      # When each merged pull request was opened, kept from one build to the next so the
+      # pace asks the service only for the new ones (B-049); only main writes this cache.
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25   # v5.1.0
+        with:
+          path: .git/coop-kit
+          key: coop-kit-pace-${{ github.run_id }}
+          restore-keys: coop-kit-pace-
       - name: Build the page
         run: |
           git fetch -q origin kit-data:refs/remotes/origin/kit-data || true   # the history the CI records

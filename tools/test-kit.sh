@@ -774,7 +774,7 @@ assert "secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != ''
 # B-021: the model runs only when the change differs from the one the last review saw.
 assert "id: review\n        if: steps.key.outputs.present == 'true' && steps.same.outputs.skip != 'true'" in wf, 'the model runs again on the same change'
 # S-019, S-020: the fingerprint covers all the model reads; no inline Python imports from the checkout.
-assert 'git patch-id --verbatim <.review/change.diff' in wf and not re.search(r'python3 (?!-I)(-c|- )', wf), 'the skip of the review'
+assert 'python3 -I "$RUNNER_TEMP/review.py" print .review/change.diff' in wf and not re.search(r'python3 (?!-I)(-c|- )', wf), 'the skip of the review'
 step = wf[wf.index('id: same'):wf.index('name: Review the change')]
 pathlib.Path('.same.py').write_text(
     '\n'.join(l[10:] for l in step[step.index("<<'PY'\n") + 7:step.index('\n          PY\n')].splitlines()), encoding='utf-8')
@@ -1629,6 +1629,13 @@ git checkout -qb bia/moved && for f in f g; do printf 'def %s():\n' $f; seq 1 8 
     && git add prog.py && git commit -qm 'Two functions' || fail 'the file of two functions'
 sed -i '6a\    b = 1' prog.py && in_f=$(print_) && git checkout -q -- prog.py && sed -i '16a\    b = 1' prog.py \
     && [ "$(print_)" != "$in_f" ] || fail 'a line moved to another function kept the review'
+# S-027: and so is the same line moved within one function, to a block with the same context.
+{ echo 'def h():'; for i in 1 2; do seq 1 8 | sed 's/^/    a = /'; done; } >prog.py && sed -i '6a\    b = 1' prog.py \
+    && in_1=$(print_) && { echo 'def h():'; for i in 1 2; do seq 1 8 | sed 's/^/    a = /'; done; } >prog.py \
+    && sed -i '14a\    b = 1' prog.py && [ "$(print_)" != "$in_1" ] || fail 'a line moved within its function kept the review'
+# The CI's fingerprint of the diff the model reads comes from the same code.
+git diff origin/main >"$WORK/change.diff" && [[ "$(python3 -I scripts/review.py print "$WORK/change.diff")" =~ ^[0-9a-f]{40}$ ]] \
+    || fail 'the fingerprint of a diff file'
 git checkout -q -- prog.py && git checkout -q bia/notes && git branch -qD bia/moved
 has "$(cat changes/*.md)" 'Notes of ana' && has "$(cat changes/*.md)" 'Notes of bia'
 has "$(cat docs/log/*.md)" 'notes of ana' && has "$(cat docs/log/*.md)" 'notes of bia'
@@ -1766,6 +1773,10 @@ has "$out" 'Pull request: https://github.com/ana/crew/pull/9' && has "$(cat "$WO
 git -C "$WORK/crew.git" for-each-ref --format='%(refname)' 'refs/heads/plan/distribute-p2-*' | grep -q . || fail 'the branch of a distribution'
 # B-045: a second give-back of the same item is not refused by the branch of the first.
 sleep 1 && crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py give-back F-002 >/dev/null || fail 'a second give-back'
+# B-050: not while the pull request of the first one is open.
+cp "$WORK/crew-gh/open" "$WORK/open.kept" && printf '{"number": 12, "title": "Give F-002 back", "url": "https://github.com/ana/crew/pull/12", "author": "bia", "opened": "2026-12-08", "draft": false, "head": "%s", "own": true}\n' "$gb" >>"$WORK/crew-gh/open"
+must_fail 'a give-back already proposed' 'pull request #12 already proposes it' crew bia env COOP_KIT_MEMBER=bia python3 scripts/team.py give-back F-002
+cp "$WORK/open.kept" "$WORK/crew-gh/open"
 # The local dashboard: on 127.0.0.1, a token, its own Host and Origin, the action run as the person would.
 must_fail 'the local dashboard in a CI' 'runs on the computer of a person' crew ana env CI=true COOP_KIT_MEMBER=ana python3 scripts/dashboard.py --serve
 # The test itself may run in a CI, which --serve refuses: the server is started without its variable.

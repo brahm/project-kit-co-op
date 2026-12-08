@@ -429,11 +429,22 @@ def claim(team, me, item, rows):
     return branch
 
 
-def propose(me, owners, branch, title, why):
-    """Writes OWNERS on BRANCH, new from origin/main in a worktree of its own, pushes it and opens a
-    pull request (moving an owner is the plan class, a first owner none); the address, or the branch
-    when no pull request could be opened.
+def propose(me, owners, prefix, title, why):
+    """Writes OWNERS on a branch PREFIX-time, new from origin/main in a worktree of its own, pushes it
+    and opens a pull request (moving an owner is the plan class, a first owner none); the address, or
+    the branch when no pull request could be opened. Refused while a pull request of PREFIX is open
+    (B-050); the time lets the next one follow a merged or closed one (B-045).
     The clone the person works in is not touched. Raises ValueError with why not."""
+    try:
+        import forge
+        open_one = next((p for p in forge.open_prs(forge.repo_here(), 'main')
+                         if p.get('head', '').startswith(prefix + '-')), None)
+    except Exception:           # noqa: BLE001 - without the service, git refuses nothing either
+        open_one = None
+    if open_one:
+        raise ValueError(f"pull request #{open_one['number']} already proposes it ({open_one['url']}): "
+                         'change or close it first')
+    branch = f"{prefix}-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"
     git('fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main')
     with tempfile.TemporaryDirectory() as tmp:
         tree = pathlib.Path(tmp) / 'tree'
@@ -473,9 +484,7 @@ def give_back(team, me, item):
         raise ValueError(f"{item} belongs to {row['owner']}: they or the leader give it back")
     if item in claims():
         raise ValueError(f'{item} is claimed (item/{item.lower()}): hand it over in its pull request (handoff-work)')
-    # A time in the name: the service keeps the branch of an earlier give-back (B-045).
-    stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-    return propose(me, {item: '-'}, f'plan/give-back-{item.lower()}-{stamp}', f'Give {item} back',
+    return propose(me, {item: '-'}, f'plan/give-back-{item.lower()}', f'Give {item} back',
                    f"{item} goes back to the items without an owner; {row['owner']} held it.")
 
 
@@ -678,9 +687,8 @@ def main(argv):
                 print(not_member(), file=sys.stderr)
                 return 1
             slug = re.sub(r'[^a-z0-9._-]+', '-', str(phase).lower()).strip('-')
-            stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
             try:
-                print('Pull request:', propose(me, plan, f'plan/distribute-{slug}-{stamp}', f'Distribute the items of {phase}',
+                print('Pull request:', propose(me, plan, f'plan/distribute-{slug}', f'Distribute the items of {phase}',
                                                'The owners of team.py suggest (distribute-work):\n\n'
                                                + '\n'.join(f'- {i}: {h}' for i, h in plan.items())))
             except (ValueError, RuntimeError) as e:
