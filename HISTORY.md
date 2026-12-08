@@ -9,6 +9,9 @@ skill).
 
 ## Changes in 0.6.0 (unreleased)
 
+* Added: In a team, the dashboard has a Distribution view: the agent's
+  suggestion, the board of the phase by owner and the pages of drafts and
+  proposals on the service (S-067, B-011) (#48).
 * Added: In a team, the Today view of the dashboard shows "Now in the team",
   the Team sign and a "Who is looking" filter of "Your turn" (S-066) (#47).
 * Fixed: `forge.py` reads the repository from the origin remote before it

@@ -126,8 +126,11 @@ def opened(repo, pr):
 
 
 def open_prs(repo, base):
-    """The open pull requests into the branch BASE: number, title, url, author, opened (YYYY-MM-DD), draft."""
-    jq = '.[] | {number, title, url: .html_url, author: .user.login, opened: .created_at[:10], draft}'
+    """The open pull requests into the branch BASE: number, title, url (its page on the service),
+    author, opened (YYYY-MM-DD), draft, head (the name of its branch) and own (that branch is in
+    this repository, not in a fork)."""
+    jq = ('.[] | {number, title, url: .html_url, author: .user.login, opened: .created_at[:10], draft, '
+          'head: .head.ref, own: (.head.repo.full_name == .base.repo.full_name)}')
     out = _run(['api', '-X', 'GET', f'repos/{repo}/pulls', '-f', 'state=open', '-f', f'base={base}',
                 '-f', 'per_page=100', '--paginate', '--jq', jq])
     return [json.loads(line) for line in out.splitlines() if line.strip()]

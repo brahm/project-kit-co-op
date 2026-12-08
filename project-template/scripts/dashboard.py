@@ -160,6 +160,19 @@ LABELS = {
         'tm-session': 'Last session', 'tm-session-none': 'none recorded', 'tm-free': 'Ready without an owner',
         'tm-free-say': 'Claim item {id} for me.', 'tm-lead': 'leads',
         'who-label': 'Who is looking', 'who-all': 'Everyone',
+        'v-board': 'Distribution', 'tn-open': 'Open #{n} to approve it',
+        'bd-h': ('{n} ready item has no owner.', '{n} ready items have no owner.'), 'bd-h-none': 'Every ready item has an owner.',
+        'bd-h-over': ' {who} has more work than days to do it.', 'bd-k': 'phase {phase}',
+        'sg-title': "The agent's suggestion", 'sg-k': 'team.py suggest, by area, load and capacity',
+        'sg-lede': 'Who takes each item without an owner: a whole area goes to the member with the least work per day of capacity, and nobody away takes anything. The leader accepts it, or changes it, in a pull request.',
+        'sg-none': 'Every open item of the phase has an owner.', 'sg-to': 'to',
+        'sg-say': 'Distribute the items like this: {plan}.',
+        'bo-title': 'Who does what', 'bo-k': 'the open items of the phase by owner',
+        'bo-lede': 'One column per member and one for the items without an owner. The load is the open items against the days a week each one has (docs/team.toml).',
+        'bo-free': 'Without an owner', 'bo-load': ('{n} item · {d} days a week', '{n} items · {d} days a week'),
+        'bo-over': 'more than the others', 'bo-claimed': 'claimed', 'bo-draft': 'draft', 'bo-waits': 'waits for {ids}',
+        'bo-empty': 'Nothing open.', 'bo-take': 'Claim item {id} for me.', 'bo-back': 'Give item {id} back: set its owner to - in a pull request.',
+        'bo-move': 'Redistribute item {id} (distribute-work).',
         'sg-trust': 'Trust', 'sg-toreview': 'Something to review', 'sg-good': 'Good',
         'sg-trust-text': 'Items done with nothing left to review.', 'sg-tests': 'Last tests: {v}.',
         'sg-tests-none': 'No test run recorded yet.', 'sg-trust-l': 'See what backs the quality',
@@ -458,6 +471,19 @@ LABELS = {
         'tm-session': 'Última sessão', 'tm-session-none': 'nenhuma registrada', 'tm-free': 'Prontos sem dono',
         'tm-free-say': 'Reserve o item {id} para mim.', 'tm-lead': 'lidera',
         'who-label': 'Quem está olhando', 'who-all': 'Todos',
+        'v-board': 'Distribuição', 'tn-open': 'Abrir o #{n} para aprovar',
+        'bd-h': ('{n} item pronto está sem dono.', '{n} itens prontos estão sem dono.'), 'bd-h-none': 'Todo item pronto tem dono.',
+        'bd-h-over': ' {who} tem mais trabalho do que dias para fazê-lo.', 'bd-k': 'fase {phase}',
+        'sg-title': 'Sugestão do agente', 'sg-k': 'team.py suggest, por área, carga e capacidade',
+        'sg-lede': 'Quem pega cada item sem dono: uma área inteira vai para quem tem menos trabalho por dia de capacidade, e quem está ausente não pega nada. O líder aceita, ou muda, num pull request.',
+        'sg-none': 'Todo item aberto da fase tem dono.', 'sg-to': 'para',
+        'sg-say': 'Distribua os itens assim: {plan}.',
+        'bo-title': 'Quem faz o quê', 'bo-k': 'os itens abertos da fase por dono',
+        'bo-lede': 'Uma coluna por pessoa e uma para os itens sem dono. A carga são os itens abertos contra os dias por semana de cada um (docs/team.toml).',
+        'bo-free': 'Sem dono', 'bo-load': ('{n} item · {d} dias por semana', '{n} itens · {d} dias por semana'),
+        'bo-over': 'mais que os outros', 'bo-claimed': 'reservado', 'bo-draft': 'rascunho', 'bo-waits': 'espera {ids}',
+        'bo-empty': 'Nada aberto.', 'bo-take': 'Reserve o item {id} para mim.', 'bo-back': 'Devolva o item {id}: dono - num pull request.',
+        'bo-move': 'Redistribua o item {id} (distribute-work).',
         'sg-trust': 'Confiança', 'sg-toreview': 'Há o que rever', 'sg-good': 'Boa',
         'sg-trust-text': 'Itens prontos sem nada a rever.', 'sg-tests': 'Últimos testes: {v}.',
         'sg-tests-none': 'Nenhum teste registrado ainda.', 'sg-trust-l': 'Ver o que garante a qualidade',
@@ -948,9 +974,11 @@ def load_waits(repo, use_github, today, days=30):
     return found[0], found[1], team['agreement'].get('stale_days', 2)
 
 
-def load_team(today, items, stale_days):
+def load_team(today, items, stale_days, repo='', use_github=False):
     """In a team of two or more (S-066): each member with the items they claim, the date they return,
-    their last session and their next ready item, and the ready items nobody owns; None for one."""
+    their last session and their next ready item, and the ready items nobody owns; for the
+    Distribution view (S-067), the open items of the phase with their owner, the agent's suggestion
+    and the page of each claim's draft; None for one."""
     try:
         import agreement
         import sessions
@@ -976,7 +1004,22 @@ def load_team(today, items, stale_days):
         members.append({'handle': h, 'claims': mine, 'away': away.get(h, ''), 'next': nxt,
                         'session': to_day(started[:10]), 'leads': h == team['leader']})
     free = [r for r in teams.due(teams.ready(items)) if r['owner'] in ('-', '') and r['id'] not in held]
-    return {'members': members, 'free': free, 'leader': team['leader']}
+    # An item claimed has its owner on its branch only, until it merges (as team.py suggest reads it).
+    owned = [dict(r, owner=held[r['id']]['by']) if r['id'] in held and r['owner'] in ('-', '') else r for r in items]
+    phase = teams.phase_now()
+    plan = teams.suggest(team, owned, phase, list(away)) if phase else {}
+    drafts = {}
+    if repo and use_github and held:
+        try:
+            import forge
+            drafts = {pr['head'][len('item/'):].upper(): pr['url'] for pr in forge.open_prs(repo, 'main')
+                      if pr.get('own') and pr.get('head', '').startswith('item/')}   # a fork's branch claims nothing
+        except (ImportError, RuntimeError, ValueError, KeyError) as e:
+            print(f'warning: the drafts of the claims are unknown ({e})', file=sys.stderr)
+    for m in members:
+        m['days'] = next(x.get('days_per_week', 5) for x in team['member'] if x['handle'] == m['handle'])
+    return {'members': members, 'free': free, 'leader': team['leader'], 'phase': phase, 'held': held,
+            'open': [r for r in teams.open_items(owned) if r['phase'] == phase], 'plan': plan, 'drafts': drafts}
 
 
 def load_prs(repo, use_github):
@@ -1384,7 +1427,8 @@ def prepare(c):
         c.turn.append({'kind': t['tn-agree'].format(n=w['number'], who=esc(', '.join(w['who']))), 'tone': 'warn',
                        'title': esc(w['title']),
                        'text': t['tn-agree-text'].format(classes=esc(', '.join(w['missing'])), days=w['days']),
-                       'phrase': t['tn-agree-say'].format(n=w['number']), 'who': list(w['who'])})
+                       'phrase': t['tn-agree-say'].format(n=w['number']), 'who': list(w['who']),
+                       'url': w.get('url', ''), 'n': w['number']})
 
 
 # ---------------------------------------------------------- the view "Today"
@@ -1481,7 +1525,7 @@ def team_sign(c, sign):
     free = len(c.team['free'])
     text = t.pl('sg-team-free', free) if free else t['sg-team-none-free']
     return sign(t['sg-team'], status, t['sg-team-active'].format(a=len(people) - away, b=len(people)), text,
-                '#dk-now', t['sg-team-l'])
+                '#dk-board', t['sg-team-l'])
 
 
 def team_now_block(c):
@@ -1641,6 +1685,8 @@ def turn_block(c):
         o.append('<div class="turns">' + ''.join(
             f'<article class="turn" data-who="{esc(" ".join(x["who"]))}">{k(x["kind"], x["tone"])}<h3>{x["title"]}</h3>'
             f'<p class="mut">{x["text"]}</p>'
+            + (f'<a class="jump" href="{esc(x["url"])}">{t["tn-open"].format(n=x["n"])}</a>'
+               if x.get('url', '').startswith('https://') else '')
             + say(t, x['phrase']) + '</article>' for x in c.turn) + '</div>')
     o.append('</section>')
     return '\n'.join(o)
@@ -1741,6 +1787,67 @@ def view_today(c):
             + progress(c) + signs(c) + '</div></div>' + since_band(c) + (team_now_block(c) if c.team else now_block(c))
             + turn_block(c) + work_block(c)
             + '</section>')
+
+
+# ------------------------------------------------------ the view "Distribution"
+
+def over_capacity(c):
+    """The members whose open items per day of capacity pass half again the team's mean, with more than one."""
+    load = {m['handle']: sum(1 for r in c.team['open'] if r['owner'] == m['handle']) for m in c.team['members']}
+    ratio = {m['handle']: load[m['handle']] / m['days'] for m in c.team['members'] if m['days']}
+    mean = sum(ratio.values()) / len(ratio) if ratio else 0
+    return load, {h for h, r in ratio.items() if load[h] > 1 and r > 1.5 * mean}
+
+
+def view_board(c):
+    """Distribution (S-067, D-029): the agent's suggestion on top, the board of the phase by owner below."""
+    t, team = c.t, c.team
+    names = {i['id']: i for i in c.items}
+    done = {i['id'] for i in c.items if i['state'] in ('done', 'review')}
+    load, over = over_capacity(c)
+    free = len(team['free'])
+    line = (t.pl('bd-h', free) if free else t['bd-h-none']) + (
+        t['bd-h-over'].format(who=esc(', '.join(sorted(over)))) if over else '')
+    o = [f'<section class="view" id="dk-board"><div class="hero"><div class="wrap hero-in"><div class="hero-main">'
+         f'{k(t["v-board"] + " · " + t["bd-k"].format(phase=esc(team["phase"] or "-")))}<h1>{line}</h1></div></div></div>']
+    w = o.append
+    w('<section class="blk wrap" id="dk-suggest">' + head(t, t['sg-title'], t['sg-k'], t['sg-lede']))
+    if team['plan']:
+        w('<ul class="free plan">' + ''.join(
+            f'<li><b class="m">{esc(i)}</b> {esc(names[i]["item"])} <span class="mut small">· {esc(names[i]["area"])}</span> '
+            f'{t["sg-to"]} <b>{esc(h)}</b></li>' for i, h in team['plan'].items()) + '</ul>')
+        w(say(t, t['sg-say'].format(plan=', '.join(f'{i} {t["sg-to"]} {h}' for i, h in team['plan'].items()))))
+    else:
+        w(f'<p class="empty">{t["sg-none"]}</p>')
+    w('</section>')
+
+    w('<section class="blk wrap" id="dk-people">' + head(t, t['bo-title'], t['bo-k'], t['bo-lede']) + '<div class="board">')
+    columns = [(m['handle'], m) for m in team['members']] + [('-', None)]
+    for handle, m in columns:
+        rows = [r for r in team['open'] if (r['owner'] == handle if m else r['owner'] in ('-', ''))]
+        w(f'<div class="col" data-who="{esc(handle)}"><div class="col-h"><h3>{esc(handle) if m else t["bo-free"]}</h3>')
+        if m:
+            w(f'<span class="mut small">{t.pl("bo-load", load[handle], d=m["days"])}</span>'
+              + (chip(t['bo-over'], 'warn') if handle in over else '')
+              + (chip(t['tm-away'].format(date=esc(m['away'])), 'warn') if m['away'] else ''))
+        w('</div>')
+        for r in rows:
+            waits = [d.strip() for d in r['depends'].split(',') if d.strip() not in ('', '-') and d.strip() not in done]
+            held = r['id'] in team['held']
+            url = team['drafts'].get(r['id'], '')
+            phrase = (t['bo-take'].format(id=r['id']) if not m and not waits else
+                      t['bo-back'].format(id=r['id']) if m and not held else t['bo-move'].format(id=r['id']) if m else '')
+            w(f'<article class="card"><p><b class="m">{esc(r["id"])}</b> {esc(r["item"])}</p><p>'
+              + chip(esc(t[r['state']]), TONE[r['state']])
+              + (' ' + chip(t['bo-claimed'], 'info') if held else '')
+              + (f' <a href="{esc(url)}">{t["bo-draft"]}</a>' if url.startswith('https://') else '')
+              + (f' <span class="mut small">{t["bo-waits"].format(ids=esc(", ".join(waits)))}</span>' if waits else '')
+              + '</p>' + (say(t, phrase) if phrase else '') + '</article>')
+        if not rows:
+            w(f'<p class="mut">{t["bo-empty"]}</p>')
+        w('</div>')
+    w('</div></section></section>')
+    return '\n'.join(o)
 
 
 # ------------------------------------------------ the view "Scope and decisions"
@@ -2539,11 +2646,12 @@ def render(c):
          f'<div class="brand"><b>{esc(c.cfg["title"])}</b>'
          + (f'<span>{md(c.goals["summary"])}</span>' if c.goals['summary'] else '')
          + f'</div><nav aria-label="{t["views"]}">'
-         + ''.join(f'<a class="tab" href="#dk-{key}">{t["v-" + key]}</a>' for key in ('today', 'scope', 'cost'))
+         + ''.join(f'<a class="tab" href="#dk-{key}">{t["v-" + key]}</a>'
+                   for key in ('today', 'board', 'scope', 'cost') if key != 'board' or c.team)
          + f'</nav><a href="#" id="dk-theme" role="button" data-label="{t["theme"]}" data-auto="{t["theme-auto"]}" '
          f'data-light="{t["theme-light"]}" data-dark="{t["theme-dark"]}">{t["theme"]}: {t["theme-light"]}</a>'
          '</div></header><main>',
-         view_today(c), view_scope(c), view_cost(c), '</main><footer class="wrap">',
+         view_today(c), view_board(c) if c.team else '', view_scope(c), view_cost(c), '</main><footer class="wrap">',
          f'<p class="foot">{t["sources"]}'
          + (f' <a href="https://github.com/{esc(c.cfg["repo"])}">{esc(c.cfg["repo"])}</a>.' if c.cfg.get('repo') else '')
          + (f' <a href="{esc(c.cfg["site"])}">{esc(c.cfg["site"])}</a>' if c.cfg.get('site') else '') + '</p>']
@@ -2693,8 +2801,14 @@ body { margin: 0; background: var(--bg); }
 .mate { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; display: flex;
         flex-direction: column; gap: 10px; }
 .free { margin: 10px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.plan { margin: 20px 0 16px; }
 .dk [hidden] { display: none !important; }
 .who { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; }
+.board { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 16px; }
+.col { display: flex; flex-direction: column; gap: 12px; }
+.col-h { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex;
+        flex-direction: column; gap: 8px; }
 .turns { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
 .turn { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; display: flex;
   flex-direction: column; gap: 10px; }
@@ -3052,7 +3166,7 @@ def main():
         prs=prs, prs_source=prs_source, waits=waits, waited=waited, stale_days=stale_days, changes=changes, decisions=decisions, goals=load_goals(), reviews=reviews,
         history=recorded + [row],           # the page always shows today as the last point, recorded or not
         assumed=[d for d in decisions if 'assumed' in d['status'].lower()],
-        team=load_team(today, items, stale_days),
+        team=load_team(today, items, stale_days, cfg.get('repo', ''), not args.no_prs),
         sessions=load_sessions(tz, today), marks=ponytail.shortcuts(ROOT), security=security_data(today),
         show_cost=cfg.get('show_cost', True),
         # A critical or high finding left open in the last review holds the merge.
