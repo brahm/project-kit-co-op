@@ -37,11 +37,12 @@ python3 scripts/brain.py check
 
 step 'Pages: links, ids and the decision log'
 python3 scripts/decisions.py index --check
+python3 scripts/fragments.py check
 python3 scripts/check-docs.py
 
-# Fails while the dashboard was not recorded, or the change has no line in
-# HISTORY.md and no entry in the project log. Run this script once the
-# records are written.
+# Fails while the change has no line in HISTORY.md or changes/, and no
+# entry in the project log or docs/log/. Run this script once the records
+# are written.
 step 'Records of the set of tasks'
 python3 scripts/check-records.py
 

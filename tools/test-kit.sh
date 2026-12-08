@@ -300,9 +300,21 @@ sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inv
 ! python3 scripts/check-records.py 2>&1 | grep -q 'not recorded' || fail 'a change asked to record the dashboard'
 must_fail 'a change without its HISTORY line' 'HISTORY.md has no line' python3 scripts/check-records.py
 must_fail 'a change without its project log entry' 'docs/project-log.md has no entry' python3 scripts/check-records.py
-echo '* Changed: F-003 is done.' >>HISTORY.md
-printf '\n### 2026-11-16: F-003\n\n- F-003 is done.\n' >>docs/project-log.md
+# S-011: the records as fragments, each in a file of its own; then folded.
+echo '* Changed: F-003 is done.' >changes/2026-11-16-f-003.md
+printf '### 2026-11-16: F-003\n\n- F-003 is done.\n' >docs/log/2026-11-16-f-003.md
 python3 scripts/check-records.py
+echo 'F-003 is done.' >changes/bad.md
+must_fail 'a HISTORY fragment without its prefix' 'changes/bad.md: each line starts with' python3 scripts/fragments.py check
+rm changes/bad.md
+python3 scripts/fragments.py log >/dev/null && python3 scripts/fragments.py history 0.1.0 --date 2026-11-16 >/dev/null \
+    || fail 'folding the fragments'
+[ ! -e changes/2026-11-16-f-003.md ] && [ ! -e docs/log/2026-11-16-f-003.md ] || fail 'a folded fragment was kept'
+has "$(sed -n '/^## Timeline/,/^###/p' docs/project-log.md)" '### 2026-11-16: F-003'
+[ "$(grep -m1 '^## ' HISTORY.md)" = '## Changes in 0.1.0 (2026-11-16)' ] || fail 'the release is not the first section of HISTORY.md'
+has "$(sed -n '/^## Changes in 0.1.0/,$p' HISTORY.md)" 'The project rules, the documentation skeleton'
+must_fail 'a release with nothing in it' 'nothing to release' python3 scripts/fragments.py history 0.2.0
+python3 scripts/check-records.py >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the folded records'
 # Pages that stopped agreeing.
 cp docs/goals.md "$WORK/goals.md"
 echo 'See [the plan](missing-page.md) and D-999.' >>docs/goals.md
@@ -1221,11 +1233,11 @@ case "$*" in
 esac
 SH
 chmod +x "$WORK/crew-gh/bin/gh"
-work() {  # work PERSON LINE: a branch of PERSON that changes LINE of app.txt and adds to HISTORY.md and the log
+work() {  # work PERSON LINE: a branch of PERSON that changes LINE of app.txt and writes its HISTORY and log fragments
     (cd "$WORK/$1" && git checkout -qb "$1/notes" && sed -i "$2s/\$/ by $1/" app.txt \
-        && sed -i "s/^## Changes since 0.0.0 (unreleased)\$/&\n\n* Added: Notes of $1 (#1)./" HISTORY.md \
-        && sed -i "s/^## Timeline\$/&\n\n### 2026-12-08: notes of $1\n\n- What $1 wrote./" docs/project-log.md \
-        && git commit -qam "Add the notes of $1" && git push -q origin "$1/notes")
+        && echo "* Added: Notes of $1 (#1)." >"changes/2026-12-08-$1-notes.md" \
+        && printf '### 2026-12-08: notes of %s\n\n- What %s wrote.\n' "$1" "$1" >"docs/log/2026-12-08-$1-notes.md" \
+        && git add changes docs/log && git commit -qam "Add the notes of $1" && git push -q origin "$1/notes")
 }
 work ana 2 && work bia 18
 # Bia's pull request asks for Ana, the leader: no approval yet, then hers.
@@ -1243,9 +1255,10 @@ before=$(print_)
 git fetch -q origin && git merge -q --no-edit origin/main || fail 'the records of two people conflict'
 # Taking main changed the file both touched, not Bia's change: her review still stands.
 [ "$(print_)" = "$before" ] || fail 'the review fingerprint moved with a merge of main'
-has "$(cat HISTORY.md)" 'Notes of ana' && has "$(cat HISTORY.md)" 'Notes of bia'
-has "$(cat docs/project-log.md)" 'notes of ana' && has "$(cat docs/project-log.md)" 'notes of bia'
-python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null || fail 'the joined records'
+has "$(cat changes/*.md)" 'Notes of ana' && has "$(cat changes/*.md)" 'Notes of bia'
+has "$(cat docs/log/*.md)" 'notes of ana' && has "$(cat docs/log/*.md)" 'notes of bia'
+python3 scripts/team.py check >/dev/null && python3 scripts/check-docs.py >/dev/null && python3 scripts/fragments.py check >/dev/null \
+    || fail 'the joined records'
 # S-010: two decisions at once. Ana pushes D-004; Bia's next id sees it on the remote.
 decide() {  # decide ID TEXT: the page of a decision, and the index
     printf '# %s: a test\n\n| Date | Status | Proposed by | Pull request |\n| --- | --- | --- | --- |\n| 2026-12-08 | Current | - | - |\n\n**Decision.** %s\n' \
@@ -1255,12 +1268,12 @@ decide() {  # decide ID TEXT: the page of a decision, and the index
     && git push -q origin ana/decide)
 [ "$(python3 scripts/ids.py next D --fetch)" = D-005 ] || fail 'the next id ignores a pushed branch'
 # Bia took D-004 before Ana pushed: check names the clash, renumber moves her row and its citations.
-decide D-004 'Bia decides' && sed -i 's/Notes of bia (#1)/Notes of bia, after D-004 (#1)/' HISTORY.md
+decide D-004 'Bia decides' && sed -i 's/Notes of bia (#1)/Notes of bia, after D-004 (#1)/' changes/2026-12-08-bia-notes.md
 must_fail 'an id taken on another branch' 'D-004 is also new on origin/ana/decide' python3 scripts/ids.py check
 python3 scripts/ids.py renumber D-004 "$(python3 scripts/ids.py next D)" >/dev/null && python3 scripts/decisions.py index >/dev/null \
     || fail 'renumber'
 [ -f docs/decisions/D-005.md ] && [ ! -e docs/decisions/D-004.md ] || fail 'renumber leaves the page of the decision'
-has "$(cat docs/decisions.md)" '| D-005 | 2026-12-08 | Bia decides' && has "$(cat HISTORY.md)" 'after D-005'
+has "$(cat docs/decisions.md)" '| D-005 | 2026-12-08 | Bia decides' && has "$(cat changes/2026-12-08-bia-notes.md)" 'after D-005'
 python3 scripts/ids.py check >/dev/null || fail 'the clash after renumber'
 cd "$WORK"
 echo 'ok'

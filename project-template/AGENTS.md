@@ -189,11 +189,11 @@ them lags.
 20. **Dashboard.** The CI records it after the merge. If the project
     publishes it elsewhere, republish it at the same address, as
     [docs/dashboard/README.md](docs/dashboard/README.md) says.
-21. **Project log.** Add an entry to [docs/project-log.md](docs/project-log.md):
-    what was done and changed, each decision with its reason and
-    consequences, and what was left undone.
-22. **History.** Add one short line per change to [HISTORY.md](HISTORY.md),
-    under "Changes since" the last release, prefixed `Added:`, `Changed:`,
+21. **Project log.** Write the entry of the set of tasks in a file of
+    [docs/log/](docs/log/README.md): what was done and changed, each
+    decision with its reason and consequences, and what was left undone.
+22. **History.** Add one short line per change in a file of
+    [changes/](changes/README.md), prefixed `Added:`, `Changed:`,
     `Fixed:` or `Removed:`, with its pull request.
 
 ## When something goes wrong

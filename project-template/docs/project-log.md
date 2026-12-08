@@ -7,7 +7,8 @@ project page. Each decision has its own page, with its reason and its
 consequences, in [docs/decisions](decisions.md).
 
 **This is a living document.** Whoever closes a set of tasks adds an entry
-to [the timeline](#timeline). See [Keeping this log](#keeping-this-log).
+to [the timeline](#timeline), through [docs/log/](log/README.md). See
+[Keeping this log](#keeping-this-log).
 
 Dates are the owner's local dates ({{TIMEZONE}}).
 
@@ -42,10 +43,12 @@ Dated.
 This log is one of the documents updated throughout the project, with the
 inventory, the backlog register, the dashboard and HISTORY.md.
 
-1. At the end of each set of tasks, add an entry to the timeline: the
-   date, what was delivered with its pull requests, and what was left
-   undone and where it went. Add the same changes, one short line each, to
-   [HISTORY.md](../HISTORY.md).
+1. At the end of each set of tasks, write its entry of the timeline in a
+   file of [docs/log/](log/README.md): the date, what was delivered with
+   its pull requests, and what was left undone and where it went. The
+   same changes, one short line each, go in a file of
+   [changes/](../changes/README.md) for HISTORY.md. The entries are
+   folded into the timeline when a phase closes.
 2. A decision goes in its own page of `docs/decisions/`, with its reason
    in the owner's words where they exist and its consequences
    (`record-decision`). Never rewrite an old page to fit a new decision:

@@ -33,6 +33,25 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: the HISTORY and the log as fragments (S-011, #23)
+
+- A set of tasks now writes its HISTORY lines in `changes/NAME.md` and
+  its log entry in `docs/log/NAME.md`, named by the date and the branch.
+  `.gitattributes` already joined the two files when git merges, but
+  GitHub's merge button does not read it, and two pull requests that
+  added at the same place showed a conflict. Separate files have none.
+- New `scripts/fragments.py`: `check` refuses a malformed fragment (in
+  `check-all.sh` and the CI), `log` folds the entries into the timeline
+  at the close of a phase, and `history VERSION` writes a release from
+  them, taking in the lines of a section still headed "(unreleased)" so
+  that a project's existing history is kept.
+- `check-records.py` takes a fragment for its record. `brain.py`,
+  `check-docs.py`, `ids.py` and the review fingerprint treat the
+  fragments as they treat the records. Rules 21 and 22, `close-task-set`,
+  `close-phase`, the pull request form and the READMEs say where to write.
+- Nothing left undone. This repository moves to fragments with its other
+  records when S1 closes (S-050).
+
 ### 2026-12-08: the dashboard recorded by the CI (S-013, #22)
 
 - A pull request no longer runs `dashboard.py --record`. After each

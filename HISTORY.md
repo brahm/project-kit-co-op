@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.3.0 (unreleased)
 
+* Changed: A pull request writes its HISTORY lines in a file of
+  `changes/` and its project log entry in a file of `docs/log/`, so two
+  pull requests open at once never conflict on them.
+  `scripts/fragments.py` checks them, folds the log entries into the
+  timeline when a phase closes and the HISTORY lines into a release
+  (#23).
 * Changed: No pull request records the dashboard any more: after each
   merge into `main`, the job `record` of `checks.yml` records it on the
   branch `kit-data`, which only the CI writes, and `dashboard.py` reads
