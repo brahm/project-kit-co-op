@@ -16,6 +16,9 @@ Usage:
   scripts/team.py remove HANDLE                  a member leaves (not the leader, nor the payer)
   scripts/team.py leader HANDLE                  another member leads the team
   scripts/team.py payer [HANDLE]                 whose account pays the automatic review, or name it
+  scripts/team.py suggest [--phase P] [--write]  who takes each open item of the phase that has no
+                                                 owner, by area, capacity and dependencies; --write
+                                                 puts it in the column `owner` of the inventory
   scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader and,
                                                  in a team, the deputy
 
@@ -221,6 +224,74 @@ def add(team, handle, language=None, timezone=None):
     write(old[:at] + entry + old[at:] if at >= 0 else old.rstrip('\n') + '\n\n' + entry)
 
 
+def items():
+    """The rows of the inventory, with `track` and `state`, read by the dashboard's loaders."""
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import dashboard
+    cfg = tomllib.loads((dashboard.HERE / 'config.toml').read_text(encoding='utf-8'))
+    return dashboard.load_items(cfg.get('tracks', {'main': 'Main'}))
+
+
+def phase_now():
+    """The phase in progress in docs/dashboard/phases.tsv, else the first not started, else None."""
+    rows = [line.split('\t') for line in (ROOT / 'docs/dashboard/phases.tsv').read_text(encoding='utf-8').splitlines()
+            if line and not line.startswith(('#', 'phase\t'))]
+    return next((r[0] for r in rows if r[1] == 'in-progress'), next((r[0] for r in rows if r[1] == 'not-started'), None))
+
+
+def open_items(rows):
+    """The rows in scope that are not done."""
+    return [r for r in rows if r['scope'] == 'In' and r['state'] not in ('done', 'review')]
+
+
+def ready(rows, handle=None):
+    """The open rows whose dependencies are done, that have no owner, or belong to HANDLE."""
+    done = {r['id'] for r in rows if r['state'] in ('done', 'review')}
+    return [r for r in open_items(rows)
+            if r['owner'] in ('-', '', handle) and all(d.strip() in done for d in r['depends'].split(',')
+                                                     if d.strip() not in ('', '-'))]
+
+
+def suggest(team, rows, phase):
+    """{id: handle} for the open rows of PHASE with no owner: each area of the inventory, a front,
+    goes whole to the member with the least work per day of capacity (days_per_week, 5 by default),
+    the areas that others depend on first."""
+    days = {m['handle']: m.get('days_per_week', 5) for m in team['member']}
+    load = dict.fromkeys(days, 0)
+    for r in open_items(rows):
+        if r['phase'] == phase and r['owner'] in load:
+            load[r['owner']] += 1
+    free = [r for r in open_items(rows) if r['phase'] == phase and r['owner'] in ('-', '')]
+    needed = {d.strip() for r in rows for d in r['depends'].split(',')}
+    fronts = {}
+    for r in free:
+        fronts.setdefault(r['area'], []).append(r)
+    order = sorted(fronts.values(), key=lambda f: (not any(r['id'] in needed for r in f), -len(f), f[0]['id']))
+    out = {}
+    for front in order:
+        who = min(days, key=lambda h: ((load[h] + len(front)) / days[h], h))
+        load[who] += len(front)
+        out.update({r['id']: who for r in front})
+    return out
+
+
+def set_owners(owners):
+    """Writes OWNERS ({id: handle}) in the column `owner` of the inventory files."""
+    for path in sorted((ROOT / 'docs/inventory').glob('*.tsv')):
+        lines = path.read_text(encoding='utf-8').splitlines(keepends=True)
+        head = next(i for i, line in enumerate(lines) if not line.startswith('#'))
+        col = lines[head].rstrip('\n').split('\t').index('owner')
+        changed = False
+        for i in range(head + 1, len(lines)):
+            cells = lines[i].rstrip('\n').split('\t')
+            if cells[0] in owners and cells[col] != owners[cells[0]]:
+                cells[col] = owners[cells[0]]
+                lines[i] = '\t'.join(cells) + '\n'
+                changed = True
+        if changed:
+            path.write_text(''.join(lines), encoding='utf-8')
+
+
 def write(new):
     """Writes NEW as team.toml once it passes the check; raises ValueError with its problems."""
     found = problems(tomllib.loads(new))
@@ -319,6 +390,9 @@ def main(argv):
     sub.add_parser('remove').add_argument('handle')
     sub.add_parser('leader').add_argument('handle')
     sub.add_parser('payer').add_argument('handle', nargs='?')
+    g = sub.add_parser('suggest')
+    g.add_argument('--phase')
+    g.add_argument('--write', action='store_true')
     c = sub.add_parser('codeowners')
     c.add_argument('--write', action='store_true')
     args = p.parse_args(argv)
@@ -338,6 +412,19 @@ def main(argv):
     elif args.cmd == 'add' and canon(team, args.handle) in handles(team):
         print(f'{args.handle} is already a member')
         return 0
+    elif args.cmd == 'suggest':
+        rows, phase = items(), args.phase or phase_now()
+        plan = suggest(team, rows, phase)
+        if not plan:
+            print(f'Phase {phase}: no open item without an owner.')
+            return 0
+        names = {r['id']: r for r in rows}
+        for i, h in plan.items():
+            print(f"{i}\t{h}\t{names[i]['area']}: {names[i]['item'][:70]}")
+        if args.write:
+            set_owners(plan)
+            print('The owners are written in docs/inventory: a pull request of the plan class.')
+        args.write = False         # the inventory, not CODEOWNERS
     elif args.cmd == 'payer' and not args.handle:
         print(payer(team))
     elif args.cmd in ('add', 'remove', 'leader', 'payer'):

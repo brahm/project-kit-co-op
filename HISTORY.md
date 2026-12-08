@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.5.0 (unreleased)
 
+* Added: The skills `split-work` and `distribute-work`, and `team.py
+  suggest`, which proposes who takes each open item of a phase by area,
+  capacity and dependencies; moving an item that has an owner is the
+  `plan` class (S-063, S-064) (#41).
+* Added: `docs/working-agreements.md`: the size of a pull request, the
+  time to review and the items in progress per person (S-021) (#41).
 * Added: `coop-kit member add|remove|leader|payer LOGIN` changes the team
   in `docs/team.toml` and `.github/CODEOWNERS` for a pull request, asks
   whose account pays the automatic review when the second member joins,
