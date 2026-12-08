@@ -18,10 +18,10 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
-| D-045 | 2026-12-08 | The name of a branch is free inside lower case letters, digits, `.`, `_`, `-` and `/`, and not `main`; a prefix per person or per item is the team's choice, not a check | Current (assumed, not contested) |
+| D-046 | 2026-12-08 | `docs/team.toml` holds no contact information of a person: a member is a handle, a language and a time zone, `team.py check` refuses any other field, and the collaborator of a session is known by `COOP_KIT_MEMBER` or the login of the service's CLI | Current |
+| D-045 | 2026-12-08 | The name of a branch is free inside lower case letters, digits, `.`, `_`, `-` and `/`, and not `main`; a prefix per person or per item is the team's choice, not a check | Current |
 | D-044 | 2026-12-08 | The local hooks keep refusing a pull request whose code has no review recorded; the required check in the CI is the guarantee (D-012), and the refusal stays because, in Claude Code, a hook that lets the command through shows the agent nothing | Current |
-| D-043 | 2026-12-07 | The rules and the skills keep the word "owner": one sentence of the template's `AGENTS.md` and of the user-level rules says that the owner is the leader of `docs/team.toml` and that a report goes to whoever asked, instead of replacing the word in every page | Current (assumed, not contested) |
-| D-042 | 2026-12-07 | A member of `docs/team.toml` may give an `email`, git's `user.email`, as the third way to know who the collaborator of a session is, after `COOP_KIT_MEMBER` and the login of the service's CLI | Current (assumed, not contested) |
+| D-043 | 2026-12-07 | The rules and the skills keep the word "owner": one sentence of the template's `AGENTS.md` and of the user-level rules says that the owner is the leader of `docs/team.toml` and that a report goes to whoever asked, instead of replacing the word in every page | Current |
 | D-041 | 2026-12-07 | Before 1.0.0 the version of the Co-op kit moves one minor step per phase: a phase's changes go under the next minor version in HISTORY.md, unreleased, which docs/kit.md of the template takes at the phase's first change, and the version gets its date when the phase closes; K0 closes as 0.1.0, S0 builds 0.2.0, and 1.0.0 is the release after the pilot | Current |
 | D-040 | 2026-12-07 | Project Kit Co-op is a fork of the original Project Kit at 1.23.1: its files are its own from then on, in the mould of the original and with the records of this project at the root, no new version of the original is taken, and nothing goes back to it as a routine; the branch upstream/project-kit stays as the record of what was imported | Current |
 | D-039 | 2026-12-08 | When both kits are on one machine, the rules and skills of the user are the original's: the Co-op kit takes its own rules out of a file that has the original's, does not add its skills there, and counts the defaults of either kit | Current |
@@ -58,6 +58,7 @@ it. Rule 3 of [AGENTS.md](../AGENTS.md) draws the line.
 
 | Id | Date | Decision | Status |
 | --- | --- | --- | --- |
+| D-042 | 2026-12-07 | A member of `docs/team.toml` may give an `email`, git's `user.email`, as the third way to know who the collaborator of a session is, after `COOP_KIT_MEMBER` and the login of the service's CLI | Replaced by D-046 |
 | D-034 | 2026-12-07 | The repository becomes the source of the kit in the mould of the original (`project-template`, `install.sh`, `user-level`, `desktop`, `tools`, `site`, `assets`), imported from Project Kit 1.22.0 as one commit on a branch that follows the original, one commit per version, so that each new version arrives by merge and the history of commits and pull requests of the original stays out; the records of this project and the installed kit that runs it stay at the root | Replaced by D-040 |
 | D-036 | 2026-12-07 | No pull request and no version is opened until the owner approves the plan for development | Replaced by D-038 |
 | D-010 | 2026-12-02 | The repository of this project is in pt-BR; whatever is taken to brahm/project-kit is translated to English | Replaced by D-032 |

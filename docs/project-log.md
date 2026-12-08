@@ -496,6 +496,26 @@ project kit on the same repository.
 
 ## Decisions, with their reasons and consequences
 
+### D-046: no contact in the team file (2026-12-08)
+
+**Decision.** `docs/team.toml` holds no contact information of a
+person. A member is a handle, a language and a time zone; `team.py
+check` refuses any other field. It replaces D-042.
+
+**Why.** Brahm: "por segurança eu prefiro não expor nenhuma informação
+de contato".
+
+**What followed.** `team.py who` no longer compares git's `user.email`:
+the session is the member named by `COOP_KIT_MEMBER`, or the login of
+the service's CLI. The `email` line left the template's `team.toml`.
+
+**Consequences.** A collaborator who is neither signed in to the
+service's CLI nor sets `COOP_KIT_MEMBER` is not known to the scripts;
+`team.py who` says which of the two to do. No project had an e-mail in
+its file yet, so nothing is migrated.
+
+D-043 and D-045 were confirmed by Brahm on the same day.
+
 ### D-045: the name of a branch (2026-12-08, assumed)
 
 **Decision.** The CI checks only that a branch is not `main` and is
@@ -926,6 +946,9 @@ S5. Replaced by D-030 on 2026-12-07.
 
 Decisions that replaced earlier ones, and the rework each caused.
 
+- **D-042 by D-046 (2026-12-08).** The e-mail of a member, assumed in
+  S0, left before any project used it. It cost a few lines of `team.py`,
+  its test and the spec.
 - **D-004 and D-001 by D-030 (2026-12-07).** The team mode inside the
   original became a kit of its own. I had assumed the opposite on
   2026-12-02 and built the plan on it for five days. It cost a new

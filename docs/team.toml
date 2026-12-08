@@ -9,7 +9,6 @@ leader = "brahm"
 handle = "brahm"             # the login on the repository service
 language = "pt-BR"   # the language of this person's reports
 timezone = "America/Sao_Paulo"
-# email = "name@example.com"      # optional: git's user.email, to know who the session is
 
 # Who gives the agreement, per class of change. `leader` is the leader,
 # who also counts when they are the author; `all` is all the others;

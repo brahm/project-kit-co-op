@@ -229,8 +229,8 @@ cp "$WORK/team.toml" docs/team.toml
 python3 scripts/team.py agreement scope --author ana --approved '' || fail 'a team of one waits for someone'
 has "$(python3 scripts/team.py agreement review_account --author ana)" 'nobody else'
 # A team of three, led by ana.
-printf '\n[[member]]\nhandle = "%s"\nlanguage = "en"\ntimezone = "UTC"\nemail = "%s@example.invalid"\n' \
-    bia bia caio Caio | cat "$WORK/team.toml" - >docs/team.toml
+printf '\n[[member]]\nhandle = "%s"\nlanguage = "en"\ntimezone = "UTC"\n' \
+    bia caio | cat "$WORK/team.toml" - >docs/team.toml
 python3 scripts/team.py check >/dev/null
 agrees() { python3 scripts/team.py agreement "$1" --author "$2" --approved "$3"; }
 agrees scope ana '' || fail 'the leader as author agrees to the scope'
@@ -240,12 +240,14 @@ agrees scope bia ana && agrees scope caio ana,bia || fail 'the leader, or all th
 agrees dependency bia caio && ! agrees dependency bia bia || fail 'one peer, never the author'
 ! agrees review_account ana bia && agrees review_account ana bia,caio || fail 'all the others decide the account'
 has "$(python3 scripts/team.py agreement scope --author bia)" 'the leader (ana), or all the others (ana, caio)'
-# Who the session is: the variable, then the e-mail; a stranger is refused.
+# Who the session is: the variable, else the login of the service; a stranger is refused.
 has "$(COOP_KIT_MEMBER=bia python3 scripts/team.py who)" bia
 must_fail 'a stranger in the variable' 'no member' env COOP_KIT_MEMBER=zed python3 scripts/team.py who
 mkdir -p "$WORK/nogh" && printf '#!/bin/sh\nexit 1\n' >"$WORK/nogh/gh" && chmod +x "$WORK/nogh/gh"   # not signed in
-has "$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.email GIT_CONFIG_VALUE_0=caio@Example.invalid \
-       PATH="$WORK/nogh:$PATH" python3 scripts/team.py who)" caio
+must_fail 'a session not signed in' 'no member' env PATH="$WORK/nogh:$PATH" python3 scripts/team.py who
+# No contact of a person in the file (D-046).
+printf 'email = "caio@example.invalid"\n' >>docs/team.toml
+must_fail 'an e-mail in team.toml' 'email is not a field of a member' python3 scripts/team.py check
 cp "$WORK/team.toml" docs/team.toml
 # Adding a member: the leader's language and time zone, a second time skipped, no way out of a TOML string.
 has "$(python3 scripts/team.py add bia)" 'bia added'

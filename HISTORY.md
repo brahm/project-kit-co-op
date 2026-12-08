@@ -9,6 +9,9 @@ skill).
 
 ## Changes in 0.2.0 (2026-12-08)
 
+* Removed: `docs/team.toml` holds no contact of a person: the optional
+  `email` of a member is gone, and `team.py check` refuses any field but
+  the handle, the language and the time zone (#19).
 * Fixed: Taking `main` into a pull request no longer loses its code
   review: the fingerprint of a change leaves out the context, the hashes
   and the line numbers that a merge moves (#19).

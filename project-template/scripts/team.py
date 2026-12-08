@@ -16,8 +16,8 @@ Usage:
   scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader
 
 The collaborator of a session is the variable COOP_KIT_MEMBER, otherwise
-the login of the service's CLI (scripts/forge.py), otherwise the member
-whose `email` is git's user.email. A policy is `leader`, `all`,
+the login of the service's CLI (scripts/forge.py). The file holds no
+contact of a person (D-046). A policy is `leader`, `all`,
 `majority` or `peers:N`, or two of them joined by " or ": the leader also
 counts when they are the author, and the author never counts as one of
 the others. A policy with nobody to ask, as in a team of one, holds.
@@ -26,13 +26,13 @@ import argparse
 import os
 import pathlib
 import re
-import subprocess
 import sys
 import tomllib
 import zoneinfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEAM = ROOT / 'docs/team.toml'
+MEMBER_KEYS = {'handle', 'language', 'timezone'}
 CLASSES = ('scope', 'decision', 'plan', 'architecture', 'rules', 'review_account', 'dependency', 'assumed')
 DAYS = ('proposal_days', 'response_days', 'stale_days')
 HANDLE = re.compile(r'[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?')
@@ -59,6 +59,9 @@ def problems(team):
             out.append(f"handle '{h}' appears more than once")
             continue
         seen.append(h)
+        # No contact of a person in the repository (D-046): an e-mail or a phone has no field.
+        for key in sorted(set(m) - MEMBER_KEYS):
+            out.append(f"member '{h}': {key} is not a field of a member (handle, language, timezone)")
         try:
             zoneinfo.ZoneInfo(m.get('timezone', ''))
         except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
@@ -149,10 +152,8 @@ def who(team):
         if login in handles(team):
             return login
     except (ImportError, RuntimeError):
-        pass   # no CLI or not signed in: the e-mail decides
-    email = subprocess.run(['git', '-C', str(ROOT), 'config', 'user.email'],
-                           capture_output=True, text=True).stdout.strip().lower()
-    return next((m['handle'] for m in team['member'] if email and m.get('email', '').lower() == email), None)
+        pass   # no CLI or not signed in
+    return None
 
 
 def add(team, handle, language=None, timezone=None):
@@ -221,7 +222,7 @@ def main(argv):
         me = who(team)
         if not me:
             print('team.py: this session is no member of docs/team.toml: set COOP_KIT_MEMBER, '
-                  'sign in to the service, or add your email to your line', file=sys.stderr)
+                  'or sign in to the service', file=sys.stderr)
             return 1
         print(me)
     elif args.cmd == 'agreement':

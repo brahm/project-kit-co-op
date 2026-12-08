@@ -11,7 +11,7 @@ same file takes a second person without changing format.
 
 - AC-1. The template has `docs/team.toml` with `leader`, one
   `[[member]]` per person (`handle`, the login on the repository
-  service; `language`; `timezone`; and an optional `email`), and an
+  service; `language`; `timezone`; no contact such as an e-mail, D-046), and an
   `[agreement]` table with the policies of the plan: `scope`,
   `decision`, `plan`, `architecture`, `rules`, `review_account`,
   `dependency`, `assumed`, and the days `proposal_days`,
@@ -26,11 +26,12 @@ same file takes a second person without changing format.
   handle is invalid or repeated; a time zone is unknown; a policy is not
   made of `leader`, `all`, `majority` or `peers:N` joined by ` or `; a
   class is missing or unknown; a number of days is not a whole number of
-  zero or more.
+  zero or more; a member has a field other than `handle`, `language`
+  and `timezone`.
 - AC-4. `team.py who` prints the handle of the collaborator of the
   session: `COOP_KIT_MEMBER`, otherwise the login of the service's CLI
-  (through `forge.py`), otherwise the member whose `email` is git's
-  `user.email`. Each must be a member; otherwise it says so and exits 1.
+  (through `forge.py`). Each must be a member; otherwise it says so and
+  exits 1.
 - AC-5. `team.py agreement CLASS --author H` says who must give the
   agreement for a change of that class by H, in words with the handles.
   With `--approved A,B` it exits 0 when those approvals satisfy the
@@ -67,19 +68,19 @@ same file takes a second person without changing format.
 
 `tools/test-kit.sh`: the filled template passes `team.py check`; a step
 breaks the file one way per AC-3 line and expects the message; `who`
-by the variable, by the e-mail, and refused for a stranger; `agreement`
+by the variable, and refused for a stranger or a session not signed in; `agreement`
 on a team of three for each policy, with the author as leader and as
 a peer, and on a team of one; `codeowners` gives the file the installer
 test already checks.
 
 ## Assumptions
 
-- The `email` of a member is optional, and the plan's file had none. It
-  is the third way to find the collaborator of a session (D-042,
-  assumed).
+- A member's line holds no contact: Brahm chose to expose no contact
+  information, so the e-mail of D-042 is gone and the session is known
+  by the variable or the service's login (D-046, which replaces D-042).
 - "The owner" stays the word of the rules and the skills; one sentence
   of `AGENTS.md` says that it means the leader, instead of replacing
-  the word in every page (D-043, assumed).
+  the word in every page (D-043, confirmed by Brahm).
 
 ## Questions for the owner
 
