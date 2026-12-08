@@ -29,4 +29,6 @@ test = "npm test -- contracts/orders"   # the contract test, run from the root
   of the team holds it ([team.toml](../team.toml)).
 
 `scripts/check-contracts.py` checks the folders and, with `--run`, runs
-each test; `scripts/check-all.sh` and the CI run it.
+each test. `scripts/check-all.sh` runs both; the CI's rules job checks
+the folders only, and the project's test job, which installs its
+dependencies, adds `python3 scripts/check-contracts.py --run`.

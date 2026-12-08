@@ -118,7 +118,12 @@ def draft(repo, head, base, title, body, ready=False):
 
 def approve(repo, pr, commit=None):
     """Approves pull request PR as the login of the CLI; the service refuses the author's own. With
-    COMMIT, the approval is of that commit, the one the person saw, and not of one pushed since."""
+    COMMIT, the approval is of that commit, the one the person saw, and is refused when the pull
+    request moved since: an approval of an older commit still counts for its head on the service."""
+    if commit:
+        head = _run(['api', f'repos/{repo}/pulls/{int(pr)}', '--jq', '.head.sha']).strip()
+        if head != commit:
+            raise ForgeError(f'#{int(pr)} has new commits since the page showed it ({head[:12]}): look at them first')
     _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '-f', 'event=APPROVE',
           *(['-f', f'commit_id={commit}'] if commit else [])])
 

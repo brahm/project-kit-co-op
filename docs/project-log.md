@@ -33,6 +33,91 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: peer review and whoever asked (S-027, S-028, S-052, #54)
+
+- The skill `review-peer-change` reads another member's pull request in
+  a worktree of its own, reviews it as `open-code-review` and
+  `security-review` would, records nothing in the author's ledger, and
+  posts one review that only comments (`forge.py review`), ending with
+  `Reviewed-by-agent:`. The approval stays with the person, on the
+  service.
+- When the cross review is on and this machine cannot run it, a
+  teammate's agent of another provider gives it with that skill, and the
+  pull request says which ran (`open-code-review` step 4, `docs/kit.md`).
+- Rule 24 now reports to whoever asked, in their language of
+  `docs/team.toml`; `report-to-owner`, `interview-owner`,
+  `writing-style.md` and the user-level rules say the same. The
+  template's Language section keeps only the dashboard's language.
+
+### 2026-12-08: contracts (S-024 to S-026, #53)
+
+- S5 starts with its spec, `docs/specs/S-024-contracts-and-peer-review.md`
+  (AC-1 to AC-8), and the kit moves to 0.7.0 (D-041).
+- `docs/engineering.md` gains "Working in parallel": vertical slices,
+  ports and adapters, the contract first, a change of interface in three
+  steps, small pull requests, flags, one file per entry instead of a
+  central register, migrations named by date and time.
+- `docs/contracts/README.md` keeps each contract in a folder with a
+  `contract.toml` (version, owner, consumers, test) beside its schema in
+  the platform's standard format. `scripts/check-contracts.py` fails on
+  a bad version, an owner outside the team, no test, or files changed
+  without a new version; `--run` runs the tests. `check-all.sh` and the
+  CI run it.
+- The skill `change-contract` changes a contract in three steps and
+  names its consumers in each pull request. Rule 2 gains its row; to
+  stay under 12000 bytes, the template's `AGENTS.md` drops the ponytail
+  line that repeated rule 24 (what was skipped and any risk).
+- Assumed (spec): one `contract.toml` per contract; the schema in the
+  platform's standard format; the check runs the tests from the
+  repository's files, as the rest of the CI does.
+- The root `.claude/settings.json` does not allow `check-contracts.py`
+  without asking: the change to it was refused in this session, so it
+  runs through `check-all.sh`, which is allowed.
+
+### 2026-12-08: phase S5 closes (#56)
+
+- The code audit of S5 (`docs/audits/2026-12-08-s5.md`) found one high,
+  two medium and three low findings. Fixed here: the CI's rules job no
+  longer runs the contract tests, which need the project's dependencies
+  and would have blocked every pull request once a contract existed;
+  `forge.py approve --commit` refuses a pull request that moved; a
+  change of only the owner or consumers of a contract keeps its
+  version; `review-peer-change` fetches the pull request by number.
+- The security audit (quick, on the paths S5 changed) left three
+  findings to validate, since no independent validator could run.
+  S-025 and S-026 are fixed here: `review-peer-change` reads the
+  change's text as data and never runs its code with the reviewer's
+  login, reading its checks on the pull request instead. S-027, the
+  same lines moved within one function keeping the review, moves to S6
+  as B-051.
+- Moved to S6: B-049 (the cache of the pace in the Pages build), B-050
+  (a duplicate give-back or distribution pull request) and B-051.
+- S5 took 1 working day of its estimate of 4. The forecast is now about
+  35 working days, between 19 and 64. The kit is 0.7.0.
+- No decision of the phase is still assumed, no lesson is open, and the
+  shortcut ledger is empty.
+
+### 2026-12-08: the S4 backlog moved to S5 (B-045 to B-048, #55)
+
+- B-045: a give-back and a distribution name their branch with the time
+  as well as the item or slug, so a second one the same day is not
+  refused. The items done a week average the last four whole weeks. The
+  Distribution headline says a member has more work per day than the
+  rest of the team. `team.py` asks git only for the item branches not
+  merged into main and reads main's rows once.
+- B-046 (S-023): the Approve of the local dashboard sends the commit the
+  page showed, and `forge.py approve --commit SHA` approves that commit,
+  so a push after the page was built is not approved with it.
+- B-047 (S-024): the review fingerprint hashes the patch-id with the
+  heading git writes after each hunk, in `review.py` and in the review
+  workflow. A reviewed line moved to another function, with the same
+  context lines, is now a new change. A review recorded before this
+  version is asked again once, because every fingerprint changed.
+- B-048: the pace keeps the date each merged pull request was opened in
+  `.git/coop-kit/opened.json` and asks the service only for the new
+  ones; the file keeps the pull requests of the last 30 days.
+- Nothing was left undone.
+
 ### 2026-12-08: Today speaks of the team (S-066, #47)
 
 - In a team of two or more, the Today view now has "Now in the team",

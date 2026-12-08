@@ -58,14 +58,20 @@ def unbumped(base, contracts):
     changed |= set((git('ls-files', '--others', '--exclude-standard', '--', FOLDER) or '').split())
     out = []
     for name, data in contracts.items():
-        if not any(c.startswith(f'{FOLDER}/{name}/') for c in changed):
+        mine = {c for c in changed if c.startswith(f'{FOLDER}/{name}/')}
+        if not mine:
             continue
         before = git('show', f'{merge}:{FOLDER}/{name}/contract.toml')
         if before is None:
             continue                       # a new contract
         try:
-            old = tomllib.loads(before).get('version')
+            was = tomllib.loads(before)
         except tomllib.TOMLDecodeError:
+            continue
+        old = was.get('version')
+        # Who owns or uses the contract is not the contract: a handover changes no version.
+        people = lambda d: {k: v for k, v in d.items() if k not in ('owner', 'consumers')}
+        if mine == {f'{FOLDER}/{name}/contract.toml'} and people(was) == people(data):
             continue
         if old == data.get('version'):
             out.append(f'{name}: its files changed and its version is still {old}: '

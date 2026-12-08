@@ -7,8 +7,16 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.7.0 (unreleased)
+## Changes in 0.7.0 (2026-12-08)
 
+* Fixed: The CI checks the contract folders without running their tests,
+  which need the project's dependencies; a change of only the owner or
+  the consumers keeps a contract's version (S5 audit) (#56).
+* Fixed: `forge.py approve --commit` refuses a pull request with new
+  commits since the page showed it (S5 audit) (#56).
+* Fixed: `review-peer-change` fetches the pull request by number, reads
+  its text as data and never runs its code with the reviewer's login
+  (S-025, S-026) (#56).
 * Fixed: The review fingerprint, in `review.py` and the review workflow,
   joins the heading git names for each hunk, so the same lines moved to
   another function are reviewed again (B-047, S-024) (#55).
