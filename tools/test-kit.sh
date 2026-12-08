@@ -840,6 +840,10 @@ rows = json.loads(sys.argv[1])
 assert [(r['number'], r['state'], r['date']) for r in rows] == [(9, 'open', '2026-12-08'), (8, 'merged', '2026-12-07')], rows
 PY
 must_fail 'a service that refuses' 'forge.py: unexpected' env PATH="$WORK/forge/bin:$PATH" python3 scripts/forge.py --repo ana/acme approvals 8
+# B-044: the repository comes from the origin remote, without the service (whose fake refuses `repo view`).
+git init -q "$WORK/remote-only" && git -C "$WORK/remote-only" remote add origin git@github.com:ana/acme.git
+[ "$(cd "$WORK/remote-only" && PATH="$WORK/forge/bin:$PATH" python3 "$OLDPWD/scripts/forge.py" repo)" = ana/acme ] \
+    || fail 'forge.py repo asks the service when the remote names the repository'
 
 step 'The Second Brain: notes are found, kept well formed and asked for'
 has "$(cat docs/brain/glossary.md)" "Updated: $(date +%F)"

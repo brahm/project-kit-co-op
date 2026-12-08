@@ -24,6 +24,7 @@ refuses it exits 1 with the service's message, which the caller reads.
 import argparse
 import datetime
 import json
+import re
 import subprocess
 import sys
 
@@ -33,6 +34,8 @@ import sys
 CLI = 'gh'
 CI_ACCOUNT = 'github-actions[bot]'
 GITHUB_ACTIONS = 15368                  # the id of the GitHub Actions app
+# https://github.com/OWNER/NAME(.git) or git@github.com:OWNER/NAME(.git), the forms of a GitHub remote.
+REMOTE = re.compile(r'github\.com[:/]([A-Za-z0-9-]+/[A-Za-z0-9._-]+?)(?:\.git)?/?$')
 
 
 class ForgeError(RuntimeError):
@@ -50,7 +53,15 @@ def _run(args, stdin=None, timeout=60):
 
 
 def repo_here():
-    """The owner/name of the repository of the current folder."""
+    """The owner/name of the repository of the current folder: its origin remote, else the CLI."""
+    # The remote answers without the service; `gh repo view` needs its GraphQL API (B-044).
+    try:
+        url = subprocess.run(['git', 'remote', 'get-url', 'origin'], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        url = ''                    # no git: the CLI may still know
+    found = REMOTE.search(url)
+    if found:
+        return found.group(1)
     out = _run(['repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner']).strip()
     if not out:
         raise ForgeError('no repository found here; give it with --repo owner/name')
