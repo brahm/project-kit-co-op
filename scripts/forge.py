@@ -8,6 +8,7 @@ Usage:
   scripts/forge.py login                                the login the service's CLI is signed in as
   scripts/forge.py [--repo R] prs                       the pull requests changed last, as JSON
   scripts/forge.py [--repo R] approvals PR              who approves pull request PR now
+  scripts/forge.py [--repo R] approve PR                approve pull request PR as this login
   scripts/forge.py [--repo R] secret NAME [--set]       exit 0 if the secret exists;
                                                         --set saves standard input as its value
   scripts/forge.py [--repo R] protect NAME --check C... [--approvals N] [--team]
@@ -107,10 +108,15 @@ def comment(repo, pr, marker, body, create=True):
     return 'created'
 
 
-def draft(repo, head, base, title, body):
-    """Opens a draft pull request of HEAD into BASE; its address."""
-    text = json.dumps({'head': head, 'base': base, 'title': title, 'body': body, 'draft': True})
+def draft(repo, head, base, title, body, ready=False):
+    """Opens a draft pull request of HEAD into BASE, or one ready for review with READY; its address."""
+    text = json.dumps({'head': head, 'base': base, 'title': title, 'body': body, 'draft': not ready})
     return _run(['api', '-X', 'POST', f'repos/{repo}/pulls', '--input', '-', '--jq', '.html_url'], stdin=text).strip()
+
+
+def approve(repo, pr):
+    """Approves pull request PR as the login of the CLI; the service refuses the author's own."""
+    _run(['api', '-X', 'POST', f'repos/{repo}/pulls/{int(pr)}/reviews', '-f', 'event=APPROVE'])
 
 
 def opened(repo, pr):
@@ -268,6 +274,7 @@ def main(argv):
     sub.add_parser('prs')
     a = sub.add_parser('approvals')
     a.add_argument('pr', type=int)
+    sub.add_parser('approve').add_argument('pr', type=int)
     s = sub.add_parser('secret')
     s.add_argument('name')
     s.add_argument('--set', action='store_true')
@@ -288,6 +295,9 @@ def main(argv):
             print(json.dumps(prs(repo), indent=1))
         elif args.cmd == 'approvals':
             print('\n'.join(approvals(repo, args.pr)))
+        elif args.cmd == 'approve':
+            approve(repo, args.pr)
+            print(f'#{args.pr} approved')
         elif args.cmd == 'secret' and args.set:
             set_secret(repo, args.name, sys.stdin.read())
         elif args.cmd == 'secret':

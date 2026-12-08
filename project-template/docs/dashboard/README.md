@@ -138,6 +138,19 @@ back, redistribute). A column is marked when its open items per day pass
 half again the team's mean. The approval of a pull request that waits
 for agreement is a link to its page on the service, in "Your turn".
 
+On the computer of a member, `python3 scripts/dashboard.py --serve`
+serves the same page on 127.0.0.1 (`--port`, 8765 by default) and
+prints its address, with a token made for that run. There each action
+is a button that runs what the person would run by hand, as them: take
+(`team.py claim`), give back (`team.py give-back`, a pull request that
+leaves the owner `-`), distribute (`team.py suggest --propose`, a pull
+request from main) and approve (`forge.py approve`). The page is made
+again on each load, and Ctrl-C stops the server. A request without the
+token, from another page (`Origin`) or another name (`Host`) is refused,
+and it does not start in a CI or for someone who is not a member. A pull
+request that only moves owners needs no line in the records; the
+agreement of the `plan` class still holds.
+
 ## The scope and its changes
 
 "What was agreed" quotes [goals.md](../goals.md) and lists the rows
