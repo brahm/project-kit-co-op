@@ -167,7 +167,9 @@ def fingerprint(base, head=None):
         return ''
     # patch-id leaves out line numbers and blob hashes, which a merge of the main branch moves though
     # the change is the same, and keeps the context, so a reviewed line moved in its file is new.
-    done = subprocess.run(['git', '-C', str(ROOT), 'patch-id', '--stable'], input=diff, capture_output=True, text=True)
+    # --verbatim keeps the whitespace too (git 2.39): in Python and YAML, indentation is the program.
+    done = subprocess.run(['git', '-C', str(ROOT), 'patch-id', '--verbatim'], input=diff,
+                          capture_output=True, text=True)
     if done.returncode or not done.stdout.split():
         raise RuntimeError(f'git patch-id: {done.stderr.strip() or "no id"}')
     return done.stdout.split()[0][:16]

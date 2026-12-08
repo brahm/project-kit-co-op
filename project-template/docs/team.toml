@@ -1,10 +1,12 @@
 # Who is in the project, and who gives the agreement for each class of
 # change. The scripts read it (scripts/team.py); a change to it waits for
-# the leader (.github/CODEOWNERS). With one member, the leader is always the
-# author and every policy holds.
+# the leader, or for the deputy when the leader made it (.github/CODEOWNERS).
+# With one member, the leader is always the author and every policy holds.
 
 leader = "{{LEADER}}"
 record_sessions = true            # false: no session of anyone is recorded for the dashboard
+# deputy = ""                     # who approves the leader's own change to .github/, team.toml and the
+                                  # review's files (D-049); by default the first member after the leader
 
 [[member]]
 handle = "{{LEADER}}"             # the login on the repository service

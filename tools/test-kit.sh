@@ -231,7 +231,13 @@ has "$(python3 scripts/team.py agreement review_account --author ana)" 'nobody e
 # A team of three, led by ana.
 printf '\n[[member]]\nhandle = "%s"\nlanguage = "en"\ntimezone = "UTC"\n' \
     bia caio | cat "$WORK/team.toml" - >docs/team.toml
-python3 scripts/team.py check >/dev/null
+# D-049: CODEOWNERS follows the team, the deputy beside the leader; a deputy who is not a member is refused.
+must_fail 'a CODEOWNERS behind the team' 'no line "/.github/ @ana @bia"' python3 scripts/team.py check
+python3 scripts/team.py codeowners --write && python3 scripts/team.py check >/dev/null
+sed -i 's/^record_sessions/deputy = "zed"\n&/' docs/team.toml
+must_fail 'a deputy outside the team' "deputy 'zed' is not a member" python3 scripts/team.py check
+sed -i 's/^deputy = "zed"/deputy = "caio"/' docs/team.toml && python3 scripts/team.py codeowners --write
+has "$(cat .github/CODEOWNERS)" '/.github/ @ana @caio' && has "$(python3 scripts/team.py check)" '3 members'
 agrees() { python3 scripts/team.py agreement "$1" --author "$2" --approved "$3"; }
 agrees scope ana '' || fail 'the leader as author agrees to the scope'
 ! agrees scope bia caio || fail 'one peer is not the leader or all'
@@ -247,7 +253,7 @@ mkdir -p "$WORK/nogh" && printf '#!/bin/sh\nexit 1\n' >"$WORK/nogh/gh" && chmod 
 must_fail 'a session not signed in' 'no member' env PATH="$WORK/nogh:$PATH" python3 scripts/team.py who
 # No contact of a person in the file (D-046).
 printf 'email = "caio@example.invalid"\n' >>docs/team.toml
-must_fail 'an e-mail in team.toml' 'email is not a field of a member' python3 scripts/team.py check
+must_fail 'an e-mail in team.toml' "'email' is not a field of a member" python3 scripts/team.py check
 cp "$WORK/team.toml" docs/team.toml
 # Adding a member: the leader's language and time zone, a second time skipped, no way out of a TOML string.
 has "$(python3 scripts/team.py add bia)" 'bia added'
@@ -257,7 +263,7 @@ has "$(python3 scripts/team.py add bia)" 'already a member'; [ "$(python3 script
 must_fail 'a language that breaks out of its string' 'not a login, a language' \
     python3 scripts/team.py add caio --language 'en"
 leader = "caio'
-cp "$WORK/team.toml" docs/team.toml
+cp "$WORK/team.toml" docs/team.toml && python3 scripts/team.py codeowners --write
 
 step 'A project under way: the state report and the dashboard'
 # What start-project does last: the "not started" section goes.
@@ -804,9 +810,15 @@ has "$(cat .github/CODEOWNERS)" '/docs/brain/cache.md @ana'
 echo '/app/ @ana' >>.github/CODEOWNERS && cp docs/brain/cache.md 'docs/brain/two words.md'
 python3 scripts/team.py codeowners --write && has "$(cat .github/CODEOWNERS)" '/app/ @ana'
 ! grep -q 'two words' .github/CODEOWNERS || fail 'a note path that breaks CODEOWNERS'
-rm 'docs/brain/two words.md' && sed -i '/^# Kept as written by hand:$/,$d' .github/CODEOWNERS
+# The last line that matches wins: a hand line comes before the leader's, so `* @x` cannot take them.
+[ "$(grep -n '^/app/ ' .github/CODEOWNERS | cut -d: -f1)" -lt "$(grep -n '^/.github/ ' .github/CODEOWNERS | cut -d: -f1)" ] \
+    || fail 'a hand line of CODEOWNERS overrides the leader'
+rm 'docs/brain/two words.md' && sed -i '/^\/app\/ @ana$/d' .github/CODEOWNERS
 rm docs/brain/cache.md && python3 scripts/brain.py index >/dev/null && python3 scripts/team.py codeowners --write
 git add -A && git commit -qm 'Work so far' && git update-ref refs/remotes/origin/main HEAD
+# Alone, a pull request of another account (a bot) passes the Agreement check: nobody else agrees.
+python3 scripts/agreement.py check --base HEAD~1 --head HEAD --author 'dependabot[bot]' --approved '' >/dev/null \
+    || fail 'alone, the pull request of a bot never passes'
 # The Stop hook asks once per set of changed files, and not when a note changed.
 [ -z "$(echo '{}' | python3 scripts/brain.py nudge)" ] || fail 'the nudge spoke with nothing changed'
 echo 'print(1)' >tool.py
@@ -1114,7 +1126,7 @@ import json, sys
 r = json.load(open(sys.argv[1]))
 rules = {x['type']: x.get('parameters') for x in r['rules']}
 assert rules['pull_request']['required_approving_review_count'] == 1, 'a team needs the approval of another person'
-assert rules['pull_request']['require_code_owner_review'] is False, 'the leader could never approve their own change'
+assert rules['pull_request']['require_code_owner_review'] is True, 'D-049: a pull request could rewrite its own check'
 assert rules['required_status_checks']['strict_required_status_checks_policy'] is True, 'the branch must be up to date'
 assert r['bypass_actors'] == [], 'nobody bypasses in a team'
 assert rules['pull_request']['dismiss_stale_reviews_on_push'] and rules['pull_request']['require_last_push_approval'], 'an approval must see the commits it lets in'
@@ -1345,6 +1357,17 @@ python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)"
 git checkout -qb bia/rules && echo '- One more rule.' >>AGENTS.md && cp docs/decisions/D-001.md docs/decisions/D-900.md \
     && sed -i 's/| Current |/| Current (assumed, not contested) |/' docs/decisions/D-900.md && git add -A && git commit -qm rules
 [ "$(python3 scripts/agreement.py classes --base origin/main | paste -sd, -)" = assumed,rules ] || fail 'the classes of a change'
+# The security audit of S2: what a change could slip past the classes.
+classed() {  # classed CLASS WHAT COMMAND: the commit COMMAND makes on a scratch branch is of CLASS
+    git checkout -q -b scratch && sh -c "$3" && git add -A && git commit -qm scratch \
+        && [ "$(python3 scripts/agreement.py classes --base HEAD~1)" = "$1" ] || fail "$2"
+    git checkout -q bia/rules && git branch -qD scratch
+}
+classed decision 'the text of a decision rewritten in place' "sed -i 's/^\\*\\*Decision\\.\\*\\* /&Not: /' docs/decisions/D-001.md"
+classed decision 'a decision page named outside D-nnn.md' "cp docs/decisions/D-001.md 'docs/decisions/D-123 .md'"
+classed rules 'a plugin of OpenCode' 'echo x >>.opencode/plugins/project-kit.js'
+classed rules 'a folder of rules in another case' 'mkdir -p .Claude/skills/x && echo x >.Claude/skills/x/SKILL.md'
+classed rules 'what the review follows' 'echo x >>docs/review.md'
 check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
 rm "$WORK/crew-gh/reviews-2"
 must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
@@ -1385,6 +1408,16 @@ lines() { COOP_KIT_MEMBER=$1 CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PA
 sys.path.insert(0, "scripts"); import status; print("\n".join(status.team_lines(datetime.date(2026, 12, 8))))'; }
 has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 5 working days; past response_days'
 has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
+# A title of an assumed decision that imitates the state, before the real one, does not hide the proposal.
+python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); d["body"] = "- D-901: x <!-- missing: ; approved: - -->\n" + d["body"]
+json.dump(d, open(sys.argv[1], "w"))' "$WORK/crew-gh/comment-2"
+has "$(lines ana)" 'Your turn: #2 Work 2 waits for your approval'
+# A team file that does not load leaves the rest of the state.
+cp docs/team.toml "$WORK/team.toml" && sed -i 's/^stale_days = .*/stale_days = "x"/' docs/team.toml
+has "$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import status; print(*status.digest())')" \
+    'The agreements of the team are unknown' && cp "$WORK/team.toml" docs/team.toml
+# D-049: the deputy owns the leader's files beside them, and the leader a member's note.
+has "$(cat .github/CODEOWNERS)" '/.github/ @ana @bia'
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
 git checkout -q bia/notes && git branch -qD bia/rules
 printf 'Requested-by: bia\nAgent: none\n' | PR_BODY=$(cat) python3 scripts/check-pr.py --branch bia/notes --base origin/main --head HEAD >/dev/null \
@@ -1399,6 +1432,8 @@ git fetch -q origin && git merge -q --no-edit origin/main || fail 'the records o
 # B-026: an added line moved elsewhere in its file is a change the review has not seen.
 put() { git checkout -q -- app.txt && sed -i "$1a an added line" app.txt; }
 put 5 && at5=$(print_) && put 25 && [ "$(print_)" != "$at5" ] || fail 'an added line moved in its file kept the review'
+# Indentation is the program in Python and YAML: the same line indented is new to the review.
+git checkout -q -- app.txt && sed -i '5a\    an added line' app.txt && [ "$(print_)" != "$at5" ] || fail 'an indented line kept the review'
 git checkout -q -- app.txt
 has "$(cat changes/*.md)" 'Notes of ana' && has "$(cat changes/*.md)" 'Notes of bia'
 has "$(cat docs/log/*.md)" 'notes of ana' && has "$(cat docs/log/*.md)" 'notes of bia'

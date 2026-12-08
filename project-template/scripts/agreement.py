@@ -57,8 +57,10 @@ import forge      # noqa: E402
 import team as teams  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-RULES = ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/', '.github/', '.opencodereview/', 'scripts/',
-         'docs/team.toml', 'docs/review.toml')
+# Compared case-folded: a checkout on macOS or Windows writes `.Claude/` into `.claude/`.
+RULES = tuple(p.casefold() for p in ('AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.claude/', '.github/', '.opencode/',
+                                     '.pi/', '.opencodereview/', 'scripts/', 'docs/team.toml', 'docs/review.toml',
+                                     'docs/review.md'))
 PLAN = ('docs/roadmap.md', 'docs/dashboard/phases.tsv', 'docs/dashboard/forecast.tsv')
 ARCHITECTURE = ('docs/architecture.md', 'docs/contracts/')
 MANIFESTS = {'package.json', 'pyproject.toml', 'requirements.txt', 'Pipfile', 'Cargo.toml', 'go.mod', 'Gemfile',
@@ -130,17 +132,19 @@ def classes(base, head):
                 found.add('scope')
         elif path == 'docs/goals.md':
             found.add('scope')
-        elif DECISION.fullmatch(path):
-            before, after = old(path), new(path)
-            if after and not before:
-                found.add('assumed' if 'assumed' in status(after).lower() else 'decision')
-            elif status(after) != status(before):          # changed, replaced or deleted
+        elif path.startswith('docs/decisions/'):
+            # A new page is assumed or a decision; any other change, its text included, and any
+            # page named outside D-nnn.md (decisions.py would still index it), is a decision.
+            after = new(path)
+            if DECISION.fullmatch(path) and after and not old(path) and 'assumed' in status(after).lower():
+                found.add('assumed')
+            else:
                 found.add('decision')
         elif path in PLAN:
             found.add('plan')
         elif path.startswith(ARCHITECTURE):
             found.add('architecture')
-        elif path.startswith(RULES):
+        elif path.casefold().startswith(RULES):
             found.add('rules')
             if path == 'docs/team.toml' and PAID_BY.findall(old(path)) != PAID_BY.findall(new(path)):
                 found.add('review_account')
@@ -192,11 +196,12 @@ def waits(repo, team, today, branch='main'):
     of the check left them: number, title, url, author, opened, days, missing and who can move it."""
     found = []
     for pr in forge.open_prs(repo, branch):
-        state = STATE.search(forge.ci_comments(repo, pr['number'], CHECK_MARK))
-        missing = [c for c in state[1].split(',') if c in team['agreement']] if state else []
+        # The last match: the titles of assumed decisions come before the state and may imitate it.
+        state = (STATE.findall(forge.ci_comments(repo, pr['number'], CHECK_MARK)) or [None])[-1]
+        missing = [c for c in state[0].split(',') if c in team['agreement']] if state else []
         if not missing:
             continue
-        approved = [h for h in state[2].split(',') if h and h != '-']
+        approved = [h for h in state[1].split(',') if h and h != '-']
         days = working_days(datetime.date.fromisoformat(pr['opened']), today)
         late = days > team['agreement'].get('response_days', 1)
         found.append({**pr, 'days': days, 'missing': missing,
@@ -276,7 +281,10 @@ def main(argv):
     if args.cmd == 'classes':
         print('\n'.join(classes(args.base, args.head)))
         return 0
-    team = teams.load()
+    try:
+        team = teams.load()
+    except ValueError as e:
+        sys.exit(f'agreement.py: docs/team.toml: {e}')
     alone = len(teams.handles(team)) < 2
     try:
         if args.cmd == 'notice' and not alone:
@@ -300,6 +308,10 @@ def main(argv):
     else:
         sys.exit('agreement.py check: give --pr N or --approved A,B')
     found_verdicts = verdicts(team, found, args.author, approved)
+    if alone:
+        # Alone, there is no one else to agree: every class holds, whoever opened the pull request
+        # (a bot, an outside account), and the ruleset alone guards main, as before a team.
+        found_verdicts = [(c, True, who) for c, _, who in found_verdicts]
     advice = ''
     if args.pr and not alone and not all(ok for _, ok, _ in found_verdicts) \
             and team['leader'] not in (args.author, *approved):

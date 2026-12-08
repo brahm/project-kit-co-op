@@ -7,7 +7,7 @@
 #      Pro or Max plan, made by `claude setup-token`;
 #   2. a ruleset on the default branch: changes arrive by pull request, the
 #      checks `Review`, `Agreement` and those of checks.yml must pass, and a change to
-#      the files of .github/CODEOWNERS waits for the owner. From two
+#      the files of .github/CODEOWNERS waits for an owner it names. From two
 #      members of docs/team.toml on, a pull request also needs the approval
 #      of another person and a branch up to date with main, with no bypass.
 #      A second ruleset, "coop-kit: kit-data", keeps the branch where the CI
@@ -151,7 +151,8 @@ print(len(team.load(pathlib.Path(sys.argv[2]))["member"]))' "$HERE" "$PWD/docs/t
     fi
     if [ "$size" -ge 2 ]; then
         args+=(--approvals 1 --team)
-        team=" and the approval of another person ($size members in docs/team.toml), with no bypass"
+        team=" and the approval of another person ($size members in docs/team.toml), with no bypass;"
+        team+=" a change to the files of CODEOWNERS waits for their owner, or for the leader's, the deputy"
     fi
     if [ "$DRY" = 1 ]; then
         say "would: save the ruleset \"$RULESET_NAME\" requiring: ${CHECKS//$'\n'/; }$team"
@@ -161,7 +162,7 @@ print(len(team.load(pathlib.Path(sys.argv[2]))["member"]))' "$HERE" "$PWD/docs/t
     out=$("${FORGE[@]}" --repo "$REPO" protect "$RULESET_NAME" "${args[@]}" 2>&1) && action=$out || rules_failed "$out"
     [ -n "${RULES_FAILED:-}" ] && return
     say "Ruleset \"$RULESET_NAME\": $action. Changes to the default branch need a pull request"
-    say "  whose checks pass (${CHECKS//$'\n'/; })$team; a change to the files of CODEOWNERS waits for the owner."
+    say "  whose checks pass (${CHECKS//$'\n'/; })${team:-; a change to the files of CODEOWNERS waits for the owner}."
     say '  The branch kit-data, the history of the dashboard, cannot be deleted or rewritten.'
 }
 rules_failed() {

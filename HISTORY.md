@@ -7,8 +7,22 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 0.4.0 (unreleased)
+## Changes in 0.4.0 (2026-12-08)
 
+* Fixed: In a team, a pull request could rewrite the workflow of its own
+  `Agreement` check. Code owner review now stays on, and `docs/team.toml`
+  names a `deputy`, the second owner of the leader's files in
+  `.github/CODEOWNERS` (D-049) (#39).
+* Fixed: The `Agreement` check classes any change to a decision page, the
+  plugins of OpenCode and Pi and `docs/review.md`, compares paths without
+  their case, runs again when the base of a pull request changes, and
+  passes every class in a team of one, whoever opened the pull request (#39).
+* Fixed: The review fingerprint keeps whitespace (`git patch-id
+  --verbatim`), so a line indented after the review needs a new one (#39).
+* Fixed: A team file that does not load no longer blanks the state report;
+  hand-written CODEOWNERS lines come before the generated ones, so they
+  cannot take the leader's files; a state line in a decision title no
+  longer hides a proposal (#39).
 * Fixed: The review fingerprint is the `git patch-id` of the diff with
   its context, so an added line moved in its file needs a new review
   (B-026) (#38).

@@ -163,10 +163,10 @@ def ruleset(name, checks, approvals_needed=0, team=False):
             {'type': 'non_fast_forward'},
             {'type': 'pull_request', 'parameters': {
                 'required_approving_review_count': approvals_needed,
-                # Alone, .github/ and the review's judge wait for the owner. In a
-                # team the leader, the one code owner, could never approve their
-                # own change: another person's approval guards it instead.
-                'require_code_owner_review': not team,
+                # .github/ and the review's judge wait for their owner. In a team
+                # the deputy is their second owner (D-049): otherwise a pull
+                # request could rewrite the workflow of its own Agreement check.
+                'require_code_owner_review': True,
                 # In a team, an approval holds for the commits it saw: a later
                 # push asks for it again, so main only takes what was agreed.
                 'dismiss_stale_reviews_on_push': team,

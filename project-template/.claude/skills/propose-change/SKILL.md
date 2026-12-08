@@ -57,10 +57,10 @@ the scope class and waits for the same agreement.
   pull request; a new push dismisses the approvals already given, so
   ask again.
 - Silence is never agreement. After `response_days` working days with
-  no answer from the leader, the check says so: ask the others that the
-  policy also accepts (`leader or all`: all the others). In a class
-  that only the leader can agree to, tell the owner that the proposal
-  is late.
+  no answer from the leader, run the `Agreement` job again (no event
+  runs it when days pass): ask the others its policy also accepts
+  (`leader or all`: all the others), or, in a class that only the
+  leader can agree to, tell the owner that the proposal is late.
 
 ## 5. Report
 

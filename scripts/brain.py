@@ -127,7 +127,7 @@ def problems_of(note, members=None, owners_file=None):
     if note['owner'] and members is not None and note['owner'] not in members:
         found.append(f'{where}: Owner {note["owner"]!r} is not a member of docs/team.toml')
     elif note['owner'] and owners_file is not None \
-            and f'/{where} @{note["owner"]}' not in owners_file.splitlines():
+            and [f'/{where}', f'@{note["owner"]}'] not in [line.split()[:2] for line in owners_file.splitlines()]:
         found.append(f'{where}: its owner has no line in .github/CODEOWNERS, so a change by someone else '
                      'would not ask for their review: run python3 scripts/team.py codeowners --write')
     if not NAME.fullmatch(note['path'].name):

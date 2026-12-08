@@ -13,7 +13,8 @@ Usage:
   scripts/team.py agreement CLASS --author H [--approved A,B]
                                                  who must agree to a change of CLASS by H;
                                                  with --approved, exit 0 when they did
-  scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader
+  scripts/team.py codeowners [--write]           .github/CODEOWNERS, owned by the leader and,
+                                                 in a team, the deputy
 
 The collaborator of a session is the variable COOP_KIT_MEMBER, otherwise
 the login of the service's CLI (scripts/forge.py). The file holds no
@@ -61,7 +62,7 @@ def problems(team):
         seen.append(h)
         # No contact of a person in the repository (D-046): an e-mail or a phone has no field.
         for key in sorted(set(m) - MEMBER_KEYS):
-            out.append(f"member '{h}': {key} is not a field of a member (handle, language, timezone)")
+            out.append(f"member '{h}': {key!r} is not a field of a member (handle, language, timezone)")
         try:
             zoneinfo.ZoneInfo(m.get('timezone', ''))
         except (zoneinfo.ZoneInfoNotFoundError, ValueError, TypeError):
@@ -70,13 +71,15 @@ def problems(team):
             out.append(f"member '{h}': no language")
     if team.get('leader') not in seen:
         out.append(f"leader {team.get('leader')!r} is not a member")
+    if 'deputy' in team and (team['deputy'] not in seen or team['deputy'] == team.get('leader')):
+        out.append(f"deputy {team['deputy']!r} is not a member other than the leader")
     if not isinstance(team.get('record_sessions', True), bool):
         out.append('record_sessions must be true or false')
     policy = team.get('agreement')
     if not isinstance(policy, dict):
         return out + ['no [agreement] table']
     for key in sorted(set(policy) - set(CLASSES) - set(DAYS)):
-        out.append(f'[agreement] has an unknown class: {key}')
+        out.append(f'[agreement] has an unknown class: {key!r}')
     for c in CLASSES:
         if c not in policy:
             out.append(f'[agreement] has no policy for {c}')
@@ -106,6 +109,12 @@ def load(path=TEAM):
 
 def handles(team):
     return [m['handle'] for m in team['member']]
+
+
+def deputy(team):
+    """Who approves the leader's own change to the files that judge a change: `deputy` of
+    team.toml, else the first member after the leader; None alone."""
+    return team.get('deputy') or next((h for h in handles(team) if h != team['leader']), None)
 
 
 def counted(team, policy, author, late=False):
@@ -188,22 +197,33 @@ def add(team, handle, language=None, timezone=None):
     TEAM.write_text(new, encoding='utf-8')
 
 
+def owners(team, handle):
+    """'@HANDLE' and, in a team, its second owner: the deputy for the leader, else the leader."""
+    second = deputy(team) if handle == team['leader'] else team['leader']
+    return f'@{handle}' + (f' @{second}' if second else '')
+
+
 def codeowners(team, existing=''):
     """The text of .github/CODEOWNERS: the files that judge a change go to the leader, and each
     note of the Second Brain whose Owner is a member to that member. The lines of EXISTING for
-    other paths, written by hand, are kept at the end."""
+    other paths, written by hand, are kept first: the last line that matches wins, so a hand
+    line such as `* @someone` cannot take the leader's files."""
     import brain
     notes = {path: owner for path, owner in brain.note_owners().items()
              if owner in handles(team) and re.fullmatch(r'[\w./-]+', path)}
-    ours = [f"{path} @{team['leader']}" for path in OWNED] + [f'/{p} @{o}' for p, o in sorted(notes.items())]
+    # In a team, code owner review is required (D-049) and nobody approves their own pull request:
+    # each line names a second owner, the deputy beside the leader and the leader beside a member.
+    ours = [f"{path} {owners(team, team['leader'])}" for path in OWNED] \
+        + [f'/{p} {owners(team, o)}' for p, o in sorted(notes.items())]
     hand = [line for line in existing.splitlines() if line.strip() and not line.startswith('#')
             and line.split()[0] not in OWNED and not line.startswith('/docs/brain/')]
     return ('# Changes to the files that judge a change, and to the team, need the review of\n'
             '# the leader (docs/team.toml), once "Require review from Code Owners" is on for main;\n'
-            '# a note of the Second Brain, the review of its Owner.\n'
+            '# a note of the Second Brain, the review of its Owner. In a team, the second owner of a\n'
+            '# line approves what its first owner changed: the deputy for the leader, else the leader.\n'
             '# Written by scripts/team.py codeowners.\n'
-            + ''.join(f'{line}\n' for line in ours)
-            + ('# Kept as written by hand:\n' + ''.join(f'{line}\n' for line in hand) if hand else ''))
+            + ('# Kept as written by hand:\n' + ''.join(f'{line}\n' for line in hand) if hand else '')
+            + ('# Generated:\n' if hand else '') + ''.join(f'{line}\n' for line in ours))
 
 
 def main(argv):
@@ -229,6 +249,11 @@ def main(argv):
         print(f'team.py: docs/team.toml: {e}'.replace('\n', '\n  '), file=sys.stderr)
         return 1
     if args.cmd == 'check':
+        path, line = ROOT / '.github/CODEOWNERS', f"/.github/ {owners(team, team['leader'])}"
+        if path.exists() and line not in path.read_text(encoding='utf-8').splitlines():
+            print(f'team.py: .github/CODEOWNERS has no line "{line}": run python3 scripts/team.py '
+                  'codeowners --write', file=sys.stderr)
+            return 1
         n = len(team['member'])
         print(f"The team: {n} member{'s' if n > 1 else ''}, led by {team['leader']}")
     elif args.cmd == 'add':
@@ -241,6 +266,10 @@ def main(argv):
             print(f'team.py: {args.handle} not added: {e}'.replace('\n', '\n  '), file=sys.stderr)
             return 1
         print(f'{args.handle} added to docs/team.toml')
+        args.write = (ROOT / '.github/CODEOWNERS').exists()     # the second owners change with the team
+        if not args.write:
+            return 0
+        team = load()
     elif args.cmd == 'size':
         print(len(team['member']))
     elif args.cmd == 'who':
@@ -256,12 +285,12 @@ def main(argv):
             print(describe(team, policy, args.author))
         else:
             return 0 if holds(team, policy, args.author, [h for h in args.approved.split(',') if h]) else 1
-    elif args.write:
+    if args.cmd in ('add', 'codeowners') and args.write:
         path = ROOT / '.github/CODEOWNERS'
         path.parent.mkdir(exist_ok=True)
         path.write_text(codeowners(team, path.read_text(encoding='utf-8') if path.exists() else ''),
                         encoding='utf-8')
-    else:
+    elif args.cmd == 'codeowners':
         print(codeowners(team), end='')
     return 0
 
