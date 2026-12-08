@@ -4,8 +4,8 @@ id	verdict	severity	class	where	found	source	backlog	status	closed	fingerprint
 S-001	confirmed	medium	Resource and file handling	.	2026-12-07	audit 2026-12-07	B-007	fixed	2026-12-08 #17	f5b21b33f5e4
 S-002	needs_validation	-	Untrusted code in a privileged workflow	.github/workflows	2026-12-07	audit 2026-12-07	B-008	rejected	2026-12-08 #17	932a11a48a2d
 S-003	needs_validation	-	Untrusted code in a privileged workflow	.github/workflows	2026-12-07	audit 2026-12-07	B-009	rejected	2026-12-08 #17	399de3333b5d
-S-004	needs_validation	-	Access control	project-template/scripts	2026-12-08	audit 2026-12-08	B-022	open	-	c8ab803f5eb8
-S-005	needs_validation	-	Access control	project-template/scripts	2026-12-08	audit 2026-12-08	B-012	open	-	21af11ad040f
+S-004	needs_validation	-	Access control	project-template/scripts	2026-12-08	audit 2026-12-08	B-022	fixed	2026-12-08 #34	c8ab803f5eb8
+S-005	needs_validation	-	Access control	project-template/scripts	2026-12-08	audit 2026-12-08	B-012	fixed	2026-12-08 #34	21af11ad040f
 S-006	needs_validation	-	Chained vulnerabilities and trust boundaries	.	2026-12-08	audit 2026-12-08	B-023	fixed	2026-12-08 #19	71f8445238e1
-S-007	needs_validation	-	Indirect injection through retrieved or ingested content	.github/workflows	2026-12-08	audit 2026-12-08	B-024	open	-	df2ab0c99331
+S-007	needs_validation	-	Indirect injection through retrieved or ingested content	.github/workflows	2026-12-08	audit 2026-12-08	B-024	fixed	2026-12-08 #34	df2ab0c99331
 S-008	needs_validation	-	Untrusted code in a privileged workflow	project-template/scripts	2026-12-08	audit 2026-12-08	B-034	fixed	2026-12-08 #32	772fd1a27548

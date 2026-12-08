@@ -30,6 +30,7 @@ import sys
 # one by the remote.
 CLI = 'gh'
 CI_ACCOUNT = 'github-actions[bot]'
+GITHUB_ACTIONS = 15368                  # the id of the GitHub Actions app
 
 
 class ForgeError(RuntimeError):
@@ -123,12 +124,16 @@ def ruleset(name, checks, approvals_needed=0, team=False):
                 # team the leader, the one code owner, could never approve their
                 # own change: another person's approval guards it instead.
                 'require_code_owner_review': not team,
-                'dismiss_stale_reviews_on_push': False,
-                'require_last_push_approval': False,
+                # In a team, an approval holds for the commits it saw: a later
+                # push asks for it again, so main only takes what was agreed.
+                'dismiss_stale_reviews_on_push': team,
+                'require_last_push_approval': team,
                 'required_review_thread_resolution': False}},
             {'type': 'required_status_checks', 'parameters': {
                 'strict_required_status_checks_policy': team,
-                'required_status_checks': [{'context': c} for c in checks]}},
+                # Only GitHub Actions satisfies them: a status of the same name
+                # that anyone with write access posts does not.
+                'required_status_checks': [{'context': c, 'integration_id': GITHUB_ACTIONS} for c in checks]}},
         ],
     }
 
@@ -147,7 +152,7 @@ def data_ruleset(org=True):
         'target': 'branch',
         'enforcement': 'active',
         'conditions': {'ref_name': {'include': ['refs/heads/kit-data'], 'exclude': []}},
-        'bypass_actors': [{'actor_id': 15368, 'actor_type': 'Integration', 'bypass_mode': 'always'},
+        'bypass_actors': [{'actor_id': GITHUB_ACTIONS, 'actor_type': 'Integration', 'bypass_mode': 'always'},
                           {'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'always'}] if org else [],
         'rules': ([{'type': 'creation'}, {'type': 'update'}] if org else [])
                  + [{'type': 'deletion'}, {'type': 'non_fast_forward'}],

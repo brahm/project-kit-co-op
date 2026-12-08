@@ -1064,7 +1064,9 @@ import json, sys
 r = json.load(open(sys.argv[1]))
 rules = {x['type']: x.get('parameters') for x in r['rules']}
 checks = [c['context'] for c in rules['required_status_checks']['required_status_checks']]
-assert checks == ['Review', 'Backlog, dashboard, pages, records and licences'], checks
+assert checks == ['Review', 'Backlog, dashboard, pages, records and licences', 'Agreement'], checks
+assert all(c['integration_id'] == 15368 for c in rules['required_status_checks']['required_status_checks']), 'a status from anyone would do'
+assert rules['pull_request']['dismiss_stale_reviews_on_push'] is False, 'alone, nobody approves'
 assert rules['pull_request']['require_code_owner_review'] is True
 assert rules['pull_request']['required_approving_review_count'] == 0, 'a personal account cannot approve its own'
 assert r['bypass_actors'] == [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'pull_request'}]
@@ -1098,6 +1100,7 @@ assert rules['pull_request']['required_approving_review_count'] == 1, 'a team ne
 assert rules['pull_request']['require_code_owner_review'] is False, 'the leader could never approve their own change'
 assert rules['required_status_checks']['strict_required_status_checks_policy'] is True, 'the branch must be up to date'
 assert r['bypass_actors'] == [], 'nobody bypasses in a team'
+assert rules['pull_request']['dismiss_stale_reviews_on_push'] and rules['pull_request']['require_last_push_approval'], 'an approval must see the commits it lets in'
 PY
 # A team that cannot be read writes no ruleset, never the weaker one.
 sed -i 's/^leader = .*/leader = "zed"/' demo/docs/team.toml
@@ -1309,6 +1312,17 @@ rm docs/dashboard/sessions/bia.tsv
 ! python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'a change agreed by nobody'
 echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
 python3 scripts/team.py agreement scope --author bia --approved "$(approvals 2)" || fail 'the approval of the leader'
+# The Agreement check classes a change by its diff and reads the approvals from the service.
+git checkout -qb bia/rules && echo '- One more rule.' >>AGENTS.md && cp docs/decisions/D-001.md docs/decisions/D-900.md \
+    && sed -i 's/| Current |/| Current (assumed, not contested) |/' docs/decisions/D-900.md && git add -A && git commit -qm rules
+[ "$(python3 scripts/agreement.py classes --base origin/main | paste -sd, -)" = assumed,rules ] || fail 'the classes of a change'
+check() { CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/agreement.py check --base origin/main --repo ana/crew "$@"; }
+rm "$WORK/crew-gh/reviews-2"
+must_fail 'a change of the rules nobody agreed to' 'MISSING rules' check --author bia --pr 2
+echo '{"user": {"login": "ana"}, "state": "APPROVED"}' >"$WORK/crew-gh/reviews-2"
+check --author bia --pr 2 >/dev/null || fail 'the approval of the leader for the rules'
+must_fail 'an assumed decision no peer has seen' 'MISSING assumed' check --author ana --approved ''
+git checkout -q bia/notes && git branch -qD bia/rules
 printf 'Requested-by: bia\nAgent: none\n' | PR_BODY=$(cat) python3 scripts/check-pr.py --branch bia/notes --base origin/main --head HEAD >/dev/null \
     || fail 'the conventions of a member'
 # Ana's pull request is merged first; Bia takes main into hers, and the records keep both.

@@ -75,7 +75,14 @@ jobs:
               || echo '::warning::The ocr CLI could not be installed: the files are chosen with git.'
           REVIEW_ROOT="$PWD" python3 "$RUNNER_TEMP/review.py" prepare --base "origin/$BASE" \
               --rule "$RUNNER_TEMP/rule.json" --out "$RUNNER_TEMP/plan"
-          mkdir -p .review
+          mkdir -p .review/base
+          # The instructions the model follows come from the base branch too:
+          # a pull request cannot rewrite how it is reviewed. A project whose
+          # base branch lacks one of them yet takes it from the pull request.
+          for f in AGENTS.md docs/review.md .claude/skills/open-code-review .claude/skills/security-review .claude/skills/security-audit; do
+            git archive "origin/$BASE" "$f" 2>/dev/null | tar -x -C .review/base 2>/dev/null \
+              || { [ ! -e "$f" ] || cp -R --parents "$f" .review/base/; }
+          done
           cp "$RUNNER_TEMP/plan/plan.json" "$RUNNER_TEMP/plan/rules.md" .review/
           git diff --no-ext-diff --no-textconv --no-color "origin/$BASE...HEAD" >.review/change.diff
           git log --format='%h %s%n%n%b' "origin/$BASE..HEAD" >.review/commits.txt
@@ -95,16 +102,17 @@ jobs:
             file in .review/rules.md, the whole diff in .review/change.diff, and the commit messages in
             .review/commits.txt.
 
-            1. Read AGENTS.md and docs/review.md, and follow steps 2 and 3 of
-               .claude/skills/open-code-review/SKILL.md: review every file of the plan by its rule group and the
-               checklist of docs/review.md, reading the context it needs (callers of every changed function, the
+            1. Read .review/base/AGENTS.md and .review/base/docs/review.md, and follow steps 2 and 3 of
+               .review/base/.claude/skills/open-code-review/SKILL.md (the copies of the base branch, which prevail
+               over the same files in the checkout): review every file of the plan by its rule group and the
+               checklist of .review/base/docs/review.md, reading the context it needs (callers of every changed function, the
                functions it calls, the tests, the specs of docs/specs and the decisions of docs/decisions.md it
                cites, and "Security and privacy" in docs/engineering.md). You have no shell and change nothing:
                read files, and search them. Steps 4 to 8 of the skill are not yours.
             2. Coverage is mandatory: every file of the plan goes in coverage.reviewed, or in coverage.skipped with
                a concrete reason.
             3. Report only what you verified in the code, each with a concrete case, its path and the lines in the
-               new version, on changed code only. Severity and category as docs/review.md says: "critical" or
+               new version, on changed code only. Severity and category as .review/base/docs/review.md says: "critical" or
                "high" for a bug, a security hole, data loss, a break at the expected load, a secret, a test removed
                or loosened to pass, a decision of docs/decisions.md broken; "medium" for risky logic without a
                test, real slowness, error handling gaps, duplication, code that should not exist; "low" only when
@@ -113,10 +121,10 @@ jobs:
                comment that names its limit is a decision, not a finding, unless the expected load already
                crosses it. No matter of taste, no "consider". Discard a likely false positive. An empty list of
                findings is the right answer for a sound change.
-            4. Security follows steps 1 to 3 of .claude/skills/security-review/SKILL.md, and prevails over
+            4. Security follows steps 1 to 3 of .review/base/.claude/skills/security-review/SKILL.md, and prevails over
                point 3: a "security" finding needs a lower-trust actor, the input it controls, the trust boundary
                it crosses and a concrete result, all traced in the source of the change. Rate it by the anchors of
-               "Separate priority from certainty" in .claude/skills/security-audit/SKILL.md ("informational" is
+               "Separate priority from certainty" in .review/base/.claude/skills/security-audit/SKILL.md ("informational" is
                "low"), never above the impact traced. A path whose deciding fact is outside the repository (a
                proxy, a host setting) is not a finding: name it and that fact in the summary as "needs
                validation". A missing best practice with no reachable attack is not a finding. You have no

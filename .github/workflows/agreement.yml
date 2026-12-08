@@ -1,0 +1,46 @@
+# The Agreement check: whether the approvals of a pull request hold the
+# policy of docs/team.toml for each class of the change (scripts/agreement.py).
+# It runs the scripts and reads the policy from the base branch, so that a
+# pull request cannot change its own ruler, and it runs again when someone
+# reviews. Required by the ruleset of main that scripts/setup-github.sh saves.
+name: Agreement
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: agreement-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agreement:
+    name: Agreement
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      # The pull request's commits are only read by git, as data.
+      - name: Check the agreement of the team
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          git fetch -q origin "refs/pull/$PR/head"
+          python3 -I scripts/agreement.py check --base "origin/$BASE" --head "$HEAD" \
+              --pr "$PR" --repo "$GITHUB_REPOSITORY" --author "$AUTHOR"
