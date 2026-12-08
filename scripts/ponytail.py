@@ -24,7 +24,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # A marker is a comment, so prose that names the convention is not one.
 SHORTCUT = re.compile(r'(?:#|//|/\*|--|;|<!--)\s?(?:shortcut|ponytail):\s*(.*?)\s*(?:\*/|-->)?\s*$')
 # Prose, and the scripts that name the marker in their own source.
-NOT_SCANNED = ['*.md', '*.mdc', 'graphify-out/*', 'scripts/ponytail.py', 'scripts/check-backlog.py']
+# The product names the markers without being one: the template's copies of
+# these scripts, the landing page, and the kit's test suite, which writes
+# wrong markers on purpose (docs/upstream.md).
+NOT_SCANNED = ['*.md', '*.mdc', 'graphify-out/*', 'scripts/ponytail.py', 'scripts/check-backlog.py',
+               'tools/test-kit.sh', 'project-template/scripts/check-backlog.py',
+               'project-template/scripts/ponytail.py', 'site/*']
 BEGIN, END = '<!-- ponytail begin -->', '<!-- ponytail end -->'
 
 

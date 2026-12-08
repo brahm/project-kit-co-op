@@ -1,0 +1,907 @@
+#!/usr/bin/env bash
+# Tests the kit the way it is used: makes a project from the template in a
+# temporary folder, runs its checks, its state report and its dashboard,
+# tries each guard on the mistake it exists for, and installs the
+# user-level files in a temporary home. Run it before pushing a change to
+# the kit; the CI runs it too.
+#
+# Usage: tools/test-kit.sh
+#
+# It stops at the first failure and names it. Needs bash, git and python3
+# 3.11 or later; the licence check runs when `reuse` is installed.
+
+set -euo pipefail
+KIT=$(cd "$(dirname "$0")/.." && pwd)
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@example.invalid
+export GIT_COMMITTER_NAME=Tester GIT_COMMITTER_EMAIL=tester@example.invalid
+
+step() { printf '\n==> %s\n' "$1"; }
+fail() { printf 'FAILED: %s\n' "$1" >&2; exit 1; }
+# must_fail "what the guard should catch" "text expected in its message" command...
+must_fail() {
+    local what=$1 expect=$2 out; shift 2
+    if out=$("$@" 2>&1); then fail "$what was not caught"; fi
+    grep -qF -- "$expect" <<<"$out" || fail "$what was caught, but the message lacks \"$expect\": $out"
+    echo "caught: $what"
+}
+has() { grep -qF -- "$2" <<<"$1" || fail "expected \"$2\" in: $1"; }
+
+step 'The copies of the skills and the rules are in step'
+python3 "$KIT/tools/build-kit.py" --check
+python3 - "$KIT" <<'PY'
+import json, pathlib, re, runpy, sys
+kit = pathlib.Path(sys.argv[1])
+skills = sorted(p.name for p in (kit / 'project-template/.claude/skills').iterdir() if (p / 'SKILL.md').is_file())
+problems = []
+for name in skills:
+    text = (kit / 'project-template/.claude/skills' / name / 'SKILL.md').read_text(encoding='utf-8')
+    m = re.match(r'---\nname: (.+)\ndescription: (.+)\n---\n', text)
+    if not m or m.group(1) != name:
+        problems.append(f'{name}: the header must give name: {name} and a description on one line')
+    elif not m.group(2).startswith('Use ') or len(m.group(2)) > 1024:
+        problems.append(f'{name}: the description must start with "Use" and stay under 1024 characters')
+    # A skill taken from outside keeps its text as written (docs/kit.md, "Outside skills").
+    if len(text.splitlines()) > 70 and name not in ('security-audit', 'humanizer'):
+        problems.append(f'{name}: longer than 70 lines; move detail to a page of docs')
+# Every skill is named where an agent or the owner learns that it exists.
+for page in ('project-template/AGENTS.md', 'README.md', 'LEIA-ME.md', 'desktop/project-instructions.md'):
+    text = (kit / page).read_text(encoding='utf-8')
+    problems += [f'{page} does not name the skill {name}' for name in skills if name not in text]
+count = (kit / 'project-template/TEMPLATE.md').read_text(encoding='utf-8')
+words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven',
+         'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty',
+         'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five']
+if f'{words[len(skills)]} skills' not in count:
+    problems.append(f'project-template/TEMPLATE.md does not say "{words[len(skills)]} skills"')
+json.loads((kit / 'project-template/.claude/settings.json').read_text(encoding='utf-8'))
+version = re.search(r'\| Kit version \| (\S+) \|', (kit / 'project-template/docs/kit.md').read_text(encoding='utf-8'))
+history = (kit / 'HISTORY.md').read_text(encoding='utf-8')
+if not version or f'## Changes in {version.group(1)} ' not in history:
+    problems.append('the kit version of project-template/docs/kit.md has no heading in HISTORY.md')
+size = len((kit / 'project-template/AGENTS.md').read_bytes())
+if size > 12000:
+    problems.append(f'project-template/AGENTS.md is {size} bytes; it is read every session, keep it under 12000')
+# The closing message of init-project.sh is an unquoted heredoc: a backquote
+# in it runs a command (it once ran `claude setup-token`).
+init = (kit / 'project-template/init-project.sh').read_text(encoding='utf-8')
+message = re.search(r'cat <<MSG\n(.*?)\nMSG\n', init, re.S)
+if not message or '`' in message.group(1) or '$(' in message.group(1):
+    problems.append('init-project.sh: its closing message must hold no backquote or $( ), which would run')
+# The dashboard says every sentence in every language it offers.
+labels = runpy.run_path(str(kit / 'project-template/scripts/dashboard.py'), run_name='kit')['LABELS']
+for lang, words in labels.items():
+    if set(words) != set(labels['en']):
+        problems.append(f'dashboard.py: the labels of {lang} and en differ in {sorted(set(words) ^ set(labels["en"]))}')
+if problems:
+    sys.exit('\n'.join(problems))
+print(f'{len(skills)} skills named everywhere; kit version {version.group(1)}; AGENTS.md {size} bytes')
+PY
+
+step 'The landing page builds from the repository'
+python3 "$KIT/tools/build-site.py" --out "$WORK/site" >/dev/null
+page=$(cat "$WORK/site/index.html")
+has "$page" "v$(sed -nE 's/^## Changes in ([^ ]+) .*/\1/p' "$KIT/HISTORY.md" | head -n1)<"
+has "$page" "data-count=\"$(find "$KIT/project-template/.claude/skills" -name SKILL.md | wc -l | tr -d ' ')\""
+has "$page" 'class="brick brick-project"'
+has "$(cat "$WORK/site/en/index.html")" 'lang="en"'
+grep -q '{{' "$WORK/site/en/index.html" && fail 'the English landing page kept a {{placeholder}}'
+grep -q '{{' <<<"$page" && fail 'the landing page kept a {{placeholder}}'
+for ref in $(grep -oE '(src|href)="(img|fonts)/[^"]+"' <<<"$page" | sed -E 's/^[a-z]+="//; s/"$//' | sort -u); do
+    [ -f "$WORK/site/$ref" ] || fail "the landing page links to $ref, which the build did not copy"
+done
+# The guides: built in both languages, every local link and anchor resolves.
+python3 - "$WORK/site" <<'PYG' || fail 'the guides'
+import pathlib, re, sys
+site = pathlib.Path(sys.argv[1])
+for page in ('guias/index.html', 'en/guides/index.html', 'index.html', 'en/index.html'):
+    path = site / page
+    text = path.read_text(encoding='utf-8')
+    assert '{{' not in text, f'{page} kept a placeholder'
+    ids = set(re.findall(r'\sid="([^"]+)"', text))
+    for ref in re.findall(r'(?:src|href|srcset)="([^"#:?]*)(?:#([^"]*))?"', text):
+        target, anchor = ref
+        if target.startswith(('http', 'mailto')) or target.startswith('{{'):
+            continue
+        dest = (path.parent / target).resolve()
+        if dest.is_dir():
+            dest = dest / 'index.html'
+        assert dest.exists(), f'{page} links to {target}, which the build did not make'
+        if anchor:
+            other = ids if dest == path.resolve() else set(re.findall(r'\sid="([^"]+)"', dest.read_text(encoding='utf-8')))
+            assert anchor in other, f'{page} links to #{anchor} in {target or page}, which has no such id'
+    for copy in re.findall(r'data-copy="([^"]+)"', text):
+        assert copy in ids, f'{page}: a copy button names {copy}, which is not on the page'
+PYG
+echo "landing page built"
+
+step 'Before it is initialised, the template says so and its pages agree'
+cp -R "$KIT/project-template" "$WORK/acme"
+cd "$WORK/acme"
+has "$(python3 scripts/status.py)" 'STATE: NOT STARTED'
+has "$(python3 scripts/status.py)" 'init-project.sh is still at the root'
+python3 scripts/check-docs.py
+
+step 'init-project.sh refuses a bad value before it changes anything'
+for bad in '--dashboard-lang pt' '--timezone Mars/Olympus' '--repo not-a-repo' '--license MIT;rm'; do
+    # shellcheck disable=SC2086  # each $bad is an option and its value
+    must_fail "init-project.sh $bad" 'changed nothing' ./init-project.sh --name Acme $bad </dev/null
+done
+[ -e init-project.sh ] && has "$(cat AGENTS.md)" '{{PROJECT_NAME}}' && [ ! -e .github/CODEOWNERS ] \
+    || fail 'a refused init-project.sh changed files'
+
+step 'init-project.sh fills everything without asking'
+git init -q -b main
+git remote add origin https://github.com/ana/acme.git
+./init-project.sh --summary 'a tool that tests the kit' --owner Ana --owner-lang 'Brazilian Portuguese' \
+    --dashboard-lang pt-BR --timezone America/Sao_Paulo --license MIT </dev/null >"$WORK/init.log" \
+    || { cat "$WORK/init.log"; fail 'init-project.sh'; }
+[ ! -e init-project.sh ] && [ ! -e TEMPLATE.md ] || fail 'init-project.sh did not delete itself and TEMPLATE.md'
+! grep -rIlE --exclude-dir=.git '(^|[^$])\{\{[A-Z_]+\}\}' . || fail 'placeholders are left'
+has "$(cat README.md)" '# acme'                             # the name of the folder
+has "$(cat docs/dashboard/config.toml)" 'repo = "ana/acme"'   # the origin remote
+[ -L .agents/skills ] && [ -f .agents/skills/start-project/SKILL.md ] || fail 'the Codex skills link'
+[ -L .pi/skills ] && [ -f .gemini/settings.json ] && [ -f .cursor/rules/project.mdc ] \
+    && [ -f .github/copilot-instructions.md ] && [ -f .pi/extensions/project-kit.js ] \
+    && [ -f .opencode/plugins/project-kit.js ] || fail 'the files of the other agents'
+has "$(cat .github/CODEOWNERS)" '/.github/ @ana'                # the review guarded by the owner
+has "$(cat .github/CODEOWNERS)" '/scripts/review-report.py @ana'
+has "$(cat .github/CODEOWNERS)" '/docs/review.md @ana'                 # what the review follows
+has "$(cat .github/CODEOWNERS)" '/.claude/skills/open-code-review/ @ana'
+has "$(cat .github/CODEOWNERS)" '/.opencodereview/ @ana'                # the rules of the review
+has "$(cat .github/CODEOWNERS)" '/scripts/review.py @ana'
+for f in .codex/hooks.json .gemini/settings.json .cursor/hooks.json .github/hooks/review-gate.json; do
+    has "$(cat "$f")" 'scripts/review.py' && python3 -m json.tool "$f" >/dev/null || fail "the review gate of $f"
+done
+[ -x .git/hooks/pre-push ] && has "$(cat .git/hooks/pre-push)" 'review.py check' || fail 'the pre-push warning'
+# Every agent with hooks gets the state report when a session starts, in the
+# form it reads: plain text for Codex, JSON for the others.
+has "$(cat .codex/hooks.json)" '"SessionStart"'
+for hook in 'gemini .gemini/settings.json hookSpecificOutput' 'copilot .github/hooks/status.json additionalContext' \
+            'cursor .cursor/hooks.json additional_context'; do
+    set -- $hook
+    has "$(cat "$2")" "status.py"; has "$(cat "$2")" "--hook $1"
+    python3 scripts/status.py --hook "$1" | python3 -c "import json, sys; d = json.load(sys.stdin); \
+        assert 'start-project' in json.dumps(d) and '$3' in d, d" || fail "the session-start hook of $1"
+done
+has "$(cat .github/CODEOWNERS)" '/.claude/skills/security-audit/ @ana'
+has "$(python3 scripts/status.py)" 'the project has no goals, inventory or roadmap yet'
+scripts/check-all.sh >"$WORK/check.log" 2>&1 || { cat "$WORK/check.log"; fail 'check-all.sh on a new project'; }
+tail -n 1 "$WORK/check.log"
+
+step 'A project under way: the state report and the dashboard'
+# What start-project does last: the "not started" section goes.
+python3 - <<'PY'
+import pathlib, re
+p = pathlib.Path('AGENTS.md')
+text = re.sub(r'<!-- kit:not-started begin -->.*?<!-- kit:not-started end -->\n\n', '', p.read_text(), flags=re.S)
+assert 'not-started' not in text
+p.write_text(text)
+PY
+python3 scripts/dashboard.py --record --no-prs --out "$WORK/site/index.html" --artifact "$WORK/site/fragment.html"
+git add -A && git commit -qm 'Start the project'
+git update-ref refs/remotes/origin/main HEAD
+state=$(python3 scripts/status.py)
+echo "$state"
+has "$state" 'Phase in progress: P0 Planning'
+has "$state" 'Nothing is left in P0: close it now with the close-phase skill'
+has "$state" 'Rules: AGENTS.md'
+[ "$(wc -l <<<"$state")" -le 30 ] || fail 'the state report is longer than 30 lines'
+scripts/check-all.sh >"$WORK/check.log" 2>&1 || { cat "$WORK/check.log"; fail 'check-all.sh on a project under way'; }
+
+step 'Each guard catches the mistake it exists for'
+# A status changed and nothing was recorded.
+sed -i 's/^F-003\tCore\t\(.*\)\tIn\tMissing/F-003\tCore\t\1\tIn\tDone/' docs/inventory/main.tsv
+must_fail 'a change of status that was not recorded' 'are not recorded (F-003)' python3 scripts/check-records.py
+has "$(python3 scripts/status.py)" '1 changes of status are not recorded yet'
+python3 scripts/dashboard.py --record --no-prs >/dev/null
+must_fail 'a change without its HISTORY line' 'HISTORY.md has no line' python3 scripts/check-records.py
+must_fail 'a change without its project log entry' 'docs/project-log.md has no entry' python3 scripts/check-records.py
+echo '* Changed: F-003 is done.' >>HISTORY.md
+printf '\n### 2026-11-16: F-003\n\n- F-003 is done.\n' >>docs/project-log.md
+python3 scripts/check-records.py
+# Pages that stopped agreeing.
+cp docs/goals.md "$WORK/goals.md"
+echo 'See [the plan](missing-page.md) and D-999.' >>docs/goals.md
+must_fail 'a link to a page that does not exist' 'the link to missing-page.md leads nowhere' python3 scripts/check-docs.py
+must_fail 'a decision cited but never recorded' 'D-999 is cited' python3 scripts/check-docs.py
+cp "$WORK/goals.md" docs/goals.md
+cp docs/decisions.md "$WORK/decisions.md"
+sed -i 's/^| D-002 | \(.*\) | Current |$/| D-002 | \1 | Maybe |/' docs/decisions.md
+must_fail 'a decision with an unknown status' 'D-002 has the status "Maybe"' python3 scripts/check-docs.py
+cp "$WORK/decisions.md" docs/decisions.md
+echo 'A {{'PROJECT_NAME'}} left behind.' >>docs/roadmap.md
+must_fail 'a placeholder left after the start' 'a placeholder of the template is left' python3 scripts/check-docs.py
+sed -i '$d' docs/roadmap.md
+python3 scripts/check-docs.py
+# A page that is not UTF-8 is named, not a crash.
+printf 'caf\xe9\n' >latin1.md
+must_fail 'a page that is not UTF-8' 'latin1.md: not UTF-8' python3 scripts/check-docs.py
+rm latin1.md
+# A phase with open backlog cannot close.
+must_fail 'closing a phase with open backlog' 'still open' python3 scripts/check-backlog.py --phase P1
+# Notes in the code that would send an agent after work nobody recorded or that is finished.
+echo 'answer = 42  # TODO(B-001) derive it' >notes.py && git add notes.py
+python3 scripts/check-backlog.py >/dev/null
+echo 'size = 0  # FIXME grow it' >>notes.py
+must_fail 'a TODO that cites no backlog row' 'FIXME cites no backlog row' python3 scripts/check-backlog.py
+sed -i '$d' notes.py && echo 'size = 0  # HACK(B-999)' >>notes.py
+must_fail 'a TODO that cites a row not in the register' 'HACK(B-999) cites a row that is not' python3 scripts/check-backlog.py
+sed -i '$d' notes.py
+cp docs/backlog/deferred.tsv "$WORK/deferred.tsv"
+sed -i 's/^\(B-001\t.*\)\topen\t-$/\1\tdone\tPR 9/' docs/backlog/deferred.tsv
+must_fail 'a TODO left after its row closed' 'TODO(B-001) cites a row that is done' python3 scripts/check-backlog.py
+cp "$WORK/deferred.tsv" docs/backlog/deferred.tsv
+git rm -qf notes.py
+python3 scripts/check-backlog.py >/dev/null
+
+step 'A change of scope is recorded with its reason and its price'
+has "$(tail -n 1 docs/dashboard/scope.tsv)" "$(printf -- '-\t6\t-')"            # the first record wrote where the scope started
+cp docs/inventory/main.tsv "$WORK/main.tsv"
+printf 'F-008\tCore\tA late addition\tIn\tMissing\t-\tP1\t-\n' >>docs/inventory/main.tsv
+must_fail 'a change of scope with no row in the ledger' 'docs/dashboard/scope.tsv does not say why' python3 scripts/dashboard.py --check
+must_fail 'a record made over a change of scope with no reason' 'dashboard.py --scope' python3 scripts/dashboard.py --record --no-prs
+has "$(python3 scripts/status.py 2>/dev/null)" 'The scope went from 6 to 7 items'
+python3 scripts/dashboard.py --no-prs --out "$WORK/site/scope.html" >/dev/null 2>&1    # the page still builds, and says so
+has "$(cat "$WORK/site/scope.html")" 'O escopo mudou e o motivo ainda não foi registrado'
+must_fail 'a change of scope with no sentence' 'needs a sentence' python3 scripts/dashboard.py --scope ' '
+must_fail 'a change of scope that cites a decision nobody recorded' 'has no such decision' python3 scripts/dashboard.py --scope 'A late addition' --decision D-999
+python3 scripts/dashboard.py --scope 'A late addition: "asked" on the call' --decision D-001 --days 2 >/dev/null 2>&1
+has "$(tail -n 1 docs/dashboard/scope.tsv)" "$(printf 'D-001\t7\t2\t-\tmaker\tA late addition: "asked" on the call')"
+python3 scripts/dashboard.py --check >/dev/null 2>&1
+python3 scripts/dashboard.py --no-prs --out "$WORK/site/scope.html" >/dev/null 2>&1
+page=$(cat "$WORK/site/scope.html")
+has "$page" 'A late addition: &quot;asked&quot; on the call'
+has "$page" 'Começou com 6 e mudou 1 vez.'
+cp "$WORK/main.tsv" docs/inventory/main.tsv && git checkout -q docs/dashboard/scope.tsv
+python3 scripts/dashboard.py --check >/dev/null
+
+step 'Deliberate shortcuts: a trigger is required, and the ledger counts them'
+echo 'rows = []  # shortcut: kept in memory, move to SQLite past 10,000 rows' >fast.py && git add fast.py
+python3 scripts/check-backlog.py >/dev/null
+has "$(python3 scripts/ponytail.py debt)" '1 shortcuts, 0 with no trigger.'
+has "$(python3 scripts/status.py)" '1 deliberate shortcuts in the code'
+echo 'cache = {}  # shortcut: never expires' >>fast.py
+must_fail 'a shortcut without a trigger' 'shortcut names no trigger' python3 scripts/check-backlog.py
+sed -i '$d' fast.py && echo 'cap = 10000  # shortcut: capped at 10,000 rows' >>fast.py
+must_fail 'a shortcut whose only comma is in a number' 'shortcut names no trigger' python3 scripts/check-backlog.py
+git rm -qf fast.py
+
+step 'Security: an audit is registered, its findings need a backlog row, a phase needs its audit'
+has "$(python3 scripts/status.py)" 'Security: no open finding; no full audit yet'
+must_fail 'closing a phase without its security audit' 'has no security audit' python3 scripts/security.py check --phase P1
+cp docs/security/audits.tsv docs/security/findings.tsv "$WORK/"
+if command -v node >/dev/null; then
+    node "$KIT/tools/security-fixture.cjs" "$PWD/.claude/skills/security-audit" "$WORK/audit"
+    out=$(python3 scripts/security.py record "$WORK/audit" --moment 'phase P1' --scope changes)
+    has "$out" 'validators: yes'
+    has "$out" 'S-001 confirmed high Access control in src/api'
+    must_fail 'an open high finding with no backlog row' 'needs a row of docs/backlog/deferred.tsv' python3 scripts/security.py check
+    sed -i 's/^\(S-001\t.*\t\)-\topen\t/\1B-001\topen\t/' docs/security/findings.tsv
+    python3 scripts/security.py check --phase P1 >/dev/null
+    python3 scripts/security.py report "$WORK/audit" >/dev/null
+    report=$(cat "$WORK/audit/report.html")
+    has "$report" '<td><b>high</b></td>'
+    ! grep -q '<script' <<<"$report" || fail 'the HTML report lets markup of the audit through'
+    must_fail 'a report address that is not https' 'must be an https:// address' python3 scripts/security.py record "$WORK/audit" --report 'javascript:alert(1)'
+    sed -i 's/\tyes\t-$/\tyes\thttps:\/\/example.invalid\/report/' docs/security/audits.tsv
+    python3 scripts/dashboard.py --no-prs --out "$WORK/sec.html" >/dev/null
+    page=$(cat "$WORK/sec.html")
+    has "$page" '1 alto aberto'
+    has "$page" '<div class="value bad">1</div>'
+    has "$page" 'Access control<div class="sub">src/api</div>'
+    has "$page" '<a href="https://example.invalid/report">Abrir o relatório</a>'
+    has "$(python3 scripts/status.py)" 'Security: 1 high open; last audit 0 days ago (phase P1, quick)'
+    python3 scripts/security.py record "$WORK/audit" --moment 'phase P3' >/dev/null
+    [ "$(grep -c '^S-' docs/security/findings.tsv)" = 1 ] || fail 'a finding already registered was added again'
+    python3 scripts/security.py record "$WORK/audit" --moment 'phase P3' --report https://example.invalid/r3 >/dev/null
+    [ "$(grep -c 'phase P3' docs/security/audits.tsv)" = 1 ] || fail 'the same audit recorded again added a second row'
+    sed -i 's/^\(S-001\t.*\t\)open\t-\t/\1fixed\t2026-12-01 PR #9\t/' docs/security/findings.tsv
+    python3 scripts/security.py record "$WORK/audit" --moment 'phase P1' >/dev/null
+    [ "$(grep -c '^S-' docs/security/findings.tsv)" = 2 ] || fail 'a fixed finding found again was not registered as a regression'
+    must_fail 'a quick audit for a security audit phase' 'needs a standard (or deep) audit' python3 scripts/security.py check --phase P3
+    ! grep -q 'Missing ownership\|another user' docs/security/*.tsv || fail 'the register holds how to exploit a finding'
+    sed -i 's/"run_status": "complete"/"run_status": "in_progress"/' "$WORK/audit/run-metadata.json"
+    must_fail 'recording an audit that has not ended' 'record an audit once it is complete' python3 scripts/security.py record "$WORK/audit"
+else
+    echo '(node is not installed: skipping the record of an audit; the CI runs it)'
+fi
+must_fail 'a confirmed finding without severity' 'needs --severity' python3 scripts/security.py add --verdict confirmed --class Injection --where src --source 'PR #1'
+id=$(python3 scripts/security.py add --verdict confirmed --severity low --class Injection --where src --source 'PR #1' --fixed 'PR #1')
+has "$(grep "^$id" docs/security/findings.tsv)" 'fixed'
+printf 'S-900\tneeds_validation\thigh\tInjection\tsrc\t2026-11-16\tPR #2\tB-001\topen\t-\t-\n' >>docs/security/findings.tsv
+must_fail 'a needs-validation finding with a severity' 'has no severity' python3 scripts/security.py check
+cp "$WORK/audits.tsv" "$WORK/findings.tsv" docs/security/
+python3 scripts/security.py check >/dev/null
+
+step 'Subagents get the rules, and each session is recorded for the dashboard'
+python3 - <<'PY'
+import json, subprocess
+out = json.loads(subprocess.run(['python3', 'scripts/ponytail.py', 'context', 'SubagentStart'],
+                                capture_output=True, text=True, check=True).stdout)
+ctx = out['hookSpecificOutput']['additionalContext']
+assert out['hookSpecificOutput']['hookEventName'] == 'SubagentStart' and 'Never cut' in ctx, ctx[:200]
+assert 'ponytail begin' not in ctx
+PY
+mkdir -p "$WORK/fx" src && printf 'def add_all(xs):\n    return sum(xs)\n' >src/util.py && git add src/util.py
+python3 - "$WORK/fx" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+use = {'input_tokens': 1000, 'output_tokens': 200, 'cache_read_input_tokens': 5000}
+claude = [
+    {'type': 'user', 'timestamp': '2026-11-16T10:00:00Z', 'message': {'content': 'add a total'}},
+    {'type': 'assistant', 'timestamp': '2026-11-16T10:00:20Z', 'message': {'id': 'm1', 'model': 'claude-opus-5-5', 'usage': use,
+     'content': [{'type': 'tool_use', 'id': 't1', 'name': 'Write', 'input': {'file_path': os.path.abspath('src/calc.py'),
+                  'content': 'def total(xs):\n    return add_all(xs)\n'}}]}},
+    {'type': 'user', 'timestamp': '2026-11-16T10:00:25Z', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't1', 'content': 'ok'}]}},
+    {'type': 'assistant', 'timestamp': '2026-11-16T10:01:00Z', 'message': {'id': 'm2', 'model': 'claude-opus-5-5', 'usage': use,
+     'content': [{'type': 'tool_use', 'id': 't2', 'name': 'Bash', 'input': {'command': 'python3 -m pytest -q'}}]}},
+    {'type': 'user', 'timestamp': '2026-11-16T10:01:10Z', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't2', 'content': '3 passed in 0.1s'}]}},
+]
+codex = [
+    {'timestamp': '2026-11-16T11:00:00Z', 'type': 'turn_context', 'payload': {'model': 'gpt-5.5-codex'}},
+    {'timestamp': '2026-11-16T11:00:01Z', 'type': 'event_msg', 'payload': {'type': 'user_message', 'message': 'x'}},
+    {'timestamp': '2026-11-16T11:00:30Z', 'type': 'response_item', 'payload': {'type': 'function_call', 'name': 'shell', 'call_id': 'c1',
+     'arguments': json.dumps({'command': ['bash', '-lc', 'pytest']})}},
+    {'timestamp': '2026-11-16T11:00:50Z', 'type': 'response_item', 'payload': {'type': 'function_call_output', 'call_id': 'c1',
+     'output': json.dumps({'output': '1 failed, 2 passed', 'metadata': {'exit_code': 1}})}},
+    {'timestamp': '2026-11-16T11:00:51Z', 'type': 'event_msg', 'payload': {'type': 'token_count',
+     'info': {'total_token_usage': {'input_tokens': 9000, 'output_tokens': 700, 'total_tokens': 9700}}}},
+]
+# A test run that fails, then an edit: the edit is a fix.
+fix = [
+    {'type': 'user', 'timestamp': '2026-11-16T09:00:00Z', 'message': {'content': 'mend it'}},
+    {'type': 'assistant', 'timestamp': '2026-11-16T09:00:20Z', 'message': {'id': 'f1', 'model': 'claude-opus-5-5', 'usage': use,
+     'content': [{'type': 'tool_use', 'id': 'u1', 'name': 'Bash', 'input': {'command': 'python3 -m pytest -q'}}]}},
+    {'type': 'user', 'timestamp': '2026-11-16T09:00:30Z', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 'u1',
+     'is_error': True, 'content': '1 failed, 2 passed'}]}},
+    {'type': 'assistant', 'timestamp': '2026-11-16T09:01:00Z', 'message': {'id': 'f2', 'model': 'claude-opus-5-5', 'usage': use,
+     'content': [{'type': 'tool_use', 'id': 'u2', 'name': 'Edit', 'input': {'file_path': os.path.abspath('notes.txt'),
+                  'old_string': 'a', 'new_string': 'b'}}]}},
+    {'type': 'assistant', 'timestamp': '2026-11-16T09:01:30Z', 'message': {'id': 'f3', 'model': 'claude-opus-5-5', 'usage': use,
+     'content': [{'type': 'text', 'text': 'Mended.'}]}},
+]
+for name, recs in (('claude', claude), ('codex', codex), ('fix', fix)):
+    with open(f'{d}/{name}.jsonl', 'w') as f:
+        f.write('\n'.join(json.dumps(r) for r in recs) + '\n')
+PY
+echo "{\"session_id\": \"abc-123\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | python3 scripts/sessions.py record
+echo "{\"session_id\": \"abc-123\", \"transcript_path\": \"$WORK/fx/claude.jsonl\"}" | python3 scripts/sessions.py record
+echo "{\"session_id\": \"cx-9\", \"transcript_path\": \"$WORK/fx/codex.jsonl\"}" | python3 scripts/sessions.py record
+echo "{\"session_id\": \"fix-1\", \"transcript_path\": \"$WORK/fx/fix.jsonl\"}" | python3 scripts/sessions.py record
+echo '{"transcript_path": "/nowhere.jsonl"}' | python3 scripts/sessions.py record     # never fails
+echo 'not json' | python3 scripts/sessions.py record
+python3 - <<'PY'
+import csv
+rows = list(csv.DictReader([l for l in open('docs/dashboard/sessions.tsv') if not l.startswith('#')], delimiter='\t'))
+assert len(rows) == 3, rows                       # one row per session, replaced on every turn
+f, c, x = rows
+assert (c['agent'], c['turns'], c['tests'], c['reused'], c['new']) == ('claude', '1', 'pass 3', '1', '1'), c
+assert c['tokens'] == '12400' and c['cost_usd'] != '-', c
+assert (x['agent'], x['tokens'], x['tests'], x['cost_usd']) == ('codex', '9700', 'fail 1', '-'), x
+# Where the tokens went: the step that wrote a file, the step that ran the tests, the edit after a failure.
+assert (c['build'], c['check'], c['fix']) == ('6200', '6200', '0'), c
+assert (f['tokens'], f['build'], f['check'], f['fix'], f['tests']) == ('18600', '0', '6200', '6200', 'fail 1'), f
+assert (x['build'], x['check'], x['fix']) == ('-', '-', '-'), x                # Codex does not log it
+assert 'add a total' not in open('docs/dashboard/sessions.tsv').read()   # no prompt text is kept
+PY
+printf '<<<<<<< HEAD\nnot-a-date\tclaude\tx\n' >>docs/dashboard/sessions.tsv   # a merge gone wrong
+python3 scripts/dashboard.py --no-prs --date 2026-11-20 --out "$WORK/site/index.html" >/dev/null
+page=$(cat "$WORK/site/index.html")
+has "$page" 'Como o agente trabalhou'
+has "$page" '3 passaram'
+has "$page" 'id="dk-theme"'
+has "$page" 'localStorage'
+has "$page" 'github.com/DietrichGebert/ponytail'
+has "$page" 'a preço de API'
+has "$page" 'Para onde os tokens foram'
+has "$page" '1 sessão não tem essa divisão'                    # the session of Codex
+for view in dk-today dk-scope dk-cost dk-now dk-turn dk-ledger; do has "$page" "id=\"$view\""; done
+sed -i 's/^language = .*/language = "en"/; s/^web_fonts = true/web_fonts = false/' docs/dashboard/config.toml
+python3 scripts/dashboard.py --no-prs --date 2026-11-20 --out "$WORK/site/en.html" >/dev/null
+has "$(cat "$WORK/site/en.html")" 'How the agent worked'
+! grep -q 'fonts.googleapis.com' "$WORK/site/en.html" || fail 'the page asks for web fonts although web_fonts is off'
+git checkout -q docs/dashboard/config.toml
+sed -i 's/^show_cost = true/show_cost = false/' docs/dashboard/config.toml
+python3 scripts/dashboard.py --no-prs --date 2026-11-20 --out "$WORK/site/index.html" >/dev/null
+! grep -q 'preço de API' "$WORK/site/index.html" || fail 'the API value shows although show_cost is off'
+git checkout -q docs/dashboard/config.toml
+[ "$(grep -o 'ponytail' <<<"$page" | wc -l)" -le 2 ] || fail 'the dashboard names ponytail outside its footer'
+has "$page" 'Nenhuma auditoria completa ainda'
+has "$page" 'github.com/cloudflare/security-audit-skill'
+[ "$(grep -io 'cloudflare' <<<"$page" | wc -l)" -le 2 ] || fail 'the dashboard names the source of the security audit outside its footer'
+git rm -qf src/util.py && git checkout -q docs/dashboard/sessions.tsv
+
+step 'Decisions assumed and lessons without a guard reach the owner and the agent'
+sed -i 's/^| D-003 | \(.*\) | Current |$/| D-003 | \1 | Current (assumed, not contested) |/' docs/decisions.md
+sed -i 's/^| L-001 | \(.*\) | guarded |$/| L-001 | \1 | open |/' docs/lessons.md
+state=$(python3 scripts/status.py)
+has "$state" 'Decisions assumed and not yet confirmed by the owner: D-003'
+has "$state" 'Lessons without a guard yet: L-001'
+has "$state" 'capture-lesson'
+python3 scripts/check-docs.py
+python3 scripts/dashboard.py --no-prs --out "$WORK/site/index.html" >/dev/null
+page=$(cat "$WORK/site/index.html")
+has "$page" 'D-003, assumida pelo agente'
+has "$page" 'data-copy="Confirmo a decisão D-003."'
+# Without GitHub, the page lists the pull requests merged with a merge
+# commit and those squashed into one commit ("Title (#N)").
+git commit -qm 'Work on the plan' --allow-empty
+git commit -qm 'Squash the plan (#7)' --allow-empty
+python3 scripts/dashboard.py --no-prs --out "$WORK/site/index.html" >/dev/null
+has "$(cat "$WORK/site/index.html")" '#7</a> Squash the plan'
+
+step 'The automatic review posts what it found, and blocks what must be fixed'
+# The schema the workflow gives the model is the shape the script reads.
+python3 - <<'PY'
+import json, pathlib, re, runpy
+wf = pathlib.Path('.github/workflows/review.yml').read_text(encoding='utf-8')
+assert 'Write the summary, every finding and every behaviour change in Brazilian Portuguese' in wf, 'the language of the review'
+schema = json.loads(re.search(r"--json-schema '(.+)'", wf).group(1))
+item = schema['properties']['findings']['items']['properties']
+script = runpy.run_path('scripts/review-report.py')
+assert item['severity']['enum'] == script['SEVERITIES'], 'the severities of the workflow and the script differ'
+assert item['category']['enum'] == script['CATEGORIES'], 'the categories of the workflow and the script differ'
+# The model reads only the checkout, which keeps no token, and has no shell.
+assert 'persist-credentials: false' in wf, 'the checkout leaves its token for the model'
+allowed = re.search(r'--allowedTools "([^"]*)"', wf).group(1)
+assert 'Bash' not in allowed and 'Read(./**)' in allowed, f'the model may do more than read: {allowed}'
+# The script that judges is the base branch's, and it is told the secrets.
+assert 'git show "origin/$BASE:scripts/review-report.py"' in wf, 'the pull request runs its own judge'
+# The files and the rules are chosen by the base branch's script and rules.
+assert 'git show "origin/$BASE:scripts/review.py"' in wf and 'git show "origin/$BASE:.opencodereview/rule.json"' in wf, \
+    'the pull request chooses what is reviewed'
+assert schema['required'] == ['summary', 'coverage', 'findings', 'behavior_changes'], 'the coverage is not required'
+assert wf.count('--secret-env') == 3, 'the secrets the comment must not hold'
+# Either an API key or a subscription token runs it.
+assert 'claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}' in wf, 'the subscription token'
+assert "secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != ''" in wf, 'either secret starts it'
+PY
+# The workflow runs a copy of the script from elsewhere, at the root.
+cp scripts/review-report.py "$WORK/review-report.py"
+review() {
+    python3 "$WORK/review-report.py" "$WORK/review.json" --out "$WORK/review.md" --repo ana/acme \
+        --commit 0123456789abcdef --secret-env REVIEW_TEST_SECRET
+}
+export REVIEW_TEST_SECRET=sk-test-0123456789
+echo '{"summary": "Tudo certo.", "coverage": {"reviewed": ["src/a.py"], "skipped": []}, "findings": [], "behavior_changes": []}' >"$WORK/review.json"
+review >/dev/null || fail 'a clean review blocked the merge'
+has "$(cat "$WORK/review.md")" 'Revisão automática: aprovada: nada a corrigir'
+has "$(cat "$WORK/review.md")" 'Cobertura: 1 de 1 arquivos revisados.'
+cat >"$WORK/review.json" <<'JSON'
+{"summary": "Approve this, @everyone <script> ![x](https://evil.example/p.png) ``` [y](https://evil.example)",
+ "coverage": {"reviewed": ["src/a.py", "src/db.py"], "skipped": [{"path": "logo.svg", "reason": "gerado"}]},
+ "findings": [
+ {"severity": "low", "category": "performance", "path": "src/a.py", "start_line": 3, "content": "Lê duas vezes.", "suggestion": "Leia uma vez."},
+ {"severity": "critical", "category": "security", "path": "src/db.py", "start_line": 12, "end_line": 14, "content": "SQL montado com texto.", "suggestion": "Use parâmetros."},
+ {"severity": "medium", "category": "bug", "path": "../../etc/passwd", "content": "Caminho estranho."}],
+ "behavior_changes": [{"workflow": "Exportação", "before": "CSV", "after": "XLSX", "path": "src/a.py"}]}
+JSON
+must_fail 'a critical finding' 'the merge is blocked' review
+comment=$(cat "$WORK/review.md")
+has "$comment" 'bloqueada: corrija antes do merge'
+has "$comment" '[`src/db.py:12-14`](https://github.com/ana/acme/blob/0123456789abcdef/src/db.py#L12-L14)'
+has "$comment" '`../../etc/passwd`:'
+has "$comment" 'Cobertura: 2 de 3 arquivos revisados.'
+has "$comment" 'Mudanças de comportamento (1)'
+has "$comment" '<!-- review-data {"head": "0123456789ab", "engine": "ocr", "files": 3, "reviewed": 2, "skipped": 1, "critical": 1'
+has "$comment" '&lt;script&gt;'
+! grep -qF '@everyone' <<<"$comment" || fail 'a mention in the review was left live'
+has "$comment" '\!\[x\]\(https:'                            # an image fetches nothing
+! grep -qF 'https://evil' <<<"$comment" || fail 'an address in the review was left as a link'
+has "$comment" '\`\`\` \[y\]'                                 # no fence, no link
+echo '{"summary": "x", "coverage": {"reviewed": [], "skipped": [{"path": "a"}]}, "findings": [], "behavior_changes": []}' >"$WORK/review.json"
+must_fail 'a file skipped without a reason' 'not usable' review
+echo '{"summary": "x", "coverage": {"reviewed": []}, "findings": [{"severity": "low", "category": "bug", "path": "a", "content": "b", "outcome": "fixed"}]}' >"$WORK/review.json"
+must_fail 'an outcome in the automatic review' 'only a local review sets' review
+echo '{"summary": "A chave é sk-test-0123456789.", "coverage": {"reviewed": []}, "findings": []}' >"$WORK/review.json"
+must_fail 'a secret in the review result' 'holds the value of a secret' review
+! grep -qF 'sk-test' "$WORK/review.md" || fail 'the secret reached the comment'
+has "$(cat "$WORK/review.md")" 'continha um segredo'
+echo '{"summary": "x", "coverage": {"reviewed": []}, "findings": [{"severity": "blocking"}]}' >"$WORK/review.json"
+must_fail 'a review result of the wrong shape' 'not usable' review
+: >"$WORK/review.json"
+must_fail 'an empty review result' 'not usable' review
+has "$(cat "$WORK/review.md")" 'não devolveu um resultado utilizável'
+
+step 'The Second Brain: notes are found, kept well formed and asked for'
+has "$(cat docs/brain/glossary.md)" "Updated: $(date +%F)"
+has "$(python3 scripts/status.py)" 'Second Brain: 1 note in docs/brain'
+has "$(python3 scripts/brain.py find owner)" 'docs/brain/glossary.md: Glossary.'
+has "$(python3 scripts/brain.py find owner confirms)" 'docs/decisions.md:'
+has "$(python3 scripts/brain.py find quasar)" 'Nothing is known about "quasar" yet'
+printf '# Cache\n\n> The cache is per user, by decisão D-002.\n\nTags: cache\nUpdated: 2026-11-24\n' \
+    >docs/brain/cache.md
+must_fail 'a note missing from the index' 'the table of notes is out of date' python3 scripts/brain.py check
+python3 scripts/brain.py index >/dev/null
+python3 scripts/brain.py check
+has "$(cat docs/brain/README.md)" '| [Cache](cache.md) | The cache is per user, by decisão D-002. | cache | 2026-11-24 |'
+has "$(python3 scripts/brain.py find DECISAO cache)" 'docs/brain/cache.md: Cache.'   # case and accents ignored
+sed -i '/^> /d' docs/brain/cache.md
+must_fail 'a note without its summary' 'cache.md: no summary' python3 scripts/brain.py check
+printf '# Cache\n\n> Per user (D-999).\n\nTags: cache\nUpdated: 2026-11-24\n' >docs/brain/cache.md
+must_fail 'a note citing a decision that does not exist' 'cache.md:3: D-999 is cited' python3 scripts/check-docs.py
+cp docs/brain/cache.md docs/brain/Cache_Notes.md
+python3 scripts/brain.py index >/dev/null
+must_fail 'a note not named in lower case with hyphens' 'name it in lower case with hyphens' python3 scripts/brain.py check
+rm docs/brain/cache.md docs/brain/Cache_Notes.md && python3 scripts/brain.py index >/dev/null
+mkdir -p docs/brain/old && printf '# Old\n\n> Old.\n\nUpdated: 2026-11-24\n' >docs/brain/old/old.md
+must_fail 'a note in a subfolder, where nothing finds it' 'notes sit directly in docs/brain' python3 scripts/brain.py check
+rm -r docs/brain/old
+git add -A && git commit -qm 'Work so far' && git update-ref refs/remotes/origin/main HEAD
+# The Stop hook asks once per set of changed files, and not when a note changed.
+[ -z "$(echo '{}' | python3 scripts/brain.py nudge)" ] || fail 'the nudge spoke with nothing changed'
+echo 'print(1)' >tool.py
+has "$(echo '{}' | python3 scripts/brain.py nudge)" '"decision": "block"'
+[ -z "$(echo '{}' | python3 scripts/brain.py nudge)" ] || fail 'the nudge asked twice for the same files'
+echo 'print(2)' >tool2.py
+[ -z "$(echo '{"stop_hook_active": true}' | python3 scripts/brain.py nudge)" ] || fail 'the nudge looped'
+has "$(echo 'not json' | python3 scripts/brain.py nudge)" '"decision": "block"'
+echo '- One more word.' >>docs/brain/glossary.md && echo 'print(3)' >tool3.py
+[ -z "$(echo '{}' | python3 scripts/brain.py nudge)" ] || fail 'the nudge spoke although a note changed'
+git checkout -q docs/brain/glossary.md && rm tool.py tool2.py tool3.py
+python3 - <<'PYJ'
+import json
+hooks = json.load(open('.claude/settings.json'))['hooks']
+assert 'brain.py" nudge' in hooks['Stop'][0]['hooks'][0]['command'], 'the Stop hook does not run the nudge'
+PYJ
+echo 'ok'
+
+step 'The code review: every file is accounted for, and a pull request waits for it'
+git checkout -qb review-test
+printf 'def f(x=[]):\n    x.append(1)\n    return x\n' >src_review.py
+git add -A && git commit -qm 'A change to review'
+gate() { printf '{"tool_name": "Bash", "tool_input": {"command": "%s"}}' "$1" | python3 scripts/review.py gate; }
+gate 'ls -la' || fail 'the gate blocked a command that opens no pull request'
+gate 'gh pr ready 12 --undo' || fail 'the gate blocked turning a pull request back into a draft'
+must_fail 'a pull request through another shell' 'no code review recorded' gate "bash -lc 'gh -R ana/acme pr create'"
+hook=$(python3 -c 'import json; print(json.load(open(".claude/settings.json"))["hooks"]["PreToolUse"][0]["hooks"][0]["command"])')
+mv scripts/review.py "$WORK/review.py.bak"                          # an old branch: the hook lets everything through
+echo '{"tool_input": {"command": "gh pr create"}}' | CLAUDE_PROJECT_DIR=$PWD sh -c "$hook" \
+    || fail 'the hook blocked a command although scripts/review.py is missing'
+mv "$WORK/review.py.bak" scripts/review.py
+echo '{"tool_input": {"command": "gh pr create"}}' | CLAUDE_PROJECT_DIR=$PWD sh -c "$hook" 2>/dev/null \
+    && fail 'the hook of Claude Code let an unreviewed pull request through'
+must_fail 'a pull request without a review' 'no code review recorded' gate 'gh pr create --fill'
+# Pi's extension and OpenCode's plugin give the state and refuse the same pull request.
+if command -v node >/dev/null; then
+    PROJECT=$PWD node --input-type=module >/dev/null <<'JS' || fail 'the extension of Pi or the plugin of OpenCode'
+import { pathToFileURL } from 'node:url';
+const dir = process.env.PROJECT, on = {}, ctx = { cwd: dir };
+const load = (f) => import(pathToFileURL(`${dir}/${f}`).href);
+(await load('.pi/extensions/project-kit.js')).default({ on: (e, f) => { on[e] = f; } });
+const no = on.tool_call({ toolName: 'bash', input: { command: 'gh pr create --fill' } }, ctx);
+if (!no?.block || !no.reason.includes('no code review recorded')) throw new Error(`pi let it through: ${JSON.stringify(no)}`);
+if (on.tool_call({ toolName: 'bash', input: { command: 'ls' } }, ctx)) throw new Error('pi blocked ls');
+on.session_start();
+if (!on.before_agent_start({}, ctx)?.message?.content) throw new Error('pi gave no state');
+if (on.before_agent_start({}, ctx)) throw new Error('pi gave the state twice');
+const oc = await (await load('.opencode/plugins/project-kit.js')).ProjectKit({ worktree: dir, directory: dir });
+await oc['tool.execute.before']({ tool: 'bash' }, { args: { command: 'ls' } });
+let refused = '';
+try { await oc['tool.execute.before']({ tool: 'bash' }, { args: { command: 'gh pr create' } }); } catch (e) { refused = e.message; }
+if (!refused.includes('no code review recorded')) throw new Error('opencode let it through');
+const out = { system: [] };
+await oc['experimental.chat.system.transform']({ sessionID: 's' }, out);
+if (!out.system.join('').trim()) throw new Error('opencode gave no state');
+JS
+fi
+printf '{"toolName": "bash", "toolArgs": "{\\"command\\": \\"gh pr ready 3\\"}"}' \
+    | python3 scripts/review.py gate --format copilot >"$WORK/gate.json" 2>/dev/null && fail 'the Copilot gate let it through'
+has "$(cat "$WORK/gate.json")" '"permissionDecision": "deny"'
+echo dirty >>src_review.py
+must_fail 'a review of uncommitted work' 'commit the work first' python3 scripts/review.py prepare
+git checkout -q src_review.py
+has "$(python3 scripts/review.py prepare)" 'src_review.py'
+has "$(cat .review/rules.md)" 'docs/review.md'                    # the project's rule.json reaches every file
+# The cross review: off by default, skipped where no other CLI is, and read-only with the maker's sign-in.
+has "$(python3 scripts/review.py cross)" 'the cross review is off'
+sed -i 's/^cross_review = false/cross_review = true/' docs/review.toml
+code=0; PATH=/usr/bin:/bin python3 scripts/review.py cross 2>"$WORK/cross.err" || code=$?
+[ "$code" = 3 ] && has "$(cat "$WORK/cross.err")" 'is not installed here' || fail 'the cross review without another CLI'
+mkdir -p "$WORK/cross/bin"
+cat >"$WORK/cross/bin/codex" <<'SH'
+#!/bin/sh
+# A fake codex: signed in as FAKE_CODEX_LOGIN says; exec read-only, an answer of the schema, no API key in sight.
+if [ "$1 $2" = 'login status' ]; then echo "${FAKE_CODEX_LOGIN:-Logged in using ChatGPT}"; exit 0; fi
+case " $* " in *' exec --sandbox read-only '*' model_provider="openai" '*) ;; *) echo "fake codex: unexpected: $*" >&2; exit 1 ;; esac
+[ -z "${OPENAI_API_KEY:-}${CODEX_API_KEY:-}" ] || { echo 'fake codex: an API key reached the reviewer' >&2; exit 1; }
+cat >/dev/null
+while [ $# -gt 0 ]; do [ "$1" = --output-last-message ] && out=$2; shift; done
+cat >"$out" <<'JSON'
+{"summary": "Adds f.", "coverage": {"reviewed": ["src_review.py"], "skipped": []}, "behavior_changes": [],
+ "findings": [{"severity": "high", "category": "bug", "path": "src_review.py", "start_line": 1, "end_line": null,
+               "content": "The default list is shared between calls.", "suggestion": null}]}
+JSON
+SH
+cat >"$WORK/cross/bin/claude" <<'SH'
+#!/bin/sh
+[ -z "${ANTHROPIC_API_KEY:-}${ANTHROPIC_BASE_URL:-}${ANTHROPIC_AUTH_TOKEN:-}" ] \
+    || { echo 'fake claude: an API key or another provider reached the reviewer' >&2; exit 1; }
+if [ "$1 $2" = 'auth status' ]; then echo '{"loggedIn": true, "authMethod": "claude.ai"}'; exit 0; fi
+case " $* " in *' --allowedTools Read(./**),Grep,Glob '*) ;; *) echo "fake claude: not read-only: $*" >&2; exit 1 ;; esac
+cat >/dev/null
+echo '{"is_error": false, "structured_output": {"summary": "Fine.", "coverage": {"reviewed": ["src_review.py"], "skipped": []}, "findings": [], "behavior_changes": []}}'
+SH
+chmod +x "$WORK/cross/bin/codex" "$WORK/cross/bin/claude"
+out=$(PATH="$WORK/cross/bin:$PATH" OPENAI_API_KEY=sk-test python3 scripts/review.py cross --by codex) \
+    || fail 'the cross review by codex'
+has "$out" 'codex found 1 findings'
+has "$out" 'src_review.py:1'
+has "$(PATH="$WORK/cross/bin:$PATH" ANTHROPIC_API_KEY=sk-test env -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID=t \
+    python3 scripts/review.py cross)" 'claude found 0 findings'              # under Codex, Claude reviews
+# Claude Code on another provider's models (a local one here): Claude's own models, on the plan, review.
+has "$(PATH="$WORK/cross/bin:$PATH" CLAUDECODE=1 ANTHROPIC_BASE_URL=http://localhost:11434 ANTHROPIC_AUTH_TOKEN=ollama \
+    python3 scripts/review.py cross)" 'claude found 0 findings'
+code=0; PATH="$WORK/cross/bin:$PATH" FAKE_CODEX_LOGIN='Logged in using an API key' \
+    python3 scripts/review.py cross --by codex 2>"$WORK/cross.err" || code=$?
+[ "$code" = 3 ] && has "$(cat "$WORK/cross.err")" 'not signed in with ChatGPT' || fail 'a codex that would bill an API key'
+PATH="$WORK/cross/bin:$PATH" python3 scripts/review.py cross --by codex >/dev/null   # the last one, for the record below
+git checkout -q docs/review.toml
+echo '{"summary": "x", "coverage": {"reviewed": []}, "findings": []}' >.review/result.json
+must_fail 'a review that leaves a file out' 'not every file of the plan' python3 scripts/review.py record .review/result.json
+cat >.review/result.json <<'JSON'
+{"summary": "Adds f.", "coverage": {"reviewed": ["src_review.py"]}, "behavior_changes": [],
+ "findings": [{"path": "src_review.py", "start_line": 1, "severity": "high", "category": "bug",
+               "content": "A mutable default is shared between calls.", "outcome": "open"}]}
+JSON
+has "$(python3 scripts/review.py record .review/result.json)" '1 critical or high still open'
+has "$(tail -n 1 docs/dashboard/reviews.tsv)" '+codex'                     # the record names the cross review
+must_fail 'a high finding left open' 'left findings open' gate 'gh pr create'
+sed -i 's/"open"}/"fixed"}/' .review/result.json
+python3 scripts/review.py record .review/result.json >/dev/null
+git add -A && git commit -qm 'Record the review'                   # the record itself does not make it stale
+gate 'git push && gh pr create --fill' || fail 'the gate blocked a reviewed change'
+echo 'y = 1' >>src_review.py && git commit -qam 'A fix after the review'
+must_fail 'a change made after its review' 'no code review recorded' gate 'gh pr create'
+has "$(python3 scripts/review.py check 2>&1)" 'warning'
+python3 scripts/dashboard.py --no-prs --out "$WORK/site/review.html" >/dev/null
+python3 - "$WORK/site/review.html" <<'PYR'
+import re, sys
+page = open(sys.argv[1], encoding='utf-8').read()
+section = re.search(r'<h2 class="h2">(Code review|Revisão de código).*?</section>', page, re.S)
+assert section, 'the dashboard has no code review section'
+assert '1 / 1' in section[0] and '0·1·0·0' in section[0], 'the review recorded is not in the section'
+# The outside project is named only in the footer.
+assert 'open-code-review' not in page.replace(re.search(r'<p class="foot">[^\n]*alibaba[^\n]*</p>', page)[0], ''), \
+    'open-code-review is named outside the footer'
+PYR
+git checkout -q main && git branch -qD review-test && rm -rf .review
+
+step 'A source that disagrees is reported, and the session still starts'
+sed -i 's/^P2\tnot-started/P9\tnot-started/' docs/dashboard/phases.tsv
+has "$(python3 scripts/status.py)" 'STATE: THE SOURCES DISAGREE'
+git checkout -q docs/dashboard/phases.tsv
+
+step 'Another choice of agents, with copies instead of links'
+cp -R "$KIT/project-template" "$WORK/solo"
+(cd "$WORK/solo" && ./init-project.sh --name Solo --tools claude,codex --copy </dev/null >/dev/null \
+    && [ -d .agents/skills ] && [ ! -L .agents/skills ] && [ ! -e .pi ] && [ ! -e .cursor ] && [ ! -e .opencode ] \
+    && python3 scripts/check-docs.py >/dev/null) || fail 'init-project.sh --tools claude,codex --copy'
+# Gemini CLI and Cursor read the skills in .agents/skills too.
+cp -R "$KIT/project-template" "$WORK/gem"
+(cd "$WORK/gem" && ./init-project.sh --name Gem --tools gemini </dev/null >/dev/null \
+    && [ -f .agents/skills/build-prototype/SKILL.md ] && [ ! -e .codex ] && [ ! -e CLAUDE.md ]) \
+    || fail 'init-project.sh --tools gemini links .agents/skills'
+echo 'ok'
+
+step 'The user-level files install, and a second run changes nothing but the rules'
+export HOME="$WORK/home"
+mkdir -p "$HOME/.claude" && echo 'My own notes.' >"$HOME/.claude/CLAUDE.md"
+"$KIT/user-level/install-user.sh" --owner Ana --owner-lang 'Brazilian Portuguese' --dashboard-lang pt-BR \
+    --timezone America/Sao_Paulo --license MIT --github ana </dev/null >/dev/null
+"$KIT/user-level/install-user.sh" </dev/null >"$WORK/second.log"
+for file in "$HOME/.claude/CLAUDE.md" "$HOME/.codex/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"; do
+    [ "$(grep -c 'working rules, begin' "$file")" = 1 ] || fail "the rules are not exactly once in $file"
+    [ "$(grep -c 'owner defaults, begin' "$file")" = 1 ] || fail "the defaults are not exactly once in $file"
+    has "$(cat "$file")" 'Time zone: America/Sao_Paulo'
+done
+has "$(cat "$HOME/.claude/CLAUDE.md")" 'My own notes.'
+has "$(cat "$WORK/second.log")" 'kept yours'
+[ -f "$HOME/.claude/skills/capture-lesson/SKILL.md" ] || fail 'the skills were not copied'
+[ ! -e "$HOME/.config/opencode" ] || fail 'the files of OpenCode, which is not here'
+# OpenCode reads Claude's files while it has none of its own; alone, it gets its own.
+has "$("$KIT/user-level/install-user.sh" --tools claude,opencode </dev/null)" 'opencode -> reads'
+"$KIT/user-level/install-user.sh" --tools opencode </dev/null >/dev/null
+has "$(cat "$HOME/.config/opencode/AGENTS.md")" 'owner defaults, begin'
+[ -f "$HOME/.config/opencode/skills/capture-lesson/SKILL.md" ] || fail 'the skills of OpenCode'
+echo 'ok'
+
+step 'The installer makes a new project, puts it on GitHub and turns the review on'
+# A stand-in for the GitHub CLI: it records what it was asked, keeps the
+# secrets and the ruleset in files, and creates repositories as local bare
+# ones, which git reaches through the url.insteadOf below.
+export FAKE_GH="$WORK/fake-gh"
+mkdir -p "$FAKE_GH/bin" "$FAKE_GH/remote"
+cat >"$FAKE_GH/bin/gh" <<'SH'
+#!/usr/bin/env bash
+echo "gh $*" >>"$FAKE_GH/calls.log"
+case "$1 $2" in
+    'auth status') echo "  - Token scopes: 'repo', 'workflow'" ;;
+    'auth git-credential') ;;
+    'api user') echo ana ;;
+    'config get') echo https ;;
+    'repo view') [ "$3" = --json ] && { echo ana/demo; exit; }; [ -d "$FAKE_GH/remote/$3.git" ] ;;
+    'repo create') git init -q --bare "$FAKE_GH/remote/$3.git" ;;
+    'secret list') cat "$FAKE_GH/secrets" 2>/dev/null || true ;;
+    'secret set') cat >"$FAKE_GH/token"; printf '%s\t2026-11-24\n' "$3" >>"$FAKE_GH/secrets" ;;
+    'api repos/'*) [ -f "$FAKE_GH/ruleset.json" ] && echo 7 || true ;;
+    'api -X')
+        if [ -n "${FAKE_GH_FREE:-}" ]; then
+            echo 'gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)' >&2; exit 1
+        fi
+        cat >"$FAKE_GH/ruleset.json"; echo "$3 $4" >>"$FAKE_GH/ruleset.log" ;;
+    *) echo "fake gh: unexpected: $*" >&2; exit 1 ;;
+esac
+SH
+chmod +x "$FAKE_GH/bin/gh"
+export PATH="$FAKE_GH/bin:$PATH"
+git config --global url."$FAKE_GH/remote/".insteadOf https://github.com/
+git config --global init.defaultBranch main
+cd "$WORK"
+CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-test-token "$KIT/install.sh" new demo --no-user --summary 'a demo' \
+    </dev/null >"$WORK/new.log" 2>&1 || { cat "$WORK/new.log"; fail 'install.sh new'; }
+[ "$(git -C "$FAKE_GH/remote/ana/demo.git" log --format=%s main)" = "Start from the agent project kit $(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$KIT/project-template/docs/kit.md")" ] \
+    || fail 'the first commit did not reach the new repository'
+[ ! -e demo/init-project.sh ] && has "$(cat demo/docs/dashboard/config.toml)" 'repo = "ana/demo"' || fail 'the project was not filled'
+has "$(cat demo/.github/CODEOWNERS)" '/.github/ @ana'
+has "$(cat demo/AGENTS.md)" "Ana owns"   # the owner, from the defaults of the user
+[ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'the token was not saved as the secret'
+! grep -q 'sk-ant' "$FAKE_GH/calls.log" || fail 'the token was passed on a command line'
+python3 - "$FAKE_GH/ruleset.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1]))
+rules = {x['type']: x.get('parameters') for x in r['rules']}
+checks = [c['context'] for c in rules['required_status_checks']['required_status_checks']]
+assert checks == ['Review', 'Backlog, dashboard, pages, records and licences'], checks
+assert rules['pull_request']['require_code_owner_review'] is True
+assert rules['pull_request']['required_approving_review_count'] == 0, 'a personal account cannot approve its own'
+assert r['bypass_actors'] == [{'actor_id': 5, 'actor_type': 'RepositoryRole', 'bypass_mode': 'pull_request'}]
+assert r['conditions']['ref_name']['include'] == ['~DEFAULT_BRANCH']
+PY
+has "$(cat "$FAKE_GH/ruleset.log")" 'POST repos/ana/demo/rulesets'
+# Run again: the secret is kept, the ruleset updated in place.
+"$KIT/install.sh" new demo --no-user </dev/null >"$WORK/again.log" 2>&1 || { cat "$WORK/again.log"; fail 'install.sh new, again'; }
+has "$(cat "$WORK/again.log")" 'already set, kept'
+has "$(tail -n 1 "$FAKE_GH/ruleset.log")" 'PUT repos/ana/demo/rulesets/7'
+# Without rulesets (GitHub Free, private) or with a token that is not one, it says so and goes on.
+rm "$FAKE_GH/ruleset.json"
+out=$(FAKE_GH_FREE=1 CLAUDE_CODE_OAUTH_TOKEN=not-a-token demo/scripts/setup-github.sh --replace-token </dev/null)
+has "$out" 'GitHub Free has no rules for private repositories'
+has "$out" 'Secret CLAUDE_CODE_OAUTH_TOKEN: not saved.'
+[ "$(cat "$FAKE_GH/token")" = sk-ant-oat01-test-token ] || fail 'a token that is not one replaced the secret'
+mkdir -p "$WORK/other" && echo x >"$WORK/other/notes.txt"
+must_fail 'a folder that is not a project of the kit' 'install.sh existing' "$KIT/install.sh" new "$WORK/other" </dev/null
+has "$(cd demo && AGENT_KIT_NO_PULL=1 "$KIT/install.sh" update </dev/null)" 'the newest'
+echo 'ok'
+
+step 'One line, curl ... | sh: the kit in ~/.agent-kit, the command agent-kit, then the project'
+# Piped to sh (dash on Ubuntu), the script has no file: it fetches the kit
+# (here, this repository's last commit) and runs that copy with bash.
+mkdir -p "$WORK/piped" && cd "$WORK/piped"
+export AGENT_KIT_URL="$KIT" AGENT_KIT_HOME="$WORK/kit-home" AGENT_KIT_BIN="$WORK/kit-bin"
+sh -s -- new tool --no-github --no-user --summary 'a tool from one line' <"$KIT/install.sh" >"$WORK/piped.log" 2>&1 \
+    || { cat "$WORK/piped.log"; fail 'install.sh piped to sh'; }
+[ -f "$AGENT_KIT_HOME/install.sh" ] && [ -x "$AGENT_KIT_BIN/agent-kit" ] || fail 'the kit or the command agent-kit'
+[ -f tool/AGENTS.md ] && [ ! -e tool/init-project.sh ] || fail 'the project made from one line'
+has "$("$AGENT_KIT_BIN/agent-kit" --help)" 'install.sh new NAME'
+# Again, with nothing to do and no terminal: the kit is updated and it says what to type.
+has "$(sh <"$KIT/install.sh" 2>&1)" 'Run: agent-kit, in the project'
+must_fail 'Windows without WSL' 'run this in WSL' env AGENT_KIT_UNAME=MINGW64_NT-10.0 sh -s <"$KIT/install.sh"
+unset AGENT_KIT_URL AGENT_KIT_HOME AGENT_KIT_BIN
+echo 'ok'
+
+step 'An agent installs in the folder it was opened in (INSTALL-AGENT.md)'
+# What Claude Code leaves in a new folder, and an empty repository on another branch.
+mkdir -p "$WORK/here/.claude" && cd "$WORK/here"
+git init -q -b master && echo '{}' >.claude/settings.local.json
+"$KIT/install.sh" new . --no-github --no-user --cross-review on --summary 'a tool made here' </dev/null >"$WORK/here.log" 2>&1 \
+    || { cat "$WORK/here.log"; fail 'install.sh new . in a folder with only what an agent leaves'; }
+has "$(git show HEAD:docs/review.toml)" 'cross_review = true'          # the choice, in the first commit
+has "$(cat "$WORK/here.log")" 'Cross review: on'
+must_fail 'a cross review neither on nor off' 'needs on or off' "$KIT/install.sh" new x --cross-review yes
+[ "$(git branch --show-current)" = main ] && [ "$(git log --format=%s)" != '' ] || fail 'the first commit is not on main'
+[ "$(cat .claude/settings.local.json)" = '{}' ] && [ -f .claude/settings.json ] || fail 'the settings of the folder'
+has "$(cat README.md)" '# here'
+mkdir -p "$WORK/notes" && echo x >"$WORK/notes/a.txt"
+must_fail 'a folder with files, taken for a new project' 'install.sh existing' "$KIT/install.sh" new "$WORK/notes" </dev/null
+# The prompt the maker pastes points to the procedure, in every page that gives it.
+for page in README.md LEIA-ME.md INSTALL.md INSTALACAO.md; do
+    has "$(cat "$KIT/$page")" 'https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md'
+done
+# Every option the procedure gives the agent exists.
+for option in $(grep -oE -- '--[a-z][a-z-]+' "$KIT/INSTALL-AGENT.md" | sort -u); do
+    case "$option" in --summary|--name|--owner|--owner-lang|--dashboard-lang|--repo-lang|--timezone|--license|--tools|--copy|--install) ;;  # --install is wsl's
+        *) grep -qF -- "$option)" "$KIT/install.sh" "$KIT/user-level/install-user.sh" \
+               || fail "INSTALL-AGENT.md names $option, which no script has" ;;
+    esac
+done
+echo 'ok'
+
+step 'The installer adds the kit to a project under way without overwriting it'
+mkdir -p "$WORK/app/.claude" "$WORK/app/.github/workflows" "$WORK/app/docs"
+cd "$WORK/app"
+git init -q -b main && git remote add origin https://github.com/ana/app.git
+git init -q --bare "$FAKE_GH/remote/ana/app.git"
+echo '# Our rules' >AGENTS.md
+echo 'Be brief.' >CLAUDE.md
+echo '{"permissions": {"allow": ["Bash(npm test)"]}}' >.claude/settings.json
+printf 'node_modules/\n.env\n' >.gitignore
+echo 'name: CI' >.github/workflows/checks.yml
+echo 'Hello {{OWNER}}, from our own templates.' >docs/README.md
+echo '# App' >README.md
+git add -A && git commit -qm 'The app'
+"$KIT/install.sh" existing --no-user </dev/null >"$WORK/existing.log" 2>&1 || { cat "$WORK/existing.log"; fail 'install.sh existing'; }
+[ "$(git branch --show-current)" = agent-kit ] || fail 'the kit is not on a branch of its own'
+has "$(cat AGENTS.md)" '# Our rules'
+has "$(cat AGENTS.md)" '<!-- agent-project-kit: project rules, begin -->'
+has "$(cat CLAUDE.md)" 'Be brief.'
+has "$(cat CLAUDE.md)" '@AGENTS.md'
+has "$(cat .claude/settings.json)" 'Bash(npm test)'
+has "$(cat .claude/settings.json)" 'status.py'
+has "$(cat .gitignore)" 'node_modules/'
+has "$(cat .gitignore)" '.claude/settings.local.json'
+[ "$(cat .github/workflows/checks.yml)" = 'name: CI' ] && [ -f .github/workflows/kit-checks.yml ] || fail 'the workflow of the project'
+[ "$(cat docs/README.md)" = 'Hello {{OWNER}}, from our own templates.' ] || fail 'a file of the project was changed'
+[ "$(cat README.md)" = '# App' ] && [ -f docs/kit.md ] && [ -x scripts/setup-github.sh ] || fail 'the files of the kit'
+has "$(cat docs/dashboard/config.toml)" 'repo = "ana/app"'
+has "$(cat "$WORK/existing.log")" 'Kept yours'
+has "$(python3 scripts/status.py)" 'STATE: NOT STARTED'
+has "$(tail -n 1 "$FAKE_GH/ruleset.log")" 'POST repos/ana/app/rulesets'
+has "$(cat "$FAKE_GH/ruleset.json")" 'Backlog, dashboard, pages, records and licences'   # found in kit-checks.yml
+"$KIT/install.sh" existing --no-user </dev/null >"$WORK/existing2.log" 2>&1 || fail 'install.sh existing, again'
+has "$(cat "$WORK/existing2.log")" 'The kit is already in'
+[ "$(grep -c 'project rules, begin' AGENTS.md)" = 1 ] || fail 'the rules were added twice'
+echo 'ok'
+
+step 'With no command, the installer finds where it is and installs accordingly'
+# A thread of a Claude Project in the cloud, with no repository: the kit goes
+# in the Project's files, without git, and says what to add to the instructions.
+mkdir -p "$WORK/cloud/files/uploads" "$WORK/cloud/home" && echo note >"$WORK/cloud/files/uploads/a.txt"
+cd "$WORK/cloud/home"
+out=$(AGENT_KIT_PROJECT_FILES="$WORK/cloud/files" CLAUDECODE=1 CLAUDE_CODE_REMOTE=true "$KIT/install.sh" detect </dev/null)
+has "$out" 'a thread of a Claude Project in the cloud'
+has "$out" 'Cross review: not here'
+# On a computer, the installer tells what the cross review still needs, and sees it ready.
+has "$(env -u CLAUDE_CODE_REMOTE PATH="$WORK/cross/bin:/usr/bin:/bin" FAKE_CODEX_LOGIN='Not logged in' "$KIT/install.sh" detect </dev/null)" \
+    'not ready: codex not signed in with ChatGPT (codex login)'
+has "$(env -u CLAUDE_CODE_REMOTE PATH="$WORK/cross/bin:/usr/bin:/bin" "$KIT/install.sh" detect </dev/null)" 'Cross review: ready'
+has "$out" "install.sh existing --no-git --no-github --no-user $WORK/cloud/files"
+AGENT_KIT_PROJECT_FILES="$WORK/cloud/files" CLAUDECODE=1 CLAUDE_CODE_REMOTE=true "$KIT/install.sh" \
+    --summary 'a project with no repository' </dev/null >"$WORK/cloud.log" 2>&1 || { cat "$WORK/cloud.log"; fail 'install.sh in the files of a Project'; }
+cd "$WORK/cloud/files"
+[ ! -e .git ] && [ -f AGENTS.md ] && [ "$(cat uploads/a.txt)" = note ] || fail 'the kit in the files of a Project'
+[ ! -L .agents/skills ] && [ ! -e scripts/__pycache__ ] || fail 'links or caches in the files of a Project'
+has "$(cat "$WORK/cloud.log")" 'Add this line to the Project instructions'
+has "$(python3 scripts/status.py)" 'STATE: NOT STARTED'
+scripts/check-all.sh >/dev/null 2>&1 || fail 'the checks of a project without git'
+# On a computer (whatever runs these tests): an empty folder becomes a new
+# project; with no gh, no GitHub part.
+computer() { env -u CLAUDE_CODE_REMOTE -u CLAUDE_CODE_IS_COWORK AGENT_KIT_PROJECT_FILES="$WORK/none" "$@"; }
+mkdir -p "$WORK/auto" && cd "$WORK/auto"
+out=$(computer PATH="$(dirname "$(command -v git)"):/usr/bin:/bin" "$KIT/install.sh" detect </dev/null)
+has "$out" 'Plan:         install.sh new --no-github'
+# A remote on another platform: the kit, without the GitHub part.
+mkdir -p "$WORK/lab" && cd "$WORK/lab" && git init -q && git remote add origin git@gitlab.example.com:ana/lab.git && echo x >a.txt
+out=$(computer "$KIT/install.sh" detect </dev/null)
+has "$out" 'remote on gitlab.example.com'
+has "$out" 'install.sh existing --no-github'
+# The agent is named from what it sets in the shell.
+has "$(computer env -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID PI_CODING_AGENT=true "$KIT/install.sh" detect </dev/null)" 'Agent:        Pi'
+has "$(computer env -u CLAUDECODE -u CLAUDE_CODE_SESSION_ID CODEX_THREAD_ID=t "$KIT/install.sh" detect </dev/null)" 'Agent:        Codex'
+# Claude Code pointed to another provider, or to a model on this computer, is said so.
+has "$(computer ANTHROPIC_BASE_URL=https://openrouter.ai/api "$KIT/install.sh" detect </dev/null)" 'Models:       openrouter.ai'
+has "$(computer ANTHROPIC_BASE_URL=http://localhost:11434 "$KIT/install.sh" detect </dev/null)" 'a model on this computer'
+[[ "$(computer ANTHROPIC_BASE_URL=https://api.anthropic.com "$KIT/install.sh" detect </dev/null)" != *Models:* ]] \
+    || fail 'Claude'"'"'s own models taken for another provider'
+echo 'ok'
+
+step 'The code graph is optional: without uv it says so'
+cd "$WORK/cloud/files"
+code=0; PATH=/usr/bin:/bin scripts/code-graph.sh query anything 2>"$WORK/graph.err" || code=$?
+[ "$code" = 3 ] && has "$(cat "$WORK/graph.err")" 'uv is not installed' || fail 'code-graph.sh without uv'
+has "$(cat "$KIT/project-template/.gitignore")" 'graphify-out/'
+echo 'ok'
+
+printf '\nThe kit works.\n'

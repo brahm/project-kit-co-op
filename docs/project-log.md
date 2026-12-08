@@ -33,6 +33,26 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-07: the source of the original imported
+
+- The files of Project Kit 1.22.0 came in as one commit on the branch
+  `upstream/project-kit`, merged into `main` (S-038). Eight paths
+  existed in both trees; each was settled by a rule written in
+  [upstream.md](upstream.md).
+- The original's test suite, `tools/test-kit.sh`, passes on the merged
+  tree, and the CI runs it (`kit.yml`).
+- The original's `site.yml` stayed out: it would publish the original's
+  landing page here and share GitHub Pages with the dashboard. It comes
+  back with S-079.
+- The README and LEIA-ME are the original's with a note on top, because
+  the test suite and the landing page read the skills from them. Their
+  text for the Co-op kit is S-076, in this phase.
+- The project's checks (`check-backlog.py`, `ponytail.py`,
+  `check-docs.py`) now leave out the product's placeholders and the test
+  suite's planted markers.
+- Left for later in K0: the automatic review in the CI reads the
+  template's decisions instead of this project's (B-001, with S-074).
+
 ### 2026-12-07: the plan approved, and phase K0 started
 
 - Brahm approved the plan for development (D-038): "plan approved, you

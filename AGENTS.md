@@ -8,6 +8,28 @@ They are short on purpose and point to the full pages in [docs](docs/README.md).
 This file is the single source of the rules. `CLAUDE.md` and the files of
 other agents only point here.
 
+## Two kits in one repository
+
+This repository holds the source of the Co-op kit, in the form of the
+original Project Kit (D-034), and the kit that runs this project.
+
+- **The product** is `project-template/`, `install.sh`, `user-level/`,
+  `desktop/`, `tools/`, `assets/` and the manuals (`INSTALL.md`,
+  `INSTALL-AGENT.md`, `OTHER-MODELS.md` and their Portuguese versions).
+  The `AGENTS.md`, skills and hooks of `project-template/` apply in a
+  project made from it, not here: never run its `init-project.sh` or
+  follow its `start-project`.
+- **The project** is everything else: these rules, `docs/`, `scripts/`,
+  `.claude/` and the other agents' folders at the root. It is planned
+  and checked with them.
+- **The original** arrives on the branch `upstream/project-kit`, one
+  commit per version, merged into `main`. Change its files as little as
+  the work allows, and list each one you change in
+  [docs/upstream.md](docs/upstream.md) with the reason.
+- **Before you push** a change to the product, run `tools/build-kit.py`
+  when a skill or the template's `review.yml` changed, and
+  `tools/test-kit.sh`; the CI runs the same test (`kit.yml`).
+
 ## How the work is run
 
 These rules name what must not be forgotten. Inside them, how to reach the

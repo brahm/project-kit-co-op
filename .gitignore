@@ -9,3 +9,6 @@ __pycache__/
 
 # The code graph (scripts/code-graph.sh): rebuilt by each session, never committed.
 graphify-out/
+
+# The landing page of the kit (tools/build-site.py), built by the CI.
+/_site/

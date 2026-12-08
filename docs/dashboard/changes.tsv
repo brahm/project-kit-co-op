@@ -50,3 +50,7 @@ date	kind	id	from	to
 2026-12-07	item	S-083	new	out
 2026-12-07	phase	K0	new	not-started
 2026-12-07	phase	K0	not-started	in-progress
+2026-12-07	item	S-038	missing	done
+2026-12-07	item	S-074	missing	started
+2026-12-07	item	S-077	missing	started
+2026-12-07	backlog	B-001	new	open

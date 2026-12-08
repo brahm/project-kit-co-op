@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
 # SPDX-License-Identifier: Apache-2.0
 kind	id	state
+backlog	B-001	open
 item	S-001	missing
 item	S-002	missing
 item	S-003	missing
@@ -38,7 +39,7 @@ item	S-034	missing
 item	S-035	missing
 item	S-036	missing
 item	S-037	missing
-item	S-038	missing
+item	S-038	done
 item	S-039	out
 item	S-040	missing
 item	S-041	missing
@@ -74,10 +75,10 @@ item	S-070	out
 item	S-071	out
 item	S-072	missing
 item	S-073	missing
-item	S-074	missing
+item	S-074	started
 item	S-075	missing
 item	S-076	missing
-item	S-077	missing
+item	S-077	started
 item	S-078	missing
 item	S-079	missing
 item	S-080	missing

@@ -191,6 +191,8 @@ def check_placeholders(problems):
     if (ROOT / 'init-project.sh').exists():
         return
     for page in files({'.md', '.tsv', '.toml', '.py', '.sh', '.yml', '.yaml', '.json'}):
+        if rel(page).startswith(('project-template/', 'tools/')):
+            continue                            # the product and its tools: a project fills these when it is made
         text = read(page)
         if text is None:
             continue                            # not text: no placeholder to fill

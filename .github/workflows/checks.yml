@@ -41,4 +41,7 @@ jobs:
           BASE: ${{ github.base_ref }}
         run: python3 scripts/check-records.py --base "origin/$BASE"
       - name: REUSE compliance
-        uses: fsfe/reuse-action@v5
+        # reuse 5, in fsfe/reuse-action@v5, stops at the placeholders of
+        # project-template/REUSE.toml even where REUSE.toml overrides them;
+        # reuse 6 reads them only where they apply (docs/upstream.md).
+        run: pipx install reuse==6.3.0 && reuse lint
