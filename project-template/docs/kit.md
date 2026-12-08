@@ -8,7 +8,7 @@ project, and how the project and the template stay in step.
 | | |
 | --- | --- |
 | Template | <https://github.com/brahm/project-kit-co-op>, folder `project-template` |
-| Kit version | 0.6.0 |
+| Kit version | 0.7.0 |
 | Original | Project Kit 1.23.1 (<https://github.com/brahm/project-kit>), which the Co-op kit is made from |
 
 ## How the pieces fit
@@ -32,6 +32,7 @@ project, and how the project and the template stay in step.
 | `scripts/check-all.sh` | Every check: the language's, the backlog, the dashboard sources, the docs, the records, the licences | Once before a set of tasks ends, and in CI |
 | `scripts/check-docs.py` | Links between pages resolve, ids cited exist, the decision log is well formed, no placeholder is left | In `check-all.sh` |
 | `scripts/check-records.py` | A change comes with its HISTORY line and its project log entry, or their fragments; the `owner` of an inventory item is in the team and its `depends` name items that exist, in no circle | In `check-all.sh` and on pull requests |
+| `scripts/check-contracts.py` | Each contract of `docs/contracts/` has a version, an owner in the team and a test; a contract whose files changed raised its version; with `--run`, every contract test passes | In `check-all.sh` and the CI |
 | `scripts/records.py` | The merge driver of the record TSVs (`merge=records` in `.gitattributes`): joins two branches row by row, by the id in the first column, so a row both changed alike comes out once and two different changes of a row are a conflict; `install` sets it in the clone, from a copy in the git directory that a merged branch cannot change; `migrate` converts, once, the records of a project made with an older kit or the original Project Kit | `install` by `status.py` at the start of every session; the driver by git when `main` is merged into a branch (`close-task-set`); `migrate` by `update-from-template` |
 | `changes/`, `docs/log/` and `scripts/fragments.py` | The HISTORY lines and the project log entry of each set of tasks, in files of their own, so that two pull requests open at once never conflict on them; `history VERSION` folds `changes/` into HISTORY.md, `log` folds `docs/log/` into the timeline; `check` keeps the fragments well formed | A fragment per set of tasks (`close-task-set`); `log` when a phase closes (`close-phase`); `history` at a release; `check` in `check-all.sh` and the CI |
 | `docs/team.toml` and `scripts/team.py` | Who is in the project, who leads it and who agrees to each class of change. `team.py` checks the file, says who the collaborator of a session is (`who`), who must agree to a change and whether they did (`agreement`), adds or removes a member and names the leader or the account that pays the review (`add`, `remove`, `leader`, `payer`), proposes who takes each open item of the phase (`suggest`), claims an item by pushing its branch `item/ID`, so that git refuses whoever comes second (`claim`), marks a member away until a date or back (`away`, `back`), and writes `.github/CODEOWNERS` with the leader and, in a team, the deputy beside them (`codeowners`) | `check` in `check-all.sh`, which also wants CODEOWNERS current; `codeowners` by `init-project.sh`, by `add`, and again when the leader or the deputy changes; `add` by the installer's `--member`; `claim` by `claim-work`; `away` and `back` by hand or `handoff-work` |

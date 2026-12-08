@@ -25,7 +25,8 @@ organise.
    follow the `propose-change` skill; a new member or machine follows
    `join-project`, a phase starts with `split-work` and
    `distribute-work`, and an item is taken, handed off and kept current
-   with `claim-work`, `handoff-work` and `sync-with-main`.
+   with `claim-work`, `handoff-work` and `sync-with-main`; a contract
+   others build against changes with `change-contract`.
 4. **Specify before building**, as much as the work needs: acceptance
    criteria a test can check, and a look at what an owner tends to leave
    out (failures, limits, data, security, accessibility). A small fix

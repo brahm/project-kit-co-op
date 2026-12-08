@@ -68,6 +68,7 @@ was not specified, and to keep the records.
    | In a team, others must agree to a change | `propose-change` |
    | In a team: a phase starts, someone joins | `split-work`, `distribute-work`, `join-project` |
    | In a team: take, hand off, catch up | `claim-work`, `handoff-work`, `sync-with-main` |
+   | A shared contract changes | `change-contract` |
    | Something is left undone, or moves to a later phase | `defer-work` |
    | Before calling behaviour done | `validate-against-reference` |
    | You take a deliberate shortcut in code | `ponytail-debt` |
@@ -127,7 +128,6 @@ is the code never written: solve the whole problem with least new code.
 - A known limit gets `shortcut: <limit>, <when to upgrade>`.
 - **Never cut:** validation at trust boundaries, error handling that
   prevents data loss, security, accessibility, anything the owner asked for.
-- Every report ends with what you skipped or did not check, and any risk.
 
 Level **lite** builds what was asked and names the smaller option;
 **ultra** also pushes back on any part the need does not justify. The

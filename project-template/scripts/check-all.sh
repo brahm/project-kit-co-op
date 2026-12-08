@@ -23,6 +23,9 @@ step() {
 step 'The team'
 python3 scripts/team.py check
 
+step 'Contracts'
+python3 scripts/check-contracts.py --run
+
 step 'Backlog register'
 python3 scripts/check-backlog.py
 
