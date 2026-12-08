@@ -19,8 +19,8 @@ applies only when `team.py size` is 2 or more.
 ### Today (S-066)
 
 - AC-1. "Now in the team" has one line per member: the items they claim
-  (open branches `item/ID`, `team.claims`), since when, the draft or the
-  pull request of each, their last session, and their next ready item
+  (open branches `item/ID`, `team.claims`), the date of the last commit
+  of each, their last session, and their next ready item
   (`team.ready` filtered by owner). A member away shows the date of
   return. Nobody fills anything in: it is read from the branches, the
   pull requests and `docs/sessions/`.
@@ -48,7 +48,8 @@ applies only when `team.py size` is 2 or more.
   phase (`days_per_week`), with a warning above it.
 - AC-7. Published, each action on a card (take, give back, move to
   another person) builds a sentence for the agent; the approval of a
-  pull request is a link to its page on the service (`forge.py`, B-011).
+  pull request is a link to its page on the service (`forge.py`, B-011),
+  and a claimed item links to its draft.
 
 ### Local (S-068)
 

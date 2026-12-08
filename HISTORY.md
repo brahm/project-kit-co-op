@@ -9,6 +9,8 @@ skill).
 
 ## Changes in 0.6.0 (unreleased)
 
+* Added: In a team, the Today view of the dashboard shows "Now in the team",
+  the Team sign and a "Who is looking" filter of "Your turn" (S-066) (#47).
 * Fixed: `forge.py` reads the repository from the origin remote before it
   asks the service, which needs GraphQL (B-044) (#46).
 
