@@ -105,5 +105,5 @@ with its estimate of time and tokens): start-project, interview-owner, plan-task
 build-prototype, record-decision, propose-change, split-work, distribute-work, join-project, claim-work,
 handoff-work, sync-with-main, change-contract, review-peer-change, defer-work, validate-against-reference,
 diagnose-bug, write-setup-wizard, ponytail-debt, open-code-review,
-ponytail-audit, security-review, security-audit, close-task-set, close-phase,
+ponytail-audit, security-review, security-audit, close-task-set, close-phase, release,
 report-to-owner, humanizer, capture-lesson, update-brain, update-from-template.

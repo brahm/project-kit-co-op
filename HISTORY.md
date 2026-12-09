@@ -7,6 +7,12 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
+## Changes in 1.0.0 (unreleased)
+
+* Added: The skill `release` folds the history under a version in a pull
+  request alone, then tags the merged commit with who released it and
+  who asked; it starts only on the owner's yes (S-037) (#68).
+
 ## Changes in 0.8.0 (2026-12-08)
 
 * Fixed: `tools/test-kit.sh` compares the date of the glossary with the

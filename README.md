@@ -99,7 +99,7 @@ Each piece goes in only when the one below it cannot do the job:
 
 1. **Automatic checks**, the base. `scripts/check-all.sh`, hooks and the
    CI fail by themselves when something is forgotten.
-2. **A short skill at the right moment.** 31 skills, each with its moment.
+2. **A short skill at the right moment.** 32 skills, each with its moment.
    You never invoke one.
 3. **A rule**, in `AGENTS.md`, only when nothing else will do.
 
@@ -141,7 +141,7 @@ review and the checks of the CI still hold at each pull request.
 
 | Folder | What it is | Where it goes |
 | --- | --- | --- |
-| `project-template/` | The repository model: `AGENTS.md`, `docs/`, 31 skills, hooks, scripts, and CI with an automatic review | Each project |
+| `project-template/` | The repository model: `AGENTS.md`, `docs/`, 32 skills, hooks, scripts, and CI with an automatic review | Each project |
 | `user-level/` | Your rules and defaults for every project, such as "ask me before a prototype" | Your computer |
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
@@ -314,7 +314,7 @@ backlog items, ranked by importance. One step stays with you:
   `gh pr create` while the change has no recorded review, or has an open
   critical or high finding.
 
-## The 31 skills, and when they run
+## The 32 skills, and when they run
 
 You never invoke a skill. Each reaches the agent three ways: the table of
 rule 2 of `AGENTS.md`, which every agent reads; the description of each
@@ -331,7 +331,7 @@ estimate of time and tokens.
 | `start-project` | `validate-against-reference` | `open-code-review` | `record-decision` | `close-task-set` |
 | `plan-task-set` | `diagnose-bug` | `security-review` | `defer-work` | `close-phase` |
 | `specify-work` | `write-setup-wizard` | `ponytail-audit` | `capture-lesson` | `update-from-template` |
-| `interview-owner` | `ponytail-debt` | `security-audit` | `update-brain` | |
+| `interview-owner` | `ponytail-debt` | `security-audit` | `update-brain` | `release` |
 | `build-prototype` (asks) | | `review-peer-change` | `report-to-owner` | |
 | `propose-change` | `join-project` | | `humanizer` | |
 | `split-work` | `claim-work` | | | |
@@ -374,6 +374,7 @@ estimate of time and tokens.
 | `humanizer` | Before any prose the agent wrote is committed or sent (a page, the README, a HISTORY line, a commit message, a pull request, a report): the last pass, which removes the signs of AI writing without changing what the text says |
 | `close-task-set` | End of a pull request, phase or thread: review, records, checks and report |
 | `close-phase` | End of a phase: backlog to zero, checks, forecast, assumed decisions, lessons |
+| `release` | The maker asks for a release: the history folded under the version in a pull request alone, then the merged commit tagged with who released it |
 | `update-from-template` | The template changed, a migration from the original kit is to finish, or a lesson is worth taking to it |
 
 </details>
