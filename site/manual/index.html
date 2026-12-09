@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de instalação · Project Kit Co-op</title>
+<meta name="description" content="O manual de instalação e configuração do Project Kit Co-op: um projeto novo, um em andamento, GitHub, GitLab, Gitea, um time e a atualização.">
+<meta name="theme-color" content="#FFF9E9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A2A26" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="{{site_url}}manual/">
+<link rel="alternate" hreflang="pt-BR" href="{{site_url}}manual/">
+<link rel="alternate" hreflang="en" href="{{site_url}}en/manual/">
+<link rel="alternate" hreflang="x-default" href="{{site_url}}en/manual/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Project Kit Co-op · Manual de instalação">
+<meta property="og:description" content="Instalar, configurar e atualizar o Project Kit Co-op.">
+<meta property="og:url" content="{{site_url}}manual/">
+<meta property="og:image" content="{{site_url}}img/og.png">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../img/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="../img/favicon.svg">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="preload" href="../fonts/Figtree-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/Figtree-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+{{head_script}}
+<script src="../main.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="nav" id="topo">
+  <div class="wrap nav__inner">
+    <a class="nav__brand" href="../" aria-label="Project Kit Co-op, página inicial">
+      <img src="../img/brick-blue.webp" alt="" width="40" height="26">
+      <span>Project Kit Co-op</span>
+    </a>
+    <nav aria-label="Seções">
+      <ul class="nav__links">
+        <li><a href="#a-partir-de-um-prompt-o-mais-simples">Instalar</a></li>
+        <li><a href="#um-time">Time</a></li>
+        <li><a href="#atualizar">Atualizar</a></li>
+        <li><a href="../guias/">Guias</a></li>
+        <li><a href="../">Site</a></li>
+      </ul>
+    </nav>
+{{nav_tools}}
+    <a class="btn btn--small" href="{{repo_url}}">GitHub</a>
+  </div>
+</header>
+
+<main id="conteudo">
+
+<!-- Capa; o manual vem de INSTALACAO.md -->
+<section class="guide-hero" id="manual">
+  <div class="wrap">
+    <p class="eyebrow reveal">Manual · v{{version}}</p>
+    <h1 class="reveal">Instalar e atualizar o kit</h1>
+    <p class="hero__lead reveal">O manual completo do instalador: o que é preciso, cada caso e cada servidor. Os <a href="../guias/">Guias</a> mostram os mesmos passos com ilustrações; o arquivo é o <a href="{{repo_url}}/blob/main/INSTALACAO.md">INSTALACAO.md</a>.</p>
+  </div>
+</section>
+
+{{manual}}
+
+<section class="guide" id="voltar">
+  <div class="wrap">
+    <p class="reveal"><a class="backlink" href="../">← Voltar ao site</a> · <a href="../guias/">Guias</a> · <a href="{{repo_url}}/blob/main/OUTROS-MODELOS.md">Outros modelos</a></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__grid">
+    <div class="footer__brand">
+      <img src="../img/brick-blue.webp" alt="" width="40" height="26">
+      <div>
+        <strong>Project Kit Co-op v{{version}}</strong>
+        <p>Criado por <a href="https://wagnerbrahm.com.br">Wagner Brahm</a> · {{lang_link}}</p>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

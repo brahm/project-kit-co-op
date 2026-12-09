@@ -12,7 +12,10 @@ tutorial for each way of setting the kit up and guides to using it, with
 commands to copy (`.codebox`), animated terminals and conversations
 (`.anim`, played when they scroll into view, with a button to replay) and
 illustrations of the screens where the maker acts (`.shot`, drawn in HTML
-and marked as simplified). The theme follows the visitor's system
+and marked as simplified). `manual/index.html` and `en/manual/index.html` are
+the install manual: the build renders `INSTALACAO.md` and `INSTALL.md`
+into them, a section for each `## ` heading, so the page and the file
+never differ. The theme follows the visitor's system
 until they choose one with the button in the menu;
 `style.css` and `main.js` the look and the motion; `img/` the bricks and
 screenshots of the presentation, the favicon (made from
@@ -21,7 +24,8 @@ a shared link shows (the English one is `assets/social-preview.png`); `fonts/` F
 subset to Latin, with their OFL licences.
 
 `tools/build-site.py` fills the `{{placeholders}}` of each page from
-the repository (the version, the skills, the credits, the logo) and
+the repository (the version, the skills, the credits, the logo, the
+manual) and
 writes `_site/`. The workflow that publishes `_site/` with GitHub Pages
 comes with the release of 1.0.0 (S-081); until then the page is built
 and checked, not published. To see the

@@ -17,6 +17,9 @@ skill).
   join, agree, divide and see the work (S-079) (#69).
 * Changed: README and LEIA-ME describe the kit as it is now, with a
   section on working as a team (#69).
+* Added: A page of the install manual in both languages (`manual/`),
+  built from INSTALACAO.md and INSTALL.md, so it never differs from them;
+  the manuals point to the Co-op guides (S-079) (#69).
 
 ## Changes in 0.8.0 (2026-12-08)
 

@@ -11,7 +11,7 @@ o seu agente de código; por baixo, tudo é feito por um script só, o
 Pro ou Max, sem chave de API. Para rodar nos modelos de outro fornecedor
 ou num modelo do seu computador, veja o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md). A página
-[Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`) mostra cada caso passo
+[Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso passo
 a passo, com os comandos para copiar e uma ilustração de cada tela em que
 você age.
 
