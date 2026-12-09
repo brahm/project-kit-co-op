@@ -1,0 +1,222 @@
+# The CI of a project on GitLab (S-054): the jobs of the GitHub workflows in
+# .github/workflows, which stay the reference and give this file its prompt
+# and rules. scripts/setup-gitlab.sh (coop-kit gitlab) turns on what it needs:
+#
+# - COOP_KIT_TOKEN, the token the CI comments and records with, and
+#   CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY) for the automatic review,
+#   as masked variables of the environment coop-kit. Only the jobs below
+#   that declare it get them, and each runs the scripts of the target
+#   branch: a merge request's code never runs beside a secret.
+# - "Pipelines must succeed" and "all threads resolved" on merge requests,
+#   and main protected (no push).
+# - On the Free plan, where a merge request runs its own copy of this file,
+#   the CI read from a copy in a project only the leader changes
+#   (setup-gitlab.sh --ci-project GROUP/NAME), so that a merge request cannot
+#   rewrite its own checks. Change that copy when this one changes.
+#
+# GitLab starts no pipeline when someone approves: after an approval, run
+# the pipeline again from the merge request (Pipelines, Run pipeline) so
+# that the Agreement job sees it.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE =~ /^(push|schedule|web)$/
+
+default:
+  image: python:3.12
+  interruptible: true
+
+variables:
+  GIT_DEPTH: "0"                 # the checks compare with the target branch
+  OCR_VERSION: "1.14.6"          # as mise.toml and .github/workflows/review.yml
+  CLAUDE_CODE_VERSION: "2.1.332"  # the Claude Code CLI of the automatic review
+  GLAB_VERSION: "1.135.0"        # as mise.toml
+  GLAB_SHA256: 45d86ac243d76370c5c9e0bcd7766e4fe3096b842a871acf0736d94c8a9a6536
+
+# What every job of the environment coop-kit does first: glab, checked
+# against its checksum and signed in with the CI's token; the token taken
+# out of the remote, where a model could read it; and the target branch in
+# its own folder, whose scripts are the ones that run.
+.coop-kit:
+  environment:
+    name: coop-kit
+    action: access
+  before_script:
+    - |
+      curl -fsSL -o /tmp/glab.tgz "https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/packages/generic/glab/$GLAB_VERSION/glab_${GLAB_VERSION}_linux_amd64.tar.gz"
+      echo "$GLAB_SHA256  /tmp/glab.tgz" | sha256sum -c -
+      tar -xzf /tmp/glab.tgz -C /usr/local bin/glab
+      export GITLAB_TOKEN="$COOP_KIT_TOKEN" GITLAB_HOST="$CI_SERVER_URL"
+      # The address with a token, for git alone; the remote keeps the one without.
+      AUTH_URL="$CI_SERVER_PROTOCOL://gitlab-ci-token:$CI_JOB_TOKEN@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git"
+      git remote set-url origin "$CI_PROJECT_URL.git"
+      BASE=${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_DEFAULT_BRANCH}
+      git fetch -q "$AUTH_URL" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+      git fetch -q "$AUTH_URL" "+refs/heads/kit-data:refs/remotes/origin/kit-data" || echo 'No kit-data yet.'
+      git worktree add -q --detach /tmp/base "origin/$BASE"
+
+stages: [check, publish]
+
+# The checks of the project rules (checks.yml): the merge request's own
+# scripts, with no secret.
+Checks:
+  stage: check
+  script:
+    - BASE=${CI_MERGE_REQUEST_TARGET_BRANCH_NAME:-$CI_COMMIT_BRANCH}
+    - git fetch -q origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+    - python3 scripts/check-backlog.py
+    - python3 scripts/dashboard.py --check
+    - python3 scripts/decisions.py index --check && python3 scripts/fragments.py check && python3 scripts/check-docs.py
+    - python3 scripts/team.py check && python3 scripts/security.py check && python3 scripts/brain.py check
+    - python3 scripts/check-contracts.py --base "origin/$BASE"
+    - |
+      if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
+        # A draft until it is ready: the draft of a claim holds only the claim commit (team.py claim).
+        if [ "${CI_MERGE_REQUEST_DRAFT:-}" != true ] && [[ "$CI_MERGE_REQUEST_TITLE" != Draft:* ]]; then
+          python3 scripts/check-records.py --base "origin/$BASE"
+        fi
+        # The description reaches the script only through the environment.
+        PR_BODY="$CI_MERGE_REQUEST_DESCRIPTION" python3 scripts/check-pr.py \
+            --branch "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" --base "origin/$BASE" --head "$CI_COMMIT_SHA"
+        python3 scripts/review.py check --strict --base "origin/$BASE" --head "$CI_COMMIT_SHA"
+      fi
+    - pip install --quiet reuse==6.3.0 && reuse lint
+
+# Whether the approvals hold the policy of docs/team.toml (agreement.yml).
+Agreement:
+  stage: check
+  extends: .coop-kit
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+  script:
+    - |
+      cd /tmp/base
+      if [ ! -f scripts/agreement.py ]; then echo 'The target branch has no scripts/agreement.py yet; nothing to check.'; exit 0; fi
+      author=$(glab api "projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID" \
+          | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["author"]["username"])')
+      python3 -I scripts/agreement.py check --base "origin/$BASE" --head "$CI_COMMIT_SHA" \
+          --pr "$CI_MERGE_REQUEST_IID" --repo "$CI_PROJECT_PATH" --author "$author" --comment
+      # The label needs-sync comes off once the branch brought the target in (propagation.yml).
+      if [[ ",$CI_MERGE_REQUEST_LABELS," == *,needs-sync,* ]]; then
+        python3 -I scripts/agreement.py synced --base "origin/$BASE" --head "$CI_COMMIT_SHA" \
+            --pr "$CI_MERGE_REQUEST_IID" --repo "$CI_PROJECT_PATH"
+      fi
+
+# The automatic review (review.yml), by the Claude Code CLI, read-only, on
+# every merge request that is not a draft. Skipped with a notice without a key.
+Review:
+  stage: check
+  extends: .coop-kit
+  image: node:22
+  timeout: 30m
+  rules:
+    - if: $CI_MERGE_REQUEST_IID && $CI_MERGE_REQUEST_DRAFT != "true" && $CI_MERGE_REQUEST_TITLE !~ /^Draft:/
+  script:
+    - |
+      if [ -z "${ANTHROPIC_API_KEY:-}${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+        echo 'Automatic review skipped: CLAUDE_CODE_OAUTH_TOKEN is not set (setup-gitlab.sh, docs/kit.md).'; exit 0
+      fi
+      T=/tmp/review && mkdir -p $T
+      # The rules, the prompt, the schema and the scripts of the target branch:
+      # a merge request cannot change how it is reviewed.
+      for f in .opencodereview/rule.json .opencodereview/prompt.md .opencodereview/schema.json scripts/review.py scripts/review-report.py; do
+        cp "/tmp/base/$f" "$T/" 2>/dev/null || cp "$f" "$T/"
+      done
+      npm install --global --no-fund --no-audit "@alibaba-group/open-code-review@$OCR_VERSION" >/dev/null 2>&1 \
+          || echo 'The ocr CLI could not be installed: the files are chosen with git.'
+      npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION" >/dev/null
+      REVIEW_ROOT="$PWD" python3 -I $T/review.py prepare --base "origin/$BASE" --rule $T/rule.json --out $T/plan
+      mkdir -p .review/base
+      for f in AGENTS.md docs/review.md .claude/skills/open-code-review .claude/skills/security-review .claude/skills/security-audit; do
+        git archive "origin/$BASE" "$f" 2>/dev/null | tar -x -C .review/base 2>/dev/null \
+            || { [ ! -e "$f" ] || cp -R --parents "$f" .review/base/; }
+      done
+      cp $T/plan/plan.json $T/plan/rules.md .review/
+      git diff --no-ext-diff --no-textconv --no-color "origin/$BASE...HEAD" >.review/change.diff
+      git log --format='%h %s%n%n%b' "origin/$BASE..HEAD" >.review/commits.txt
+      # The same change as the last review saw, and it did not block: that review stands (B-021, B-043).
+      fingerprint=$(REVIEW_ROOT="$PWD" python3 -I $T/review.py print .review/change.diff | cut -c1-40)
+      (cd /tmp/base && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import forge
+      print(forge.ci_comments(sys.argv[1], int(sys.argv[2]), "<!-- automatic-review -->"))' \
+          "$CI_PROJECT_PATH" "$CI_MERGE_REQUEST_IID") >$T/last.md || : >$T/last.md
+      if FINGERPRINT="$fingerprint" python3 -I -c 'import json, os, re, sys
+      found = re.findall(r"<!-- review-data (\{[^<>]*\}) -->", open(sys.argv[1], encoding="utf-8").read())
+      last = json.loads(found[-1]) if found else {}
+      sys.exit(0 if os.environ["FINGERPRINT"] and last.get("fingerprint") == os.environ["FINGERPRINT"]
+               and not (last.get("critical") or last.get("high")) else 1)' $T/last.md; then
+        echo 'The change is the one the last review saw (the same fingerprint): that review stands.'; exit 0
+      fi
+      PR="$CI_MERGE_REQUEST_IID" REPO="$CI_PROJECT_PATH" python3 -I -c 'import os, sys
+      text = open(sys.argv[1], encoding="utf-8").read()
+      print(text.replace("$PR", os.environ["PR"]).replace("$REPO", os.environ["REPO"]))' $T/prompt.md >$T/prompt.txt
+      # The model reads the checkout and nothing else, without the CI's token.
+      env -u GITLAB_TOKEN -u COOP_KIT_TOKEN -u CI_JOB_TOKEN claude -p --output-format json \
+          --json-schema "$(cat $T/schema.json)" --strict-mcp-config --allowedTools 'Read(./**),Grep,Glob' \
+          --disallowedTools 'Bash,Write,Edit,MultiEdit,NotebookEdit,WebFetch,WebSearch,Task,Read(./.git/**),Read(//proc/**),Read(//etc/**),Read(//tmp/**),Read(//root/**),Read(//run/**),Read(//var/**)' \
+          <$T/prompt.txt >$T/answer.json || true
+      python3 -I -c 'import json, sys
+      try:
+          print(json.dumps(json.load(open(sys.argv[1])).get("structured_output") or {}))
+      except ValueError:
+          print("{}")' $T/answer.json >$T/review.json
+      status=0
+      python3 -I $T/review-report.py $T/review.json --out $T/review.md --repo "$CI_PROJECT_PATH" \
+          --commit "$CI_COMMIT_SHA" --engine "$(python3 -I -c 'import json; print(json.load(open(".review/plan.json"))["engine"])')" \
+          --secret-env ANTHROPIC_API_KEY --secret-env CLAUDE_CODE_OAUTH_TOKEN --secret-env COOP_KIT_TOKEN \
+          --secret-env CI_JOB_TOKEN || status=$?
+      (cd /tmp/base && python3 -I -c 'import sys; sys.path.insert(0, "scripts"); import forge
+      body = open(sys.argv[3], encoding="utf-8").read().split("\n", 1)[1]
+      forge.comment(sys.argv[1], int(sys.argv[2]), "<!-- automatic-review -->", body)' \
+          "$CI_PROJECT_PATH" "$CI_MERGE_REQUEST_IID" $T/review.md)
+      if [ "$status" != 0 ]; then echo 'The automatic review blocks this merge request: see its comment.'; exit 1; fi
+
+# After each merge into main: the dashboard recorded on kit-data, the
+# checks that failed in the merge request just merged, and the notice to the
+# open merge requests that change the same files (checks.yml, propagation.yml).
+record:
+  stage: publish
+  extends: .coop-kit
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"
+  script:
+    - |
+      python3 scripts/dashboard.py --record --no-prs
+      blob() {
+          if [ -f "docs/dashboard/$1.tsv" ]; then git hash-object -w "docs/dashboard/$1.tsv"
+          else git rev-parse "origin/kit-data:$1.tsv"; fi
+      }
+      git show origin/kit-data:failures.tsv >docs/dashboard/failures.tsv 2>/dev/null \
+          || printf 'date\tpr\tagent\tcheck\n' >docs/dashboard/failures.tsv
+      python3 scripts/forge.py --repo "$CI_PROJECT_PATH" failures "$CI_COMMIT_SHA" >>docs/dashboard/failures.tsv \
+          || echo 'The checks that failed in the merged merge request were not read.'
+      tree=$(for f in history snapshot changes failures; do
+          printf '100644 blob %s\t%s.tsv\n' "$(blob "$f")" "$f"
+      done | git mktree)
+      parent=$(git rev-parse -q --verify origin/kit-data || true)
+      if [ -z "$parent" ] || [ "$tree" != "$(git rev-parse "$parent^{tree}")" ]; then
+        commit=$(git -c user.name='coop-kit CI' -c user.email='coop-kit-ci@invalid' \
+            commit-tree "$tree" ${parent:+-p "$parent"} -m "Record the dashboard at ${CI_COMMIT_SHA::12}")
+        git push -q "$CI_SERVER_PROTOCOL://ci:$COOP_KIT_TOKEN@$CI_SERVER_HOST:$CI_SERVER_PORT/$CI_PROJECT_PATH.git" \
+            "$commit:refs/heads/kit-data"
+      fi
+      if [ "$CI_COMMIT_BEFORE_SHA" != 0000000000000000000000000000000000000000 ]; then
+        python3 -I scripts/agreement.py notice --base "$CI_COMMIT_BEFORE_SHA" --head "$CI_COMMIT_SHA" \
+            --repo "$CI_PROJECT_PATH" --branch "$CI_COMMIT_BRANCH"
+      fi
+
+# The dashboard on GitLab Pages (dashboard.yml), after each push to main and
+# on the weekday schedule that setup-gitlab.sh makes.
+pages:
+  stage: publish
+  extends: .coop-kit
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  cache:
+    key: coop-kit-pace
+    paths: [.git/coop-kit]
+  script:
+    - git fetch -q "$AUTH_URL" '+refs/heads/item/*:refs/remotes/origin/item/*' '+refs/heads/away/*:refs/remotes/origin/away/*' || true
+    - python3 scripts/dashboard.py --out public/dashboard/index.html
+  artifacts:
+    paths: [public]

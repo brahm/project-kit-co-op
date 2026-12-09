@@ -44,6 +44,7 @@ project, and how the project and the template stay in step.
 | `scripts/check-pr.py` | The conventions of a pull request: `Requested-by` (a member) and `Agent` in its description, the name of its branch, the subjects of its commits ([CONTRIBUTING.md](../CONTRIBUTING.md)) | On every pull request, in CI |
 | `scripts/forge.py` | The one place where the scripts talk to the repository service: the repository, its recent pull requests, who approves one, the comments of the CI, a secret, the protection of `main`, and the checks that failed in a merged pull request (`failures`, which the CI records on `kit-data` so that `status.py` asks for a lesson when one fails in three pull requests of the same agent). It talks to GitHub through `gh`, GitLab through `glab api` and Gitea through its API with `GITEA_TOKEN`, by `service` in `docs/team.toml` or the host of the remote (`forge.py service` says which) | Called by `dashboard.py`, `review.py record --ci` and `setup-github.sh` |
 | `scripts/setup-github.sh` | Turns the automatic review on for the GitHub repository: the secret of the owner's Claude plan and the rules of `main` ([below](#the-automatic-review)) | Once, by the owner on their computer; again when the token expires |
+| `scripts/setup-gitlab.sh` and `.gitlab-ci.yml` | The same on GitLab: the CI's token, the secret of the review, the protection of `main`, and the CI file kept where a merge request cannot change it ([below](#gitlab)) | Once, by the leader on their computer (`coop-kit gitlab`) |
 | `.github/workflows/review.yml` and `scripts/review-report.py` | A model reviews every file of the change by its rules, posts the coverage, the findings and the behaviour changes on the pull request, and fails the check on a critical or high finding ([below](#the-automatic-review)) | On every push to a pull request |
 | `mise.toml` and `.devcontainer/` | The versions of Python, `gh` and `ocr` the scripts and the CI use, for [mise](https://mise.jdx.dev); the optional container has the same. The workflows pin the same Python and `ocr`: change them together | `mise install` once per machine; the container when someone opens it |
 | `AGENTS.local.md`, `.claude/settings.local.json` | A person's own instructions and permissions on their machine: git ignores them, they add to `AGENTS.md` and never go against it, and `check-records.py` refuses a commit of one | Read by the agent after `AGENTS.md`, when it exists |
@@ -76,7 +77,7 @@ agent reading what the rules point to.
 ## The files that come from the kit
 
 `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/`, `scripts/`,
-`.github/`, `.gitattributes`, `.pi/extensions/`, `.opencode/plugins/`, and in `docs`: `README.md`, `engineering.md`,
+`.github/`, `.gitlab-ci.yml`, `.opencodereview/prompt.md` and `schema.json`, `.gitattributes`, `.pi/extensions/`, `.opencode/plugins/`, and in `docs`: `README.md`, `engineering.md`,
 `writing-style.md`, `kit.md`, and the `README.md` of `backlog`, `brain`,
 `dashboard`, `inventory`, `security` and `specs` (after taking the one of `brain`, run
 `python3 scripts/brain.py index` to list the project's notes in it). The
@@ -185,6 +186,43 @@ What the agent does with the comment is in the `close-task-set` skill: a
 critical, high or medium finding is fixed in the same pull request, or
 answered there with the reason it is wrong, and a low one not taken that
 is worth keeping becomes a backlog row.
+
+## GitLab
+
+On GitLab, `.gitlab-ci.yml` runs the jobs of the GitHub workflows:
+`Checks` (the rules, the records, the code review recorded and the
+licences), `Agreement`, `Review` (the same prompt, rules and schema of
+`.opencodereview/`, through the Claude Code CLI, read-only), `record`
+on `kit-data` and the agreement's notice after each merge, and `pages`,
+the dashboard on GitLab Pages. `scripts/forge.py` talks to GitLab
+through `glab api` when the remote is on `gitlab.com` or a `gitlab.*`
+host, or when `docs/team.toml` says `service = "gitlab"`.
+
+`scripts/setup-gitlab.sh` (`coop-kit gitlab`), run by the leader with
+`glab` signed in as a maintainer, does the rest and can be run again:
+
+1. `COOP_KIT_TOKEN`, the token the CI comments and records with. Where
+   the plan has project access tokens (GitLab.com: Premium), it makes
+   one. On Free it asks for a personal access token (scopes `api` and
+   `write_repository`) of an account you choose, best one made for the
+   CI, and says the line `ci_account = "LOGIN"` to add to
+   `docs/team.toml`: the scripts trust the comments of that account.
+2. `CLAUDE_CODE_OAUTH_TOKEN` for the review, as on GitHub. Both are
+   masked variables of the environment `coop-kit`: only the jobs that
+   declare it get them, and each runs the target branch's scripts.
+3. `main` protected (no push), "pipelines must succeed" and "all threads
+   resolved"; in a team, merges only up to date with `main`, and one
+   approval where the plan has approval rules. On Free, GitLab requires
+   no approval and the `Agreement` job holds the merge.
+4. `--ci-project GROUP/NAME`: a merge request runs its own copy of
+   `.gitlab-ci.yml`, and on Free no code owner stops it from changing
+   it. In a team, keep the CI file in a project only the leader can
+   change: the script copies it there and points the project's CI at it.
+   Change that copy when `.gitlab-ci.yml` changes.
+5. The weekday pipeline that publishes the dashboard.
+
+GitLab starts no pipeline when someone approves: after an approval, run
+the pipeline of the merge request again so that `Agreement` sees it.
 
 ## The review before the pull request
 

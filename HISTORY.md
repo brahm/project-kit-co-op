@@ -9,6 +9,12 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: a project on GitLab gets `.gitlab-ci.yml` with the checks, the
+  agreement, the automatic review and the dashboard, and
+  `coop-kit gitlab` (`scripts/setup-gitlab.sh`) sets its tokens and
+  protects `main` (S-054) (#63).
+* Changed: the prompt and the schema of the automatic review are in
+  `.opencodereview/`, read from the base branch on every service (#63).
 * Added: `scripts/forge.py` talks to GitLab through `glab api` and to
   Gitea through its API, by `service` in `docs/team.toml` or the host of
   the remote, with the same answers as on GitHub (S-054, S-055) (#62).

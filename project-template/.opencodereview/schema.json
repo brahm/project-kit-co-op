@@ -1,0 +1,125 @@
+{
+ "type": "object",
+ "properties": {
+  "summary": {
+   "type": "string"
+  },
+  "coverage": {
+   "type": "object",
+   "properties": {
+    "reviewed": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "skipped": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "path",
+       "reason"
+      ]
+     }
+    }
+   },
+   "required": [
+    "reviewed",
+    "skipped"
+   ]
+  },
+  "findings": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "severity": {
+      "type": "string",
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "bug",
+       "security",
+       "performance",
+       "maintainability",
+       "test",
+       "style",
+       "documentation",
+       "other"
+      ]
+     },
+     "path": {
+      "type": "string"
+     },
+     "start_line": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "end_line": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "content": {
+      "type": "string"
+     },
+     "suggestion": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "severity",
+     "category",
+     "path",
+     "content"
+    ]
+   }
+  },
+  "behavior_changes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "workflow": {
+      "type": "string"
+     },
+     "before": {
+      "type": "string"
+     },
+     "after": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "workflow",
+     "before",
+     "after"
+    ]
+   }
+  }
+ },
+ "required": [
+  "summary",
+  "coverage",
+  "findings",
+  "behavior_changes"
+ ]
+}

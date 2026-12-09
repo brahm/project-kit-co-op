@@ -19,6 +19,12 @@ Usage:
   scripts/forge.py [--repo R] protect NAME --check C... [--approvals N] [--team]
                                                         write the protection of the default branch;
                                                         --team: up to date with it, and no bypass
+GitLab only, for setup-gitlab.sh:
+  scripts/forge.py [--repo R] ci-token [--set]          save the CI's token as COOP_KIT_TOKEN: a new
+                                                        project access token, or with --set the one on
+                                                        standard input; prints its account
+  scripts/forge.py [--repo R] ci-project GROUP/NAME     run the CI from .gitlab-ci.yml of that project
+  scripts/forge.py [--repo R] schedule                  the weekday pipeline of the dashboard
 
 The other scripts import it (`prs`, `ci_comments`, `approvals`, `comment`,
 `opened`, `open_prs`, `merged`, `files`, `label`, `agent`) or run it
@@ -58,9 +64,10 @@ class ForgeError(RuntimeError):
     """The service or its CLI refused or did not answer; the message is the service's."""
 
 
-def _run(args, stdin=None, timeout=60, cli=CLI):
+def _run(args, stdin=None, timeout=60, cli=CLI, env=None):
     try:
-        done = subprocess.run([cli, *args], input=stdin, capture_output=True, text=True, timeout=timeout)
+        done = subprocess.run([cli, *args], input=stdin, capture_output=True, text=True, timeout=timeout,
+                              env=None if env is None else {**os.environ, **env})
     except (OSError, subprocess.SubprocessError) as e:
         raise ForgeError(f'{cli} did not run: {e}') from e
     if done.returncode:
@@ -79,15 +86,20 @@ def _remote():
     return (found[1].lower(), found[2]) if found else ('', '')
 
 
+def _team():
+    """docs/team.toml at the top of this repository, or {} when it cannot be read."""
+    try:
+        top = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip()
+        return tomllib.loads((pathlib.Path(top or '.') / 'docs' / 'team.toml').read_text(encoding='utf-8'))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
 def service():
     """github, gitlab or gitea: `service` in docs/team.toml at the top of this repository, else
     by the host of the remote origin, where only gitlab.com and gitlab.* mean GitLab (D-054). An
     unknown value is refused by `team.py check`, and reads as GitHub here."""
-    try:
-        top = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip()
-        named = tomllib.loads((pathlib.Path(top or '.') / 'docs' / 'team.toml').read_text(encoding='utf-8')).get('service')
-    except (OSError, tomllib.TOMLDecodeError):
-        named = None
+    named = _team().get('service')
     if named in SERVICES:
         return named
     host = _remote()[0]
@@ -389,9 +401,14 @@ def _gl_mr(repo, pr):
 
 
 def _gl_bots(repo, cache={}):
-    """Whether a note's author is the CI: a bot of this project's access token, which
-    setup-gitlab.sh makes and the CI posts with. Anyone can name a user like one."""
+    """Whether a note's author is the CI: the account `ci_account` of docs/team.toml names, or a
+    bot of this project's access token, which setup-gitlab.sh makes where the plan has them and the
+    CI posts with. Anyone can name a user like a bot, so the bot is asked for too."""
+    named = _team().get('ci_account')
+
     def check(author):
+        if named and author.get('username') == named:
+            return True
         key = (repo, author.get('id'))
         if key not in cache:
             pid = _gl(_gl_project(repo))['id']
@@ -583,6 +600,53 @@ def _gitlab_protect(repo, name, checks, approvals_needed=0, team=False):
     except ForgeError as e:
         notes.append(f'kit-data not protected: {e}')
     return '; '.join([action, *notes])
+
+
+# What only GitLab needs from setup-gitlab.sh: the CI's token, the CI file
+# kept in another project (Free plan), and the schedule of the dashboard.
+
+def gitlab_ci_token(repo, token=None):
+    """Saves the token the CI posts and records with as COOP_KIT_TOKEN: TOKEN, of an account the
+    leader chose, or else a new project access token (Maintainer, a year), which GitLab.com gives
+    only on a paid plan. The login of the token's account; the token never leaves memory."""
+    if token is None:
+        expires = (datetime.date.today() + datetime.timedelta(days=364)).isoformat()
+        made = _gl(f'{_gl_project(repo)}/access_tokens', 'POST', {
+            'name': 'coop-kit CI', 'scopes': ['api', 'write_repository'], 'access_level': 40, 'expires_at': expires})
+        token, login = made['token'], _gl(f'users/{int(made["user_id"])}')['username']
+    else:
+        login = json.loads(_run(['api', 'user'], cli='glab', env={'GITLAB_TOKEN': token}))['username']
+    _gitlab_set_secret(repo, 'COOP_KIT_TOKEN', token)
+    return login
+
+
+def gitlab_ci_project(repo, keeper, text):
+    """Points the CI of REPO at .gitlab-ci.yml in the project KEEPER, which only the leader changes,
+    so that a merge request cannot rewrite its own checks (AC-6); writes TEXT there when the file is
+    missing. 'created' or 'kept' for the file."""
+    path = f'{_gl_project(keeper)}/repository/files/.gitlab-ci.yml'
+    branch = _gl(_gl_project(keeper))['default_branch']
+    try:
+        _gl(f'{path}?ref={urllib.parse.quote(branch)}')
+        action = 'kept'
+    except ForgeError as e:
+        if '404' not in str(e):
+            raise
+        _gl(path, 'POST', {'branch': branch, 'content': text, 'commit_message': f'The CI of {repo} (coop-kit)'})
+        action = 'created'
+    _gl(_gl_project(repo), 'PUT', {'ci_config_path': f'.gitlab-ci.yml@{keeper}'})
+    return action
+
+
+def gitlab_schedule(repo, cron='17 9 * * 1-5'):
+    """The weekday pipeline that publishes the dashboard (B-041); 'created' or 'kept'."""
+    name = 'coop-kit: dashboard'
+    if any(s['description'] == name for s in _gl_all(f'{_gl_project(repo)}/pipeline_schedules')):
+        return 'kept'
+    branch = _gl(_gl_project(repo))['default_branch']
+    _gl(f'{_gl_project(repo)}/pipeline_schedules', 'POST',
+        {'description': name, 'ref': branch, 'cron': cron, 'cron_timezone': 'UTC', 'active': True})
+    return 'created'
 
 
 # Gitea, through its REST API (S-055), which follows GitHub's in most paths.
@@ -830,6 +894,10 @@ def main(argv):
     s = sub.add_parser('secret')
     s.add_argument('name')
     s.add_argument('--set', action='store_true')
+    t = sub.add_parser('ci-token')
+    t.add_argument('--set', action='store_true')
+    sub.add_parser('ci-project').add_argument('keeper')
+    sub.add_parser('schedule')
     r = sub.add_parser('protect')
     r.add_argument('name')
     r.add_argument('--check', action='append', default=[])
@@ -863,6 +931,15 @@ def main(argv):
                 return 1
             review(repo, args.pr, body)
             print(f'The review is on #{args.pr}')
+        elif args.cmd in ('ci-token', 'ci-project', 'schedule') and SERVICE != 'gitlab':
+            print(f'forge.py: {args.cmd} is for GitLab; this project is on {SERVICE}', file=sys.stderr)
+            return 1
+        elif args.cmd == 'ci-token':
+            print(gitlab_ci_token(repo, sys.stdin.read().strip() if args.set else None))
+        elif args.cmd == 'ci-project':
+            print(gitlab_ci_project(repo, args.keeper, pathlib.Path('.gitlab-ci.yml').read_text(encoding='utf-8')))
+        elif args.cmd == 'schedule':
+            print(gitlab_schedule(repo))
         elif args.cmd == 'secret' and args.set:
             set_secret(repo, args.name, sys.stdin.read())
         elif args.cmd == 'secret':

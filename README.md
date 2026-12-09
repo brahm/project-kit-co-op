@@ -186,8 +186,10 @@ Cross review: not offered: it needs both claude and codex installed here
 Plan:         install.sh existing /home/ana/projects/my-site
 ```
 
-A remote on GitLab, Gitea or another host gets everything but the GitHub
-part (the automatic review and the rules of `main`). With `gh` not signed
+A remote on GitLab gets the same through its CI: run `coop-kit gitlab`
+in the project afterwards ([INSTALL.md](INSTALL.md#the-gitlab-part)).
+A remote on another host gets everything but that part (the automatic
+review and the rules of `main`). With `gh` not signed
 in, that part is skipped too: sign in (`gh auth login`) and run
 `coop-kit github`.
 
