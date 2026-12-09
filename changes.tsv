@@ -235,3 +235,5 @@ date	kind	id	from	to
 2026-12-08	item	S-054	missing	done
 2026-12-08	backlog	B-052	new	open
 2026-12-08	item	S-055	missing	done
+2026-12-08	backlog	B-053	new	open
+2026-12-08	phase	S6	in-progress	done
