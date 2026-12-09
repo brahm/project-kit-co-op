@@ -239,3 +239,5 @@ date	kind	id	from	to
 2026-12-08	phase	S6	in-progress	done
 2026-12-08	item	S-037	missing	done
 2026-12-08	phase	S7	not-started	in-progress
+2026-12-08	backlog	B-054	new	open
+2026-12-08	item	S-079	missing	done
