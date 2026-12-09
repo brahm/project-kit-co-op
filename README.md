@@ -55,13 +55,19 @@ the commands to copy and a picture of every screen, are on the
 
 ## Who it is for
 
+For makers who build together: rigor and automation, without imposing a
+method. The goal is to be the starting point of projects that several
+people build with their agents, or fully vibe-code, with the rigor and
+automation that keep quality up and maintenance simple, so that they
+reach the result sooner. How to code stays with the agent; the kit takes
+care of what must not be forgotten.
+
 | Maker | What the kit gives |
 | --- | --- |
-| **Hobbyists who do not code** | You describe what you want in your own words. The kit asks what it needs, settles what you left open, and tells you what it assumed. |
-| **Solo developers** | The process of a team, with nothing to set up: reviews, audits, records and a dashboard. |
-| **Claude Pro and Max plans** | Everything runs on your subscription, with `claude setup-token`. No API key. |
-| **Other plans and models** | ChatGPT (Codex) and Copilot plans, other providers' coding plans, or a model on your computer, with what each leaves out said up front ([Other models](#other-models-and-local-ai)). |
-| **Teams of up to eight** | One repository divided among collaborators who start together or join over time, on different machines, each with the agent they prefer. |
+| **Hobbyists who do not code** | They describe what they want in their own words. The kit asks, settles what was left open, and tells them. |
+| **Solo developers** | They get the process of a team without setting anything up: reviews, audits, records and a dashboard. |
+| **Teams of up to eight** | One repository divided among people who start together or join over time, on different machines, each on their own account and with the agent they prefer. One person alone is better served by the [original Project Kit](https://github.com/brahm/project-kit) ([below](#when-the-original-is-the-better-choice)). |
+| **On the plan you already have** | Claude Pro or Max (Claude Code), ChatGPT Plus or Pro ([Codex](https://learn.chatgpt.com/docs/pricing)) and GitHub Copilot Pro or Pro+ ([Copilot CLI](https://docs.github.com/en/copilot/get-started/plans)): the agent signs in with the plan. No API key; the review in the CI uses Claude, with `claude setup-token`. It also runs on OpenRouter, DeepSeek, GLM, Kimi, MiniMax or a local model ([see what changes](#other-models-and-local-ai)). |
 
 ## When the original is the better choice
 
@@ -147,7 +153,7 @@ review and the checks of the CI still hold at each pull request.
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
 | `tools/` | The build and the tests of the kit itself, which try every guard | Whoever changes the kit |
-| `site/` | The kit's landing page and guides, in Brazilian Portuguese and English, with a light and a dark theme | Published at the release |
+| `site/` | The kit's landing page and guides, in Brazilian Portuguese and English, with a light and a dark theme | Published from `main` with GitHub Pages |
 
 ## Install
 
@@ -334,7 +340,13 @@ others; each person works from their own clone, account and agent.
    computer, `python3 scripts/dashboard.py --serve` also claims, gives
    back, distributes and approves through that person's git.
 6. **Where.** GitHub, GitLab and Gitea, with what each guarantees in
-   [docs/parity.md](docs/parity.md).
+   [docs/parity.md](docs/parity.md). A project of the original kit moves
+   over with `coop-kit migrate`, its history kept.
+
+Records never conflict at the merge: each pull request writes its own
+files, and a merge driver joins the tables by id. The
+[guide of a team](https://brahm.github.io/project-kit-co-op/en/guides/#team)
+walks through it.
 
 ## The cycle of every task, without asking
 
@@ -693,8 +705,12 @@ The full text is `project-template/AGENTS.md`.
 
 ## Getting started
 
-1. **Install**: `curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh`
-2. **Create the project**: `coop-kit new my-project`
+1. **Prepare the computer**: Python, git, the GitHub CLI and Claude Code.
+   The [Guides](https://brahm.github.io/project-kit-co-op/en/guides/) have
+   the commands for each system, to copy.
+2. **Install and create the project**:
+   `curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh -s -- new my-project`,
+   or paste the install prompt into your agent in an empty folder.
 3. **Talk**: `cd my-project && claude`
 
 Tell the agent, in your own words, what you want to build. It asks what
