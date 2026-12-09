@@ -7,7 +7,7 @@ from the template reads this file to learn what is newer than its own kit
 version (`docs/kit.md` in the project, and the `update-from-template`
 skill).
 
-## Changes in 1.0.0 (unreleased)
+## Changes in 1.0.0 (2026-12-08)
 
 * Added: The skill `release` folds the history under a version in a pull
   request alone, then tags the merged commit with who released it and
