@@ -18,4 +18,4 @@
   one on your computer, "Who is looking" and what each button runs; the
   chapters on dividing a phase, taking an item and agreeing on a change
   show the same step on the dashboard: Propose this distribution, Take
-  it, Give it back and Approve (S-079) (#NN).
+  it, Give it back and Approve (S-079) (#78).

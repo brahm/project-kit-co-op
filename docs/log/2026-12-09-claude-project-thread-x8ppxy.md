@@ -54,7 +54,7 @@
 - `tools/test-kit.sh` checks the links and anchors of the two new pages
   with the others.
 
-### 2026-12-09: the team's dashboard in the team manual (#NN)
+### 2026-12-09: the team's dashboard in the team manual (#78)
 
 - Asked by Brahm: the team manual did not show how people use the
   dashboard to follow the project and to delegate or accept work; review
