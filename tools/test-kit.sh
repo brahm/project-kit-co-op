@@ -169,6 +169,7 @@ done
     || fail 'a refused init-project.sh changed files'
 
 step 'init-project.sh fills everything without asking'
+MADE=$(date +%F)   # the day init-project.sh writes, if the run crosses midnight
 git init -q -b main
 git remote add origin https://github.com/ana/acme.git
 ./init-project.sh --summary 'a tool that tests the kit' --owner Ana --owner-lang 'Brazilian Portuguese' \
@@ -983,7 +984,7 @@ must_fail 'an unknown service' 'is not github, gitlab or gitea' python3 scripts/
 cp "$WORK/team.toml" docs/team.toml
 
 step 'The Second Brain: notes are found, kept well formed and asked for'
-has "$(cat docs/brain/glossary.md)" "Updated: $(date +%F)"
+has "$(cat docs/brain/glossary.md)" "Updated: $MADE"
 has "$(python3 scripts/status.py)" 'Second Brain: 1 note in docs/brain'
 has "$(python3 scripts/brain.py find owner)" 'docs/brain/glossary.md: Glossary.'
 has "$(python3 scripts/brain.py find owner confirms)" 'docs/decisions.md:'

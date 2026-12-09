@@ -9,6 +9,8 @@ skill).
 
 ## Changes in 0.8.0 (2026-12-08)
 
+* Fixed: `tools/test-kit.sh` compares the date of the glossary with the
+  day the project was made, so a run that crosses midnight passes (#66).
 * Fixed: The review of GitLab and Gitea starts Claude with the user's
   settings only, from an empty home, so the hooks of a merge request's
   own `.claude/settings.json` never run beside the CI's tokens; it makes
