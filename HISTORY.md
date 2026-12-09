@@ -15,6 +15,7 @@ skill).
 
 ## Changes in 0.8.0 (2026-12-08)
 
+* Changed: The kit that runs this repository is updated to 0.8.0 (#67).
 * Fixed: `tools/test-kit.sh` compares the date of the glossary with the
   day the project was made, so a run that crosses midnight passes (#66).
 * Fixed: The review of GitLab and Gitea starts Claude with the user's
