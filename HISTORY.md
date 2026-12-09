@@ -31,6 +31,10 @@ skill).
 * Changed: The picture a shared link of the site shows is the Co-op kit's,
   in Portuguese and English, made from `assets/social-preview.html`
   (#71).
+* Added: The landing page is published at
+  https://brahm.github.io/project-kit-co-op/ by the Dashboard workflow,
+  with the dashboard under `dashboard/`; README and LEIA-ME speak of
+  1.0.0 and point to the site and the issues (S-081) (#72).
 
 ## Changes in 0.8.0 (2026-12-08)
 

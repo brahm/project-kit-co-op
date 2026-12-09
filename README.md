@@ -32,9 +32,10 @@ at the merge, a change of scope holds only with the others' agreement,
 the work is divided among the collaborators, the dashboard shows the
 team, GitHub, GitLab and Gitea are served, and a project of the original
 moves over with its history ([Working as a team](#working-as-a-team)).
-The [plan](docs/plan.md) gives the reason for each. Version 1.0.0 comes
-after a pilot of two weeks with a real team
-([roadmap](docs/roadmap.md)).
+The [plan](docs/plan.md) gives the reason for each. This is version
+1.0.0; GitLab, Gitea and the work of a real team are tested by the
+community: report what you find in the [issues](https://github.com/brahm/project-kit-co-op/issues). The
+[site](https://brahm.github.io/project-kit-co-op/) has the guides and the manual.
 
 The kit leaves the how of coding to the agent and names only what must
 not be forgotten, with a check or a skill that makes sure it is not. The
@@ -68,7 +69,7 @@ Project Kit stays the kit of one person, and the Co-op kit is the kit of
 a project divided among several (D-030 in [decisions.md](docs/decisions.md)).
 Choose the original when one person builds the project and nobody else
 is expected to join, or when you want a kit that has been through more
-releases: the Co-op kit reaches 1.0.0 after its pilot.
+releases: the Co-op kit is at its first, 1.0.0.
 
 A project that starts on the original can move to the Co-op kit when a
 second person joins: `coop-kit migrate` takes it over with its
@@ -716,8 +717,9 @@ The Co-op kit is a fork of the original from version 1.23.1:
 [docs/upstream.md](docs/upstream.md) records what was imported and what
 was changed up to the fork.
 
-The landing page in `site/` is built by `tools/build-site.py`, and is
-published with the release of 1.0.0. The build reads the version from
+The landing page in `site/` is built by `tools/build-site.py` and
+published at <https://brahm.github.io/project-kit-co-op/> by the Dashboard workflow, with the
+dashboard under `dashboard/`. The build reads the version from
 `HISTORY.md`, the skills from the template and their groups from the
 table of this README, and the credits from the section below, so a change
 to any of them reaches the page without editing it.

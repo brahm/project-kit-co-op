@@ -21,9 +21,10 @@ dão conflito no merge, uma mudança de escopo só vale com o acordo dos
 outros, o trabalho é dividido entre os colaboradores, o painel mostra o
 time, GitHub, GitLab e Gitea são atendidos, e um projeto do original
 passa para ele com a sua história ([Trabalhar em time](#trabalhar-em-time)).
-O [plano](docs/plan.md), em inglês, dá o motivo de cada um. A versão
-1.0.0 sai depois de um piloto de duas semanas com um time de verdade
-([roadmap](docs/roadmap.md)).
+O [plano](docs/plan.md), em inglês, dá o motivo de cada um. Esta é a
+versão 1.0.0; o GitLab, o Gitea e o trabalho de um time de verdade são
+testados pela comunidade: conte o que encontrar nas [issues](https://github.com/brahm/project-kit-co-op/issues). O
+[site](https://brahm.github.io/project-kit-co-op/) tem os guias e o manual.
 
 O kit funciona com Claude Code, Codex CLI, Gemini
 CLI, GitHub Copilot, Cursor, Pi, OpenCode e qualquer outro agente que lê o
@@ -56,7 +57,7 @@ O Project Kit continua sendo o kit de uma pessoa, e o Co-op é o kit de
 um projeto dividido entre várias (D-030, em [decisions.md](docs/decisions.md)).
 Escolha o original quando uma pessoa constrói o projeto e ninguém mais
 deve entrar, ou quando você quer um kit que já passou por mais versões:
-o Co-op chega à 1.0.0 depois do piloto.
+o Co-op está na primeira, a 1.0.0.
 
 Um projeto que começa no original pode passar para o Co-op quando entra
 a segunda pessoa: o `coop-kit migrate` o assume com o histórico, numa
@@ -603,8 +604,9 @@ O Co-op é um fork do original a partir da versão 1.23.1: o
 [docs/upstream.md](docs/upstream.md) registra o que foi importado e o
 que foi mudado até o fork.
 
-A página em `site/` é montada pelo `tools/build-site.py` e é publicada
-no lançamento da 1.0.0. O build lê a versão do `HISTORY.md`, as skills do modelo e os grupos delas
+A página em `site/` é montada pelo `tools/build-site.py` e publicada
+em <https://brahm.github.io/project-kit-co-op/> pelo workflow Dashboard, com o painel em
+`dashboard/`. O build lê a versão do `HISTORY.md`, as skills do modelo e os grupos delas
 da tabela do `README.md`, e os créditos da seção Credits do mesmo
 arquivo; uma mudança em qualquer um deles chega à página sem editá-la.
 
