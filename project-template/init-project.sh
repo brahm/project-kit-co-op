@@ -61,22 +61,22 @@ GIT_REPO=$(git remote get-url origin 2>/dev/null \
     | sed -nE 's#^(https?://|git@|ssh://git@)github\.com[:/]([^/]+/[^/]+)$#\2#p' | sed 's/\.git$//' || true)
 
 ask NAME 'Project name' "$DIR_NAME"
-ask SUMMARY 'One-line summary (completes "NAME is ...")' 'a new project'
+ask SUMMARY 'What the project is, in one line (completes "NAME is ...")' 'a new project'
 ask OWNER 'Owner (who decides and approves)' "${GIT_USER:-the owner}"
-ask REPO 'GitHub repository owner/name (empty for none)' "$GIT_REPO"
+ask REPO 'Its repository on GitHub, as account/name (empty if none yet)' "$GIT_REPO"
 # The login the CLI of GitHub is signed in as, as the installer gives it; then the owner of the
 # repository, which may be an organisation; then the git user "Ana Lima" as ana-lima.
 GUESS=
 [ -n "$LEADER" ] || ! command -v gh >/dev/null || GUESS=$(gh api user --jq .login 2>/dev/null </dev/null || true)
 [ -n "$GUESS" ] || GUESS=${REPO%%/*}
 [ -n "$GUESS" ] || GUESS=$(printf '%s' "${GIT_USER:-$OWNER}" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-*//; s/-*$//')
-ask LEADER "Leader's login on the repository service" "$GUESS"
+ask LEADER "Your user name on GitHub (or GitLab, Gitea)" "$GUESS"
 ask REPO_LANG 'Language of the repository' 'English'
 ask OWNER_LANG 'Language of reports and dashboard' "$REPO_LANG"
 ask DASH_LANG 'Dashboard language code (en or pt-BR)' 'en'
 ask TZ_ 'Time zone of the owner' 'UTC'
-ask LICENSE 'SPDX licence of the project' 'MIT'
-ask DASH_URL 'Address of a hosted copy of the dashboard (empty for none)' ''
+ask LICENSE 'Licence of the code (an SPDX id, such as MIT)' 'MIT'
+ask DASH_URL 'Web address where the dashboard is published (empty for none)' ''
 
 TODAY=$(date +%F)
 YEAR=$(date +%Y)

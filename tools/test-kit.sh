@@ -1403,6 +1403,17 @@ has "$("$COOP_KIT_BIN/coop-kit" --help)" 'install.sh new NAME'
 has "$(sh <"$KIT/install.sh" 2>&1)" 'Run: coop-kit, in the project'
 must_fail 'Windows without WSL' 'run this in WSL' env COOP_KIT_UNAME=MINGW64_NT-10.0 sh -s <"$KIT/install.sh"
 unset COOP_KIT_URL COOP_KIT_HOME COOP_KIT_BIN
+# A beginner: the command's folder goes on the PATH once, in the file a new
+# bash reads, and the system's language and time zone answer two questions.
+for _ in 1 2; do
+    env HOME="$WORK/novice" SHELL=/bin/bash PATH=/usr/bin:/bin COOP_KIT_URL="$KIT" sh <"$KIT/install.sh" >/dev/null 2>&1 \
+        || fail 'install.sh piped to sh, for a beginner'
+done
+[ "$(grep -c 'coop-kit: the command' "$WORK/novice/.bashrc")" = 1 ] || fail 'the PATH line in .bashrc, once'
+env LANG=pt_BR.UTF-8 TZ=America/Sao_Paulo "$KIT/install.sh" new falado --no-github --no-user </dev/null >/dev/null 2>&1 \
+    || fail 'install.sh new in Portuguese'
+has "$(cat falado/docs/dashboard/config.toml)" 'timezone = "America/Sao_Paulo"'
+has "$(cat falado/docs/dashboard/config.toml)" 'language = "pt-BR"'
 echo 'ok'
 
 step 'An agent installs in the folder it was opened in (INSTALL-AGENT.md)'

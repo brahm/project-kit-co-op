@@ -126,7 +126,17 @@ else
     chmod +x "$bin/coop-kit"
     case ":$PATH:" in
         *":$bin:"*) ;;
-        *) say "Added the command coop-kit to $bin, which is not in your PATH: add it (for example in ~/.profile) to type coop-kit next time." ;;
+        *)
+            # The file a new terminal reads: zsh is the shell of macOS, bash of most Linux.
+            case ${SHELL:-} in */zsh) rc=$HOME/.zshrc ;; */bash) rc=$HOME/.bashrc ;; *) rc=$HOME/.profile ;; esac
+            if [ -n "${COOP_KIT_BIN:-}" ]; then
+                say "Added the command coop-kit to $bin, which is not in your PATH."
+            elif grep -qs 'coop-kit: the command' "$rc"; then
+                say "Added the command coop-kit to $bin; open a new terminal to type coop-kit."
+            else
+                printf '\n# coop-kit: the command of Project Kit Co-op\nexport PATH="$HOME/.local/bin:$PATH"\n' >>"$rc"
+                say "Added the command coop-kit to $bin, and that folder to your PATH in $rc: open a new terminal to type coop-kit."
+            fi ;;
     esac
     # The questions need the terminal: stdin is the script itself, or nothing.
     # (In a subshell: sh leaves at once when the redirection of a builtin fails.)
@@ -175,6 +185,7 @@ case "$COMMAND" in
     user) exec "$KIT/user-level/install-user.sh" "$@" ;;
 esac
 
+ORIG_ARGS=("$@")
 TARGET= PUBLIC=0 GITHUB=1 RULES=1 USER_STEP=ask GH_OWNER= NO_GIT=0 CROSS=ask MIGRATE=0
 INIT_ARGS=() MEMBERS=()
 GIVEN=' '    # the options of init-project.sh given here (no associative array: macOS has bash 3.2)
@@ -225,11 +236,30 @@ need_gh() {
 }
 
 # Your defaults for new projects, written by install-user.sh, fill the
-# values of init-project.sh that were not given.
+# values of init-project.sh that were not given; then the system's language
+# and time zone, so that a beginner at a terminal is asked less.
 use_defaults() {
     local file=$HOME/.claude/CLAUDE.md line value
     [ -f "$file" ] || file=${CODEX_HOME:-$HOME/.codex}/AGENTS.md
-    [ -f "$file" ] || return 0
+    [ -f "$file" ] && read_defaults "$file"
+    system_defaults
+}
+
+system_defaults() {
+    local zone=${TZ:-}
+    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+        pt_BR*)
+            given --owner-lang || { INIT_ARGS+=(--owner-lang 'Brazilian Portuguese'); GIVEN="$GIVEN--owner-lang "; }
+            given --dashboard-lang || { INIT_ARGS+=(--dashboard-lang pt-BR); GIVEN="$GIVEN--dashboard-lang "; } ;;
+    esac
+    [ -n "$zone" ] || zone=$(readlink /etc/localtime 2>/dev/null | sed -n 's#.*/zoneinfo/##p')
+    if ! given --timezone && [[ "$zone" =~ ^[A-Za-z]+(/[A-Za-z0-9_+-]+)+$ ]]; then
+        INIT_ARGS+=(--timezone "$zone"); GIVEN="$GIVEN--timezone "
+    fi
+}
+
+read_defaults() {
+    local file=$1 line value
     while IFS=$'\t' read -r line value; do
         if ! given "$line" && [ -n "$value" ]; then INIT_ARGS+=("$line" "$value"); GIVEN="$GIVEN$line "; fi
     done < <(python3 - "$file" <<'PY'
@@ -992,7 +1022,11 @@ cmd_auto() {
     report
     refuse_original "$DIR"
     if [ ${#ASK[@]} -gt 0 ]; then
-        if [[ " ${ASK[*]} " == *'(--name)'* ]] && tty; then
+        if [[ " ${ASK[*]} " == *'a folder for the project'* ]] && [ -z "$TARGET" ] && tty; then
+            local name; read -r -p "$DIR is not a project. Name of a new project, made in a folder here: " name || name=
+            [[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die 'a name of letters, digits, dots, dashes or underscores is needed'
+            exec bash "$KIT/install.sh" auto ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"} "$DIR/$name"
+        elif [[ " ${ASK[*]} " == *'(--name)'* ]] && tty; then
             local name; read -r -p 'Name of the project: ' name || name=
             [ -n "$name" ] || die 'no name given'
             INIT_ARGS+=(--name "$name"); GIVEN="$GIVEN--name "

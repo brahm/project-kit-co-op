@@ -20,6 +20,14 @@ skill).
 * Added: A page of the install manual in both languages (`manual/`),
   built from INSTALACAO.md and INSTALL.md, so it never differs from them;
   the manuals point to the Co-op guides (S-079) (#69).
+* Changed: A beginner can install from a tutorial: the one-line installer
+  puts `coop-kit` on the PATH, asks a project name in the home folder,
+  takes the system's language and time zone and asks plainer questions;
+  the landing page starts with three steps and the guides install
+  Homebrew on a Mac (S-084) (#70).
+* Changed: The pilot and the run on real GitLab and Gitea servers are
+  left to the community after 1.0.0; the manuals ask for reports in the
+  issues (D-057) (#70).
 
 ## Changes in 0.8.0 (2026-12-08)
 

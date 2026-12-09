@@ -93,8 +93,9 @@
         <button role="tab" id="tab-os-win" aria-controls="os-win" aria-selected="false" tabindex="-1">Windows</button>
       </div>
       <div class="tabs__panel" role="tabpanel" id="os-mac" aria-labelledby="tab-os-mac">
-        <p>Com o <a href="https://brew.sh">Homebrew</a> instalado, no Terminal:</p>
-        <div class="codebox"><pre id="c-mac">xcode-select --install
+        <p>No Mac, cole as três linhas no Terminal. A primeira instala o <a href="https://brew.sh">Homebrew</a> e as ferramentas da Apple (pede a sua senha do Mac); a segunda o deixa pronto neste Terminal e nos próximos. Se o Homebrew já está instalado, basta a última.</p>
+        <div class="codebox"><pre id="c-mac">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+[ -x /opt/homebrew/bin/brew ] &amp;&amp; echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' &gt;&gt; ~/.zprofile &amp;&amp; eval "$(/opt/homebrew/bin/brew shellenv)"
 brew install python gh</pre><button class="copy" type="button" aria-live="polite" data-copy="c-mac">Copiar</button></div>
       </div>
       <div class="tabs__panel" role="tabpanel" id="os-linux" aria-labelledby="tab-os-linux" hidden>
@@ -165,6 +166,7 @@ claude</pre><button class="copy" type="button" aria-live="polite" data-copy="c-d
       <li class="reveal"><div>
         <h4>Cole o prompt de instalação, com a sua ideia no fim</h4>
         <div class="codebox"><pre id="c-prompt">Instale o Project Kit Co-op (https://github.com/brahm/project-kit-co-op) nesta pasta: leia https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md e siga o procedimento. O que eu quero construir: um app para organizar as finanças da casa.</pre><button class="copy" type="button" aria-live="polite" data-copy="c-prompt">Copiar</button></div>
+        <p class="small">O agente pede licença antes de cada comando: baixar o kit, rodar o instalador, fazer o primeiro commit. Leia e aceite; se ele perguntar algo que você não sabe, diga para ele decidir.</p>
         <div class="chat card anim" aria-label="Exemplo ilustrativo de conversa">
           <p class="eyebrow">Exemplo ilustrativo</p>
           <p class="bubble bubble--me" style="--d:0">Instale o Project Kit Co-op (...) O que eu quero construir: um app para organizar as finanças da casa.</p>

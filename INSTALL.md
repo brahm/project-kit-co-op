@@ -181,11 +181,15 @@ curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/instal
 It checks `git`, `bash` and `python3` (and says how to install what is
 missing), keeps the kit in `~/.coop-kit` (or `COOP_KIT_HOME`), updating
 it when it is already there, adds the command `coop-kit` to
-`~/.local/bin`, and installs in the current folder (`install.sh auto`):
-it says what it found (an empty folder, a project under way, a project
-with the kit; git, the remote, the GitHub sign-in) and what it will do,
-asks only what it cannot find out, and does it after you agree.
-`coop-kit detect` only says it. To choose the command yourself, add it
+`~/.local/bin` (and that folder to your PATH, in the file a new terminal
+reads), and installs in the current folder (`install.sh auto`): it says
+what it found (an empty folder, a project under way, a project with the
+kit; git, the remote, the GitHub sign-in) and what it will do, asks only
+what it cannot find out, and does it after you agree. In your home
+folder it asks the name of a new project and makes its folder there.
+Your system's language and time zone answer two of its questions: a
+computer in Brazilian Portuguese gets reports and a dashboard in
+Portuguese. `coop-kit detect` only says it. To choose the command yourself, add it
 after `sh -s --`:
 
 ```sh
@@ -354,6 +358,11 @@ cannot stop a merge. Make the repository public, or move to GitHub Pro,
 and run it again.
 
 ## The GitLab part
+
+GitLab and Gitea were checked on stand-ins of their APIs, not yet on
+a real server ([docs/parity.md](docs/parity.md)). If something does not
+work as this section says, [open an issue](https://github.com/brahm/project-kit-co-op/issues): what you ran and
+what it printed.
 
 On GitLab, `.gitlab-ci.yml` runs the same checks, the agreement, the
 automatic review and the dashboard. At the root of the project, with

@@ -185,12 +185,16 @@ curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/instal
 
 Ele confere o `git`, o `bash` e o `python3` (e diz como instalar o que
 faltar), guarda o kit em `~/.coop-kit` (ou `COOP_KIT_HOME`), atualizando
-se ele já estiver lá, cria o comando `coop-kit` em `~/.local/bin` e
-instala na pasta atual (`install.sh auto`): diz o que encontrou (uma
-pasta vazia, um projeto em andamento, um projeto com o kit; o git, o
-remoto, o login no GitHub) e o que vai fazer, pergunta só o que não
-consegue descobrir, e faz depois que você concordar. `coop-kit detect`
-só diz. Para escolher o comando você mesmo, acrescente-o depois de
+se ele já estiver lá, cria o comando `coop-kit` em `~/.local/bin` (e
+põe essa pasta no PATH, no arquivo que um terminal novo lê) e instala na
+pasta atual (`install.sh auto`): diz o que encontrou (uma pasta vazia,
+um projeto em andamento, um projeto com o kit; o git, o remoto, o login
+no GitHub) e o que vai fazer, pergunta só o que não consegue descobrir,
+e faz depois que você concordar. Na sua pasta pessoal, ele pergunta o
+nome de um projeto novo e cria a pasta dele ali. O idioma e o fuso do
+seu sistema respondem duas das perguntas: um computador em português do
+Brasil recebe relatórios e painel em português. `coop-kit detect` só
+diz. Para escolher o comando você mesmo, acrescente-o depois de
 `sh -s --`:
 
 ```sh
@@ -362,6 +366,11 @@ mas não consegue impedir um merge. Torne o repositório público, ou passe
 para o GitHub Pro, e rode de novo.
 
 ## A parte do GitLab
+
+O GitLab e o Gitea foram conferidos com imitações das APIs deles, ainda
+não num servidor de verdade ([docs/parity.md](docs/parity.md)). Se algo
+não funcionar como esta seção diz, [abra uma issue](https://github.com/brahm/project-kit-co-op/issues): o que você
+rodou e o que apareceu.
 
 No GitLab, o `.gitlab-ci.yml` roda as mesmas verificações, o acordo, a
 revisão automática e o painel. Na raiz do projeto, com o `glab` logado
