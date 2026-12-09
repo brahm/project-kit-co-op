@@ -129,10 +129,11 @@ for ref in $(grep -oE '(src|href)="(img|fonts)/[^"]+"' <<<"$page" | sed -E 's/^[
     [ -f "$WORK/site/$ref" ] || fail "the landing page links to $ref, which the build did not copy"
 done
 # The guides: built in both languages, every local link and anchor resolves.
-python3 - "$WORK/site" <<'PYG' || fail 'the guides'
+python3 - "$WORK/site" "$KIT" <<'PYG' || fail 'the guides and the manual'
 import pathlib, re, sys
 site = pathlib.Path(sys.argv[1])
-for page in ('guias/index.html', 'en/guides/index.html', 'index.html', 'en/index.html'):
+for page in ('guias/index.html', 'en/guides/index.html', 'index.html', 'en/index.html',
+             'manual/index.html', 'en/manual/index.html'):
     path = site / page
     text = path.read_text(encoding='utf-8')
     assert '{{' not in text, f'{page} kept a placeholder'
@@ -150,6 +151,13 @@ for page in ('guias/index.html', 'en/guides/index.html', 'index.html', 'en/index
             assert anchor in other, f'{page} links to #{anchor} in {target or page}, which has no such id'
     for copy in re.findall(r'data-copy="([^"]+)"', text):
         assert copy in ids, f'{page}: a copy button names {copy}, which is not on the page'
+# The manual pages hold every section of their file, and no Markdown is left.
+kit = pathlib.Path(sys.argv[2])
+for page, source in (('manual/index.html', 'INSTALACAO.md'), ('en/manual/index.html', 'INSTALL.md')):
+    text = (site / page).read_text(encoding='utf-8')
+    heads = re.findall(r'^## (.+)$', (kit / source).read_text(encoding='utf-8'), re.M)
+    assert len(re.findall(r'<h2>', text)) == len(heads), f'{page} lost a section of {source}'
+    assert '```' not in text and '**' not in text and '](' not in text, f'{page} kept Markdown of {source}'
 PYG
 echo "landing page built"
 

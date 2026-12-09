@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project Kit · the starting point for projects built with coding agents</title>
-<meta name="description" content="Project Kit is the starting point for projects built with coding agents, even the fully vibe-coded ones: {{skill_count}} skills, two reviews of every pull request, security with a method and a dashboard, on your Claude Pro or Max plan.">
+<title>Project Kit Co-op · the starting point for projects a team builds with coding agents</title>
+<meta name="description" content="Project Kit Co-op is the starting point for projects a team builds with coding agents, even the fully vibe-coded ones: {{skill_count}} skills, two reviews of every pull request, security with a method and a dashboard, on your Claude Pro or Max plan.">
 <meta name="theme-color" content="#FFF9E9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A2A26" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -13,8 +13,8 @@
 <link rel="alternate" hreflang="en" href="{{site_url}}en/">
 <link rel="alternate" hreflang="x-default" href="{{site_url}}en/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Project Kit">
-<meta property="og:description" content="The starting point for projects built with coding agents. Made for makers.">
+<meta property="og:title" content="Project Kit Co-op">
+<meta property="og:description" content="The starting point for projects a team builds with coding agents. Made for teams of makers.">
 <meta property="og:url" content="{{site_url}}en/">
 <meta property="og:image" content="{{site_url}}img/og-en.png">
 <meta property="og:image:width" content="1280">
@@ -36,9 +36,9 @@
 
 <header class="nav" id="top">
   <div class="wrap nav__inner">
-    <a class="nav__brand" href="#top" aria-label="Project Kit, top">
+    <a class="nav__brand" href="#top" aria-label="Project Kit Co-op, top">
       <img src="../img/brick-blue.webp" alt="" width="40" height="26">
-      <span>Project Kit</span>
+      <span>Project Kit Co-op</span>
     </a>
     <nav aria-label="Sections">
       <ul class="nav__links">
@@ -61,17 +61,17 @@
 <section class="hero">
   <div class="wrap hero__grid">
     <div class="hero__text">
-      <p class="eyebrow reveal">Made for makers</p>
-      <h1 class="reveal">Project Kit</h1>
-      <p class="hero__lead reveal">The starting point for projects built with coding agents, even the fully vibe-coded ones.</p>
+      <p class="eyebrow reveal">Made for teams of makers</p>
+      <h1 class="reveal">Project Kit Co-op</h1>
+      <p class="hero__lead reveal">The starting point for projects that a team builds with coding agents, even the fully vibe-coded ones.</p>
       <div class="hero__meta reveal">
         <a class="pill" href="{{repo_url}}/blob/main/HISTORY.md" title="What changed in this version">v{{version}}</a>
-        <span class="mono">github.com/brahm/project-kit</span>
+        <span class="mono">github.com/brahm/project-kit-co-op</span>
       </div>
       <div class="hero__install reveal">
-        <div class="install"><code id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh</code><button class="copy" type="button" aria-live="polite" data-copy="cmd-hero">Copy</button></div>
+        <div class="install"><code id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh</code><button class="copy" type="button" aria-live="polite" data-copy="cmd-hero">Copy</button></div>
         <p class="hero__alt">or paste into your agent:</p>
-        <div class="install prompt__box"><p id="prompt-hero">Install Project Kit (https://github.com/brahm/project-kit) in this folder: read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md and follow it. What I want to build: ...</p><button class="copy" type="button" aria-live="polite" data-copy="prompt-hero">Copy</button></div>
+        <div class="install prompt__box"><p id="prompt-hero">Install Project Kit Co-op (https://github.com/brahm/project-kit-co-op) in this folder: read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md and follow it. What I want to build: ...</p><button class="copy" type="button" aria-live="polite" data-copy="prompt-hero">Copy</button></div>
       </div>
       <div class="hero__ctas reveal">
         <a class="btn" href="#get-started">Get started</a>
@@ -87,11 +87,11 @@
 <!-- The goal -->
 <section class="section" id="goal">
   <div class="wrap">
-    <h2 class="reveal">For makers: rigor and automation, without imposing a method</h2>
+    <h2 class="reveal">For makers who build together: rigor and automation, without imposing a method</h2>
     <div class="goal">
       <div class="card card--dark goal__main reveal">
         <p class="eyebrow eyebrow--light">The goal</p>
-        <p class="goal__text">To be the starting point of projects built with an agent, or fully vibe-coded, with the rigor and automation that keep quality up and maintenance simple, without imposing a method.</p>
+        <p class="goal__text">To be the starting point of projects that several people build with their agents, or fully vibe-code, with the rigor and automation that keep quality up and maintenance simple, so that they reach the result sooner, without imposing a method.</p>
         <p class="goal__note">How to code stays with the agent. The kit takes care of what must not be forgotten.</p>
       </div>
       <ul class="audience">
@@ -102,6 +102,10 @@
         <li class="card audience__item reveal">
           <img src="../img/brick-green.webp" alt="" width="78" height="51" loading="lazy">
           <div><h3>Solo developers</h3><p>They get the process of a team without setting anything up: reviews, audits, records and a dashboard.</p></div>
+        </li>
+        <li class="card audience__item reveal">
+          <img src="../img/brick-blue.webp" alt="" width="78" height="51" loading="lazy">
+          <div><h3>Teams of up to eight</h3><p>One repository divided among people who start together or join over time, on different machines, each on their own account and with the agent they prefer. One person alone is better served by the <a href="https://github.com/brahm/project-kit">original Project Kit</a>.</p></div>
         </li>
         <li class="card audience__item reveal">
           <img src="../img/brick-cream.webp" alt="" width="78" height="51" loading="lazy">
@@ -123,6 +127,22 @@
       <li class="card reveal"><span class="num">04</span><h3>Security holes</h3><p>An exposed key or an open route goes through with nobody seeing it.</p></li>
     </ol>
     <p class="callout reveal">Every session also starts from zero and rereads everything to find where the last one stopped.</p>
+  </div>
+</section>
+
+<!-- A team -->
+<section class="section" id="team">
+  <div class="wrap">
+    <h2 class="reveal">Together, without stepping on each other</h2>
+    <ol class="problems">
+      <li class="card reveal"><span class="num">01</span><h3>Start</h3><p><code>coop-kit new NAME --member LOGIN</code> makes the project with its team. From two members on, <code>main</code> takes another person's approval, and the team chooses whose plan pays the automatic review.</p></li>
+      <li class="card reveal"><span class="num">02</span><h3>Join</h3><p>Each person clones the repository and runs <code>coop-kit join</code>, which prepares their machine without changing a file of the project.</p></li>
+      <li class="card reveal"><span class="num">03</span><h3>Agree</h3><p>A change of scope, of a decision, of the plan or of the rules waits for the approval of the people the team named for it. A large one goes first as a proposal, and the work goes on meanwhile.</p></li>
+      <li class="card reveal"><span class="num">04</span><h3>Divide</h3><p>The phase is broken into items of one session each, the leader decides who takes what, and git refuses a second claim of the same item.</p></li>
+      <li class="card reveal"><span class="num">05</span><h3>See</h3><p>The dashboard shows who is on what, the pace and load of each person, and whose turn it is to review or agree.</p></li>
+      <li class="card reveal"><span class="num">06</span><h3>Anywhere</h3><p>GitHub, GitLab or Gitea, and a project of the original kit moves over with <code>coop-kit migrate</code>, its history kept.</p></li>
+    </ol>
+    <p class="callout reveal">Records never conflict at the merge: each pull request writes its own files, and a merge driver joins the tables by id. <a href="guides/#team">The guide of a team</a></p>
   </div>
 </section>
 
@@ -213,7 +233,7 @@
         <div class="terminal">
           <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="c"># in the folder of your projects (Linux, macOS or Windows under WSL)</span>
-<span class="p">$</span> <span id="cmd-install">curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh</span></pre>
+<span class="p">$</span> <span id="cmd-install">curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh</span></pre>
           <button class="copy copy--dark" type="button" aria-live="polite" data-copy="cmd-install">Copy</button>
         </div>
       </div>
@@ -222,18 +242,18 @@
         <div class="terminal">
           <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="c">Paste it into Claude Code, Codex, Gemini CLI, Copilot, Cursor, OpenCode or Pi, in the terminal, the desktop app or a thread of a Claude Project:</span>
-<span class="g" id="prompt-install">Install Project Kit (https://github.com/brahm/project-kit) in this folder: read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md and follow it. What I want to build: ...</span></pre>
+<span class="g" id="prompt-install">Install Project Kit Co-op (https://github.com/brahm/project-kit-co-op) in this folder: read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md and follow it. What I want to build: ...</span></pre>
           <button class="copy copy--dark" type="button" aria-live="polite" data-copy="prompt-install">Copy</button>
         </div>
         <p class="small">In an empty folder it starts a new project; in a project under way, leave out the last sentence and it adopts the kit without overwriting your files. You name no folder and no repository: the agent finds where it is, on your computer or in the cloud, and asks only what is missing.</p>
       </div>
     </div>
-    <p class="reveal">It keeps the kit in <code>~/.agent-kit</code>, creates the <code>agent-kit</code> command and installs where you ran it: it finds whether the folder is empty, a project under way or one that has the kit, whether it has git and on which host, and whether <code>gh</code> is signed in. It says what it will do and asks only what it cannot find out. From then on, four commands cover everything:</p>
+    <p class="reveal">It keeps the kit in <code>~/.coop-kit</code>, creates the <code>coop-kit</code> command and installs where you ran it: it finds whether the folder is empty, a project under way or one that has the kit, whether it has git and on which host, and whether <code>gh</code> is signed in. It says what it will do and asks only what it cannot find out. From then on, four commands cover everything:</p>
     <ul class="commands">
-      <li class="card reveal" style="--i:0"><code class="cmd">$ agent-kit</code><p>Finds the case of the folder, says the plan and does it once you agree; <code>agent-kit detect</code> only says it</p></li>
-      <li class="card reveal" style="--i:1"><code class="cmd">$ agent-kit new my-app</code><p>A new project: a private repository on GitHub, a protected main branch, the automatic review turned on</p></li>
-      <li class="card reveal" style="--i:2"><code class="cmd">$ agent-kit existing</code><p>The kit in a project under way, on an <code>agent-kit</code> branch, without overwriting any file</p></li>
-      <li class="card reveal" style="--i:3"><code class="cmd">$ agent-kit update</code><p>Fetches the newest kit and compares it with the project's version; then you just say "update the kit"</p></li>
+      <li class="card reveal" style="--i:0"><code class="cmd">$ coop-kit</code><p>Finds the case of the folder, says the plan and does it once you agree; <code>coop-kit detect</code> only says it</p></li>
+      <li class="card reveal" style="--i:1"><code class="cmd">$ coop-kit new my-app</code><p>A new project: a private repository on GitHub, a protected main branch, the automatic review turned on</p></li>
+      <li class="card reveal" style="--i:2"><code class="cmd">$ coop-kit existing</code><p>The kit in a project under way, on an <code>coop-kit</code> branch, without overwriting any file</p></li>
+      <li class="card reveal" style="--i:3"><code class="cmd">$ coop-kit update</code><p>Fetches the newest kit and compares it with the project's version; then you just say "update the kit"</p></li>
     </ul>
     <p class="small reveal">With <code>--no-git</code>, only the files go in: for a folder kept without git and for a Claude Project with no repository. A remote on GitLab or Gitea gets everything but the GitHub part.</p>
     <p class="banner banner--dark reveal">Each case step by step, with the commands to copy and each screen illustrated, GitHub, other models and local AI included: <a href="guides/" style="color:var(--mint)">open the guides</a>.</p>
@@ -256,7 +276,7 @@
         <h3 class="tabs__title">Example 1 · A vague idea becomes a plan</h3>
         <div class="two">
           <ol class="steps">
-            <li><span class="dot dot--green">1</span><div><code>agent-kit new finances</code><p>Repository, first commit, token saved and main protected</p></div></li>
+            <li><span class="dot dot--green">1</span><div><code>coop-kit new finances</code><p>Repository, first commit, token saved and main protected</p></div></li>
             <li><span class="dot dot--green">2</span><div><code>cd finances &amp;&amp; claude</code><p>The agent sees "not started" and opens <code>start-project</code></p></div></li>
             <li><span class="dot dot--blue">3</span><div><strong>Answer the questions</strong><p><code>interview-owner</code> asks in rounds, each question with its recommended answer</p></div></li>
             <li><span class="dot dot--blue">4</span><div><strong>Read the plan</strong><p>Goals, roadmap and the decisions it assumed</p></div></li>
@@ -305,8 +325,8 @@
           <div class="terminal">
             <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
 <pre><span class="p">$</span> cd ~/projects/my-site
-<span class="p">$</span> agent-kit existing
-<span class="g">→ branch agent-kit created
+<span class="p">$</span> coop-kit existing
+<span class="g">→ branch coop-kit created
 → AGENTS.md and CLAUDE.md get
   the kit's part
 → no file overwritten</span>
@@ -563,12 +583,12 @@ docs/backlog/deferred.tsv  B-012</span></pre>
   <div class="wrap">
     <h2 class="reveal">Get started today</h2>
     <ol class="start__steps">
-      <li class="reveal" style="--i:0"><span class="start__n">1</span><h3>Install</h3><div class="install install--dark"><code id="cmd-start">curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh</code><button class="copy copy--dark" type="button" aria-live="polite" data-copy="cmd-start">Copy</button></div><p class="start__alt">or paste into your agent:</p><div class="install install--dark prompt__box"><p id="prompt-start">Install Project Kit (https://github.com/brahm/project-kit) in this folder: read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md and follow it. What I want to build: ...</p><button class="copy copy--dark" type="button" aria-live="polite" data-copy="prompt-start">Copy</button></div></li>
-      <li class="reveal" style="--i:1"><span class="start__n">2</span><h3>Create the project</h3><code>agent-kit new my-project</code></li>
+      <li class="reveal" style="--i:0"><span class="start__n">1</span><h3>Install</h3><div class="install install--dark"><code id="cmd-start">curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh</code><button class="copy copy--dark" type="button" aria-live="polite" data-copy="cmd-start">Copy</button></div><p class="start__alt">or paste into your agent:</p><div class="install install--dark prompt__box"><p id="prompt-start">Install Project Kit Co-op (https://github.com/brahm/project-kit-co-op) in this folder: read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md and follow it. What I want to build: ...</p><button class="copy copy--dark" type="button" aria-live="polite" data-copy="prompt-start">Copy</button></div></li>
+      <li class="reveal" style="--i:1"><span class="start__n">2</span><h3>Create the project</h3><code>coop-kit new my-project</code></li>
       <li class="reveal" style="--i:2"><span class="start__n">3</span><h3>Talk</h3><code>cd my-project &amp;&amp; claude</code></li>
     </ol>
     <p class="start__say reveal">Then tell the agent, in your own words, what you want to build. It asks what it needs, does the rest, and reports what it assumed.</p>
-    <p class="start__req reveal">Requirements: bash, git, Python 3.11+, gh and Claude Code (Pro or Max); uv is optional, and Codex (ChatGPT) for the cross review · <a href="guides/">Guides</a> · Manual: <a href="{{repo_url}}/blob/main/INSTALL.md">INSTALL.md</a> · <a href="{{repo_url}}">github.com/brahm/project-kit</a></p>
+    <p class="start__req reveal">Requirements: bash, git, Python 3.11+, gh and Claude Code (Pro or Max); uv is optional, and Codex (ChatGPT) for the cross review · <a href="guides/">Guides</a> · <a href="manual/">Install manual</a> · <a href="{{repo_url}}">github.com/brahm/project-kit-co-op</a></p>
   </div>
 </section>
 
@@ -593,7 +613,7 @@ docs/backlog/deferred.tsv  B-012</span></pre>
     <div class="footer__brand">
       <img src="../img/brick-blue.webp" alt="" width="40" height="26">
       <div>
-        <strong>Project Kit v{{version}}</strong>
+        <strong>Project Kit Co-op v{{version}}</strong>
         <p>Made by <a href="https://wagnerbrahm.com.br">Wagner Brahm</a> · {{lang_link}}</p>
       </div>
     </div>

@@ -11,7 +11,7 @@ agent; underneath, everything is done by one script, `install.sh`, on your
 own computer. Everything runs on your Claude Pro or Max plan, with no API
 key. To run it on another provider's models or on a model on your
 computer, see [OTHER-MODELS.md](OTHER-MODELS.md). The
-[Guides](https://brahm.github.io/project-kit/en/guides/) page (the original's guides: where they say `agent-kit`, type `coop-kit`) shows every
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page shows every
 case step by step, with the commands to copy and a picture of each
 screen where you act.
 

@@ -2,7 +2,7 @@
 
 [English](README.md) ·
 [Manual de instalação](INSTALACAO.md) ·
-[Guias (do original)](https://brahm.github.io/project-kit/guias/) ·
+[Guias](https://brahm.github.io/project-kit-co-op/guias/) ·
 [Histórico](HISTORY.md)
 
 O Project Kit Co-op é o Project Kit para um time: várias pessoas,
@@ -16,14 +16,14 @@ memória do que o projeto aprendeu, tudo rodando sozinho. O que ele
 acrescenta serve a um projeto grande dividido entre colaboradores, cada
 um na sua própria conta, para que cheguem ao resultado mais cedo.
 
-**A versão 0.1.0 é a base.** Ela se instala como `coop-kit`, ao lado do
-original, e funciona como ele. O que um time precisa chega nas próximas
-fases do [roadmap](docs/roadmap.md): registros que não dão conflito no
-merge, uma mudança de escopo que só vale com o acordo dos outros, o
-trabalho dividido entre os colaboradores, o time no painel, GitLab e
-Gitea ao lado do GitHub, e a passagem de um projeto do original. O
-[plano](docs/plan.md), em inglês, dá o motivo de cada uma. Até lá, o
-resto desta página descreve o que os dois kits têm em comum.
+Ele se instala como `coop-kit`, ao lado do original. Os registros não
+dão conflito no merge, uma mudança de escopo só vale com o acordo dos
+outros, o trabalho é dividido entre os colaboradores, o painel mostra o
+time, GitHub, GitLab e Gitea são atendidos, e um projeto do original
+passa para ele com a sua história ([Trabalhar em time](#trabalhar-em-time)).
+O [plano](docs/plan.md), em inglês, dá o motivo de cada um. A versão
+1.0.0 sai depois de um piloto de duas semanas com um time de verdade
+([roadmap](docs/roadmap.md)).
 
 O kit funciona com Claude Code, Codex CLI, Gemini
 CLI, GitHub Copilot, Cursor, Pi, OpenCode e qualquer outro agente que lê o
@@ -32,7 +32,7 @@ os apps desktop do Claude e do ChatGPT. Também roda em outros modelos:
 OpenRouter, DeepSeek, GLM, Kimi, MiniMax ou um modelo no seu próprio
 computador ([Outros modelos](#outros-modelos-e-ia-local)). Os guias passo
 a passo, com os comandos para copiar e uma ilustração de cada tela, estão
-na página [Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`). Nos termos usados para agentes, o
+na página [Guias](https://brahm.github.io/project-kit-co-op/guias/), com o guia de um time. Nos termos usados para agentes, o
 kit é um harness, e boa parte dele faz o grounding do agente nos
 registros do próprio projeto ([Harness e grounding](#harness-e-grounding)).
 
@@ -48,15 +48,15 @@ e português do Brasil).
 | **Devs solo** | O processo de um time, sem montar nada: revisão, auditoria, registros e painel. |
 | **Planos Claude Pro e Max** | Tudo roda na sua assinatura, com o `claude setup-token`. Nenhuma chave de API. |
 | **Outros planos e modelos** | Os planos do ChatGPT (Codex) e do Copilot, os planos de programação de outros fornecedores ou um modelo no seu computador, com o que cada um deixa de fora dito de antemão ([Outros modelos](#outros-modelos-e-ia-local)). |
-| **Times de até oito pessoas** | Um repositório dividido entre colaboradores que começam juntos ou entram com o tempo, em máquinas diferentes, cada um com o agente que preferir. É o que as fases depois da 0.1.0 constroem. |
+| **Times de até oito pessoas** | Um repositório dividido entre colaboradores que começam juntos ou entram com o tempo, em máquinas diferentes, cada um com o agente que preferir. |
 
 ## Quando o original é a melhor escolha
 
 O Project Kit continua sendo o kit de uma pessoa, e o Co-op é o kit de
 um projeto dividido entre várias (D-030, em [decisions.md](docs/decisions.md)).
 Escolha o original quando uma pessoa constrói o projeto e ninguém mais
-deve entrar, ou quando você quer um kit já lançado: o Co-op está na
-0.1.0, e os recursos de time chegam fase a fase.
+deve entrar, ou quando você quer um kit que já passou por mais versões:
+o Co-op chega à 1.0.0 depois do piloto.
 
 Um projeto que começa no original pode passar para o Co-op quando entra
 a segunda pessoa: o `coop-kit migrate` o assume com o histórico, numa
@@ -129,7 +129,7 @@ Você precisa de `bash`, `git`, Python 3.11 ou mais novo, do `gh` e do
 Claude Code num plano Pro ou Max; opcionalmente do `uv`, para o grafo do
 código. O manual, [INSTALACAO.md](INSTALACAO.md), tem todos os casos, as
 opções, o Windows e como atualizar. A página
-[Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`) mostra cada caso com
+[Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso com
 os comandos para copiar e uma ilustração de cada tela, e o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md) cobre outros modelos e IA local.
 
@@ -142,7 +142,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
 | `tools/`, `AGENTS.md`, `HISTORY.md` | Para trabalhar no próprio kit: as regras, o script que refaz os .zip, o teste que cria um projeto a partir do modelo e as versões do kit | Quem altera o kit |
-| `site/` | A página do kit, em português do Brasil e em inglês, com tema claro e escuro; ainda a do original até a fase S7 | Ainda não publicada |
+| `site/` | A página e os guias do kit, em português do Brasil e em inglês, com tema claro e escuro | Publicada no lançamento |
 
 ## Como ele funciona
 
@@ -489,6 +489,40 @@ tabela do que cada caso deixa de fora.
 Num chat sem terminal, o prompt de instalação faz o passo 2 por você:
 pergunta o que é o projeto e preenche as instruções para você colar.
 
+## Trabalhar em time
+
+O líder começa o projeto, ou assume um em andamento, e nomeia os outros;
+cada pessoa trabalha no seu clone, na sua conta e com o seu agente.
+
+1. **Começar.** `coop-kit new NOME --member LOGIN` cria o projeto com o
+   time em `docs/team.toml`. Depois, `coop-kit member add LOGIN` adiciona
+   uma pessoa num pull request. A partir de dois membros, a `main` pede a
+   aprovação de outra pessoa e code owners com um segundo dono, e o time
+   escolhe de quem é a conta que paga a revisão automática.
+2. **Entrar.** A pessoa nova clona o repositório e roda `coop-kit join`:
+   ele confere que ela está no `docs/team.toml`, instala o driver de merge
+   dos registros e oferece as regras para o usuário dela, sem mudar
+   nenhum arquivo do projeto.
+3. **Combinar.** Uma mudança de escopo, uma decisão, o plano, a
+   arquitetura, as regras ou uma dependência é uma classe de mudança, e o
+   check `Agreement` segura o pull request até que as pessoas que o
+   `docs/team.toml` nomeia para aquela classe aprovem. Uma mudança que
+   custa mais que `proposal_days` vai antes como proposta
+   (`propose-change`), e o trabalho continua enquanto isso. Um líder em
+   silêncio além de `response_days` deixa os outros combinarem.
+4. **Dividir.** `split-work` quebra uma fase em itens que cabem numa
+   sessão e num pull request; `distribute-work` propõe quem pega cada um
+   por área, capacidade e dependências (`team.py suggest`), e o líder
+   decide num pull request. `claim-work` pega um item empurrando o branch
+   `item/ID`, e o git recusa quem chega depois; `handoff-work` passa um
+   item adiante, e `sync-with-main` traz o que os outros já juntaram.
+5. **Acompanhar.** O painel mostra quem está em quê, a divisão, o ritmo e
+   a carga de cada pessoa, e de quem é a vez; no computador de um membro,
+   `python3 scripts/dashboard.py --serve` também pega, devolve, distribui
+   e aprova pelo git daquela pessoa.
+6. **Onde.** GitHub, GitLab e Gitea, com o que cada um garante em
+   [docs/parity.md](docs/parity.md).
+
 ## Uso
 
 Você conversa com o agente como faria com um colega, e o kit cuida do
@@ -569,9 +603,8 @@ O Co-op é um fork do original a partir da versão 1.23.1: o
 [docs/upstream.md](docs/upstream.md) registra o que foi importado e o
 que foi mudado até o fork.
 
-A página em `site/` é montada pelo `tools/build-site.py`. Ela ainda
-mostra o original e não é publicada: a página do Co-op, com o guia de um
-time, chega na fase S7, e com ela o workflow que a publica. O build lê a versão do `HISTORY.md`, as skills do modelo e os grupos delas
+A página em `site/` é montada pelo `tools/build-site.py` e é publicada
+no lançamento da 1.0.0. O build lê a versão do `HISTORY.md`, as skills do modelo e os grupos delas
 da tabela do `README.md`, e os créditos da seção Credits do mesmo
 arquivo; uma mudança em qualquer um deles chega à página sem editá-la.
 

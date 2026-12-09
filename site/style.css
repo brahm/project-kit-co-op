@@ -595,3 +595,16 @@ ul, ol { padding: 0; margin: 0; list-style: none; }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes cursor-in { from { transform: translate(90px, 70px); opacity: 0; } 30% { opacity: 1; } 85% { transform: translate(0, 0) scale(1); } 92% { transform: scale(.85); } to { transform: scale(1); opacity: 1; } }
 @keyframes target-pulse { 0% { box-shadow: 0 0 0 0 rgb(224 100 79 / .55); } 100% { box-shadow: 0 0 0 14px rgb(224 100 79 / 0); } }
+
+/* Manual: the install manual, rendered from INSTALACAO.md and INSTALL.md */
+.manual { max-width: 76ch; }
+.manual p, .manual li { color: var(--text); }
+.manual ul, .manual ol { padding-left: 1.3em; }
+.manual li { margin: .35em 0; }
+.manual li > p { margin: .2em 0; }
+.manual .table-wrap { margin: 14px 0 18px; }
+.manual .says td:first-child { width: auto; }
+.manual__toc { columns: 2 18ch; column-gap: 32px; margin-top: 22px; }
+.manual__toc a { font-weight: 700; }
+.manual ul { list-style: disc; }
+.manual ol { list-style: decimal; }

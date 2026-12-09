@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guides · Project Kit</title>
-<meta name="description" content="Tutorials to set Project Kit up in each case (Claude Code, the desktop apps and the cloud, Codex and other agents, GitHub, the cross review, other models and local AI) and guides to using it, with commands to copy and an illustration of each screen.">
+<title>Guides · Project Kit Co-op</title>
+<meta name="description" content="Tutorials to set Project Kit Co-op up in each case (Claude Code, the desktop apps and the cloud, Codex and other agents, GitHub, the cross review, other models and local AI) and guides to using it, with commands to copy and an illustration of each screen.">
 <meta name="theme-color" content="#FFF9E9" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A2A26" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -13,8 +13,8 @@
 <link rel="alternate" hreflang="en" href="{{site_url}}en/guides/">
 <link rel="alternate" hreflang="x-default" href="{{site_url}}en/guides/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Project Kit · Guides">
-<meta property="og:description" content="Set up and use Project Kit in each case, step by step.">
+<meta property="og:title" content="Project Kit Co-op · Guides">
+<meta property="og:description" content="Set up and use Project Kit Co-op in each case, step by step.">
 <meta property="og:url" content="{{site_url}}en/guides/">
 <meta property="og:image" content="{{site_url}}img/og-en.png">
 <meta property="og:locale" content="en_US">
@@ -33,9 +33,9 @@
 
 <header class="nav" id="top">
   <div class="wrap nav__inner">
-    <a class="nav__brand" href="../" aria-label="Project Kit, home page">
+    <a class="nav__brand" href="../" aria-label="Project Kit Co-op, home page">
       <img src="../../img/brick-blue.webp" alt="" width="40" height="26">
-      <span>Project Kit</span>
+      <span>Project Kit Co-op</span>
     </a>
     <nav aria-label="Sections">
       <ul class="nav__links">
@@ -57,7 +57,7 @@
 <section class="guide-hero" id="scenarios">
   <div class="wrap">
     <p class="eyebrow reveal">Guides · v{{version}}</p>
-    <h1 class="reveal">Set up and use Project Kit, step by step</h1>
+    <h1 class="reveal">Set up and use Project Kit Co-op, step by step</h1>
     <p class="hero__lead reveal">Choose your case. Each guide has the commands to copy and paste, the terminal session as it happens, and an illustration of each screen where you need to act.</p>
     <p class="scenarios__group reveal">Set up</p>
     <ul class="scenarios">
@@ -76,6 +76,7 @@
       <li class="reveal" style="--i:1"><a class="card" href="#adopt"><h3>A project that already exists</h3><p>The kit arrives on a branch, overwriting nothing.</p></a></li>
       <li class="reveal" style="--i:2"><a class="card" href="#daily"><h3>Day to day, and the pull request</h3><p>What you say, what the agent does, the gate before a PR.</p></a></li>
       <li class="reveal" style="--i:3"><a class="card" href="#dashboard"><h3>Dashboard and updates</h3><p>Where to see the project, and how to take the newest kit.</p></a></li>
+      <li class="reveal" style="--i:0"><a class="card" href="#team"><h3>A team</h3><p>Start, join, agree and divide the work.</p></a></li>
     </ul>
   </div>
 </section>
@@ -163,10 +164,10 @@ claude</pre><button class="copy" type="button" aria-live="polite" data-copy="c-d
       </div></li>
       <li class="reveal"><div>
         <h4>Paste the install prompt, with your idea at the end</h4>
-        <div class="codebox"><pre id="c-prompt">Install Project Kit (https://github.com/brahm/project-kit) in this folder: read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md and follow it. What I want to build: an app to keep the household's finances.</pre><button class="copy" type="button" aria-live="polite" data-copy="c-prompt">Copy</button></div>
+        <div class="codebox"><pre id="c-prompt">Install Project Kit Co-op (https://github.com/brahm/project-kit-co-op) in this folder: read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md and follow it. What I want to build: an app to keep the household's finances.</pre><button class="copy" type="button" aria-live="polite" data-copy="c-prompt">Copy</button></div>
         <div class="chat card anim" aria-label="Illustrative conversation">
           <p class="eyebrow">Illustrative example</p>
-          <p class="bubble bubble--me" style="--d:0">Install Project Kit (...) What I want to build: an app to keep the household's finances.</p>
+          <p class="bubble bubble--me" style="--d:0">Install Project Kit Co-op (...) What I want to build: an app to keep the household's finances.</p>
           <div class="bubble bubble--agent" style="--d:1">
             <p><strong>I found:</strong> Claude Code on your computer, an empty folder <code>my-app</code>, <code>gh</code> signed in as ana.</p>
             <p>I will make a new project, with a private GitHub repository and the automatic review. I assume: English, time zone America/Sao_Paulo, MIT licence. Shall I go on?</p>
@@ -182,10 +183,10 @@ claude</pre><button class="copy" type="button" aria-live="polite" data-copy="c-d
         <div class="codebox"><pre id="c-setup">scripts/setup-github.sh</pre><button class="copy" type="button" aria-live="polite" data-copy="c-setup">Copy</button></div>
         <div class="terminal anim">
           <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <pre><span class="l t" style="--d:0"><span class="p">$</span> scripts/setup-github.sh</span><span class="l" style="--d:1">Repository: ana/my-app</span><span class="l" style="--d:2">The automatic review runs on your Claude Pro or Max plan. It needs the token</span><span class="l" style="--d:2">that "claude setup-token" prints, after you sign in with that account.</span><span class="l" style="--d:3"><span class="ask">Run "claude setup-token" now? [Y/n]:</span> <span class="g">y</span></span><span class="l c" style="--d:4"># the browser opens: sign in with the plan's account and authorise; the terminal shows the token sk-ant-oat...</span><span class="l" style="--d:5"><span class="ask">Paste the token (it is not shown; empty to skip):</span></span><span class="l" style="--d:6"><span class="ok">Secret CLAUDE_CODE_OAUTH_TOKEN: saved.</span> It lasts about a year; then run this script with --replace-token.</span><span class="l" style="--d:7"><span class="ok">Ruleset "agent-kit: main": created.</span> Changes to the default branch need a pull request</span><span class="l" style="--d:8">Done.</span></pre>
+          <pre><span class="l t" style="--d:0"><span class="p">$</span> scripts/setup-github.sh</span><span class="l" style="--d:1">Repository: ana/my-app</span><span class="l" style="--d:2">The automatic review runs on your Claude Pro or Max plan. It needs the token</span><span class="l" style="--d:2">that "claude setup-token" prints, after you sign in with that account.</span><span class="l" style="--d:3"><span class="ask">Run "claude setup-token" now? [Y/n]:</span> <span class="g">y</span></span><span class="l c" style="--d:4"># the browser opens: sign in with the plan's account and authorise; the terminal shows the token sk-ant-oat...</span><span class="l" style="--d:5"><span class="ask">Paste the token (it is not shown; empty to skip):</span></span><span class="l" style="--d:6"><span class="ok">Secret CLAUDE_CODE_OAUTH_TOKEN: saved.</span> It lasts about a year; then run this script with --replace-token.</span><span class="l" style="--d:7"><span class="ok">Ruleset "coop-kit: main": created.</span> Changes to the default branch need a pull request</span><span class="l" style="--d:8">Done.</span></pre>
           <button class="replay" type="button" data-replay>Replay</button>
         </div>
-        <p class="small">Rather without an agent? With the tools ready, <code>curl -fsSL https://raw.githubusercontent.com/brahm/project-kit/main/install.sh | sh -s -- new my-app</code> does all of this in the terminal; then <code>cd my-app &amp;&amp; claude</code>.</p>
+        <p class="small">Rather without an agent? With the tools ready, <code>curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh -s -- new my-app</code> does all of this in the terminal; then <code>cd my-app &amp;&amp; claude</code>.</p>
       </div></li>
     </ol>
   </div>
@@ -218,20 +219,20 @@ claude</pre><button class="copy" type="button" aria-live="polite" data-copy="c-d
               <div class="shot__win"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__url">claude.ai · Project · Settings</span></div>
                 <div class="shot__body">
                   <p class="shot__title">Project instructions</p>
-                  <div class="shot__field shot__field--big shot__target" data-n="1">This project follows Project Kit. Its files are in /mnt/project-files: before any task, read /mnt/project-files/AGENTS.md and run python3 scripts/status.py there.<svg class="shot__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#0C3B37" stroke="#fff" stroke-width="1.5"/></svg></div>
+                  <div class="shot__field shot__field--big shot__target" data-n="1">This project follows Project Kit Co-op. Its files are in /mnt/project-files: before any task, read /mnt/project-files/AGENTS.md and run python3 scripts/status.py there.<svg class="shot__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#0C3B37" stroke="#fff" stroke-width="1.5"/></svg></div>
                   <span class="shot__btn">Save</span>
                 </div></div>
               <figcaption>A simplified illustration. Paste the exact line the agent shows; then every thread of the Project follows the kit.</figcaption>
             </figure>
           </div></li>
-          <li><div><h4>For the GitHub part, use a terminal of your own</h4><p>On your computer, in the repository's clone: <code>agent-kit github</code>. A thread in the cloud runs the checks itself, with no hooks.</p></div></li>
+          <li><div><h4>For the GitHub part, use a terminal of your own</h4><p>On your computer, in the repository's clone: <code>coop-kit github</code>. A thread in the cloud runs the checks itself, with no hooks.</p></div></li>
         </ol>
       </div>
       <div class="tabs__panel" role="tabpanel" id="app-cowork" aria-labelledby="tab-app-cowork" hidden>
         <ol class="gsteps">
           <li><div><h4>Give Cowork a folder of your computer</h4><p>An empty one, for a new project, or the one of the project under way.</p></div></li>
           <li><div><h4>Paste the install prompt</h4><p>With git, the kit goes on a branch; with none, the files only.</p></div></li>
-          <li><div><h4>Finish the GitHub part in a terminal</h4><p>In the project's folder: <code>agent-kit github</code>.</p></div></li>
+          <li><div><h4>Finish the GitHub part in a terminal</h4><p>In the project's folder: <code>coop-kit github</code>.</p></div></li>
         </ol>
       </div>
       <div class="tabs__panel" role="tabpanel" id="app-chat" aria-labelledby="tab-app-chat" hidden>
@@ -321,7 +322,7 @@ gemini</pre><button class="copy" type="button" aria-live="polite" data-copy="c-g
       </div></li>
       <li class="reveal"><div>
         <h4>The rules of main</h4>
-        <p>The script creates the ruleset <code>agent-kit: main</code>: changes only by pull request, with the checks passing. You see it in <strong>Settings › Rules › Rulesets</strong>. On GitHub Free, private repositories have no rulesets: the script says so, and the review still comments on each PR, but cannot stop a merge. To have it stop one, make the repository public or move to GitHub Pro, and run the script again.</p>
+        <p>The script creates the ruleset <code>coop-kit: main</code>: changes only by pull request, with the checks passing. You see it in <strong>Settings › Rules › Rulesets</strong>. On GitHub Free, private repositories have no rulesets: the script says so, and the review still comments on each PR, but cannot stop a merge. To have it stop one, make the repository public or move to GitHub Pro, and run the script again.</p>
       </div></li>
       <li class="reveal"><div>
         <h4>Publish the dashboard with GitHub Pages</h4>
@@ -354,11 +355,11 @@ claude auth login
 codex login</pre><button class="copy" type="button" aria-live="polite" data-copy="c-cross">Copy</button></div>
         <p>In <code>codex login</code>, choose "Sign in with ChatGPT".</p></div></li>
       <li class="reveal"><div><h4>Check, and turn it on</h4>
-        <div class="codebox"><pre id="c-cross-on">agent-kit detect
-agent-kit update --cross-review on</pre><button class="copy" type="button" aria-live="polite" data-copy="c-cross-on">Copy</button></div>
+        <div class="codebox"><pre id="c-cross-on">coop-kit detect
+coop-kit update --cross-review on</pre><button class="copy" type="button" aria-live="polite" data-copy="c-cross-on">Copy</button></div>
         <div class="terminal anim">
           <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <pre><span class="l t" style="--d:0"><span class="p">$</span> agent-kit detect</span><span class="l" style="--d:1">Agent:        you, at a terminal</span><span class="l" style="--d:1">Folder:       /home/ana/my-app (has the kit)</span><span class="l" style="--d:2">Cross review: <span class="ok">ready</span></span><span class="l t" style="--d:4"><span class="p">$</span> agent-kit update --cross-review on</span><span class="l" style="--d:5">Cross review: on (docs/review.toml).</span></pre>
+          <pre><span class="l t" style="--d:0"><span class="p">$</span> coop-kit detect</span><span class="l" style="--d:1">Agent:        you, at a terminal</span><span class="l" style="--d:1">Folder:       /home/ana/my-app (has the kit)</span><span class="l" style="--d:2">Cross review: <span class="ok">ready</span></span><span class="l t" style="--d:4"><span class="p">$</span> coop-kit update --cross-review on</span><span class="l" style="--d:5">Cross review: on (docs/review.toml).</span></pre>
           <button class="replay" type="button" data-replay>Replay</button>
         </div>
         <p class="small">The other provider's findings go to <code>.review/cross.json</code>; the agent checks each one in the code, like its own. All of it in <a href="{{repo_url}}/blob/main/INSTALL.md#preparing-for-the-cross-review">Preparing for the cross review</a>.</p></div></li>
@@ -436,7 +437,7 @@ agent-kit update --cross-review on</pre><button class="copy" type="button" aria-
         <p>In Claude Code, <code>/status</code> shows the server and the token in use. The installer says the same in a line <code>Models:</code>.</p>
         <div class="terminal anim">
           <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <pre><span class="l t" style="--d:0"><span class="p">$</span> agent-kit detect</span><span class="l" style="--d:1">Agent:        Claude Code</span><span class="l" style="--d:1">Folder:       /home/ana/my-app (empty)</span><span class="l" style="--d:2">Models:       <span class="ask">openrouter.ai, through ANTHROPIC_BASE_URL: billed by that provider, not your Claude plan (OTHER-MODELS.md)</span></span><span class="l" style="--d:3">Plan:         install.sh new /home/ana/my-app</span></pre>
+          <pre><span class="l t" style="--d:0"><span class="p">$</span> coop-kit detect</span><span class="l" style="--d:1">Agent:        Claude Code</span><span class="l" style="--d:1">Folder:       /home/ana/my-app (empty)</span><span class="l" style="--d:2">Models:       <span class="ask">openrouter.ai, through ANTHROPIC_BASE_URL: billed by that provider, not your Claude plan (OTHER-MODELS.md)</span></span><span class="l" style="--d:3">Plan:         install.sh new /home/ana/my-app</span></pre>
           <button class="replay" type="button" data-replay>Replay</button>
         </div>
       </div>
@@ -492,7 +493,7 @@ ollama pull qwen3.5</pre><button class="copy" type="button" aria-live="polite" d
         </div>
         <div class="terminal anim">
           <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <pre><span class="l t" style="--d:0"><span class="p">$</span> ollama launch claude</span><span class="l c" style="--d:1"># Claude Code opens on the local model; paste the install prompt</span><span class="l t" style="--d:3"><span class="p">$</span> agent-kit detect</span><span class="l" style="--d:4">Models:       <span class="ask">a model on this computer (localhost), through ANTHROPIC_BASE_URL (OTHER-MODELS.md)</span></span></pre>
+          <pre><span class="l t" style="--d:0"><span class="p">$</span> ollama launch claude</span><span class="l c" style="--d:1"># Claude Code opens on the local model; paste the install prompt</span><span class="l t" style="--d:3"><span class="p">$</span> coop-kit detect</span><span class="l" style="--d:4">Models:       <span class="ask">a model on this computer (localhost), through ANTHROPIC_BASE_URL (OTHER-MODELS.md)</span></span></pre>
           <button class="replay" type="button" data-replay>Replay</button>
         </div>
       </div></li>
@@ -584,11 +585,11 @@ opencode</pre><button class="copy" type="button" aria-live="polite" data-copy="c
 <section class="guide" id="adopt">
   <div class="wrap">
     <div class="guide__head reveal"><span class="dot dot--blue">B</span><h2>A project that already exists</h2></div>
-    <p class="guide__intro reveal">Open the agent in the project's folder and paste the install prompt without its last sentence. The kit arrives on a branch <code>agent-kit</code>, overwriting none of your files, and the agent adopts the kit from what is already there.</p>
-    <div class="codebox reveal"><pre id="c-adopt">Install Project Kit (https://github.com/brahm/project-kit) in this folder: read https://raw.githubusercontent.com/brahm/project-kit/main/INSTALL-AGENT.md and follow it.</pre><button class="copy" type="button" aria-live="polite" data-copy="c-adopt">Copy</button></div>
+    <p class="guide__intro reveal">Open the agent in the project's folder and paste the install prompt without its last sentence. The kit arrives on a branch <code>coop-kit</code>, overwriting none of your files, and the agent adopts the kit from what is already there.</p>
+    <div class="codebox reveal"><pre id="c-adopt">Install Project Kit Co-op (https://github.com/brahm/project-kit-co-op) in this folder: read https://raw.githubusercontent.com/brahm/project-kit-co-op/main/INSTALL-AGENT.md and follow it.</pre><button class="copy" type="button" aria-live="polite" data-copy="c-adopt">Copy</button></div>
     <div class="terminal anim reveal">
       <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
-      <pre><span class="l c" style="--d:0"># what the agent runs for you</span><span class="l t" style="--d:1"><span class="p">$</span> agent-kit existing</span><span class="l" style="--d:2">On the branch agent-kit.</span><span class="l" style="--d:3">==&gt; Into /home/ana/shop, without overwriting anything</span><span class="l" style="--d:4"><span class="ok">Added:</span></span><span class="l" style="--d:4">  AGENTS.md</span><span class="l" style="--d:4">  scripts/review.py ...</span><span class="l" style="--d:5"><span class="ok">Merged:</span></span><span class="l" style="--d:5">  .gitignore</span><span class="l" style="--d:5">  .claude/settings.json (permissions and hooks added)</span><span class="l c" style="--d:6"># then: the plan and the decisions from the code, the checks passing, and a pull request</span></pre>
+      <pre><span class="l c" style="--d:0"># what the agent runs for you</span><span class="l t" style="--d:1"><span class="p">$</span> coop-kit existing</span><span class="l" style="--d:2">On the branch coop-kit.</span><span class="l" style="--d:3">==&gt; Into /home/ana/shop, without overwriting anything</span><span class="l" style="--d:4"><span class="ok">Added:</span></span><span class="l" style="--d:4">  AGENTS.md</span><span class="l" style="--d:4">  scripts/review.py ...</span><span class="l" style="--d:5"><span class="ok">Merged:</span></span><span class="l" style="--d:5">  .gitignore</span><span class="l" style="--d:5">  .claude/settings.json (permissions and hooks added)</span><span class="l c" style="--d:6"># then: the plan and the decisions from the code, the checks passing, and a pull request</span></pre>
       <button class="replay" type="button" data-replay>Replay</button>
     </div>
   </div>
@@ -638,12 +639,49 @@ opencode</pre><button class="copy" type="button" aria-live="polite" data-copy="c
       <div class="reveal">
         <h3>Updating the kit</h3>
         <p>In the terminal, the newest kit and your rules; then, in the agent, the sentence that brings the changes into the project without losing what was fitted to it:</p>
-        <div class="codebox"><pre id="c-update">agent-kit update</pre><button class="copy" type="button" aria-live="polite" data-copy="c-update">Copy</button></div>
+        <div class="codebox"><pre id="c-update">coop-kit update</pre><button class="copy" type="button" aria-live="polite" data-copy="c-update">Copy</button></div>
         <div class="chat card anim" aria-label="Illustrative conversation">
           <p class="bubble bubble--me bubble--short" style="--d:0">Update the kit</p>
-          <div class="bubble bubble--agent" style="--d:1"><p>The project has kit 1.21.1; the newest is {{version}}. I read HISTORY: I bring in Pi's extension and OpenCode's plugin, run the checks and open a pull request.</p></div>
+          <div class="bubble bubble--agent" style="--d:1"><p>The project has kit 0.7.0; the newest is {{version}}. I read HISTORY: I bring in the GitLab and Gitea backends, run the checks and open a pull request alone.</p></div>
           <button class="replay" type="button" data-replay>Replay</button>
         </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Use: a team -->
+<section class="guide" id="team">
+  <div class="wrap">
+    <div class="guide__head reveal"><span class="dot dot--blue">E</span><h2>A team: start, join, agree and divide</h2></div>
+    <p class="guide__intro reveal">One person leads and names the others in <code>docs/team.toml</code>; each person works from their own clone, account and agent. Every change to the team is a pull request.</p>
+    <div class="two">
+      <div class="reveal">
+        <h3>1. The leader starts the project</h3>
+        <p>A new project with its team, or a person added later:</p>
+        <div class="codebox"><pre id="c-team-new">coop-kit new my-app --member bia --member caio</pre><button class="copy" type="button" aria-live="polite" data-copy="c-team-new">Copy</button></div>
+        <div class="codebox"><pre id="c-team-add">coop-kit member add dani</pre><button class="copy" type="button" aria-live="polite" data-copy="c-team-add">Copy</button></div>
+        <p>From two members on, <code>coop-kit github</code> (or <code>gitlab</code>, <code>gitea</code>) protects <code>main</code> for the team once that pull request is merged: another person's approval, and code owners with a second owner. The team chooses whose plan pays the automatic review, with <code>coop-kit member payer LOGIN</code>; that person saves its secret.</p>
+        <h3>2. Each person joins</h3>
+        <p>In their own clone, after the pull request that names them is merged:</p>
+        <div class="codebox"><pre id="c-team-join">coop-kit join</pre><button class="copy" type="button" aria-live="polite" data-copy="c-team-join">Copy</button></div>
+        <p>It checks that you are in <code>docs/team.toml</code>, installs the merge driver of the records and offers the rules for your user. No file of the project changes.</p>
+      </div>
+      <div class="reveal">
+        <h3>3. Agreeing</h3>
+        <p>A change of scope, a decision, the plan, the architecture, the rules or a dependency is a class of change. The <code>Agreement</code> check holds its pull request until the people <code>docs/team.toml</code> names for that class approve it. A change that costs more than <code>proposal_days</code> goes first as a proposal, and the work goes on meanwhile; past <code>response_days</code> without the leader, the others can agree.</p>
+        <h3>4. Dividing the work</h3>
+        <p>You never name the skills; you say what you want and the agent runs them:</p>
+        <div class="chat card anim" aria-label="Illustrative conversation">
+          <p class="bubble bubble--me bubble--short" style="--d:0">Let's start phase 2</p>
+          <div class="bubble bubble--agent" style="--d:1"><p>I broke it into 9 items of one session each and proposed who takes each by area and capacity. The distribution is a pull request for you to approve.</p></div>
+          <p class="bubble bubble--me bubble--short" style="--d:2">I'll take S-012</p>
+          <div class="bubble bubble--agent" style="--d:3"><p>Claimed: the branch item/S-012 is pushed, so nobody else can take it. Bia merged a change to the same file an hour ago; I brought it in first.</p></div>
+          <button class="replay" type="button" data-replay>Replay</button>
+        </div>
+        <h3>5. Seeing the team</h3>
+        <p>The dashboard shows who is on what, the distribution, the pace and load of each person, and whose turn it is. On your computer it can also act, through your own git:</p>
+        <div class="codebox"><pre id="c-team-serve">python3 scripts/dashboard.py --serve</pre><button class="copy" type="button" aria-live="polite" data-copy="c-team-serve">Copy</button></div>
       </div>
     </div>
   </div>
@@ -654,7 +692,7 @@ opencode</pre><button class="copy" type="button" aria-live="polite" data-copy="c
   <div class="wrap">
     <div class="guide__head reveal"><span class="dot dot--cross">?</span><h2>When something does not work</h2></div>
     <div class="faq reveal">
-      <details><summary>"gh is not signed in", or the push of the workflows is refused</summary><p>Run <code>gh auth login -h github.com -s workflow</code>, then <code>agent-kit github</code> in the project's folder. The <code>workflow</code> scope is what lets it push <code>.github/workflows</code>.</p></details>
+      <details><summary>"gh is not signed in", or the push of the workflows is refused</summary><p>Run <code>gh auth login -h github.com -s workflow</code>, then <code>coop-kit github</code> in the project's folder. The <code>workflow</code> scope is what lets it push <code>.github/workflows</code>.</p></details>
       <details><summary>The automatic review was skipped on the PR</summary><p>The secret <code>CLAUDE_CODE_OAUTH_TOKEN</code> is missing, or it expired (it lasts about a year). Run <code>scripts/setup-github.sh --replace-token</code>.</p></details>
       <details><summary>"Ruleset: not available"</summary><p>GitHub Free has no rulesets for private repositories. The review still comments, but cannot stop a merge. Make the repository public or move to GitHub Pro, and run <code>scripts/setup-github.sh</code> again.</p></details>
       <details><summary>Pi does not follow the skills, or does not refuse the PR</summary><p>It loads the skills and the extension only once you trust the project. Start it once with <code>pi --approve</code>, or say yes when it asks.</p></details>
@@ -662,7 +700,7 @@ opencode</pre><button class="copy" type="button" aria-live="polite" data-copy="c
       <details><summary>"Cross review: not ready"</summary><p>The line says what is missing: a CLI to install, or a sign-in with <code>claude auth login</code> or <code>codex login</code> (with ChatGPT). It does not run in the cloud: there each machine starts with no sign-in.</p></details>
       <details><summary>On Windows, the installer refuses Git Bash</summary><p>The kit runs in WSL. Open "Ubuntu" and run everything there, with your projects in <code>~</code>.</p></details>
     </div>
-    <p class="reveal" style="margin-top:28px"><a class="backlink" href="../">← Back to the website</a> · <a href="{{repo_url}}/blob/main/INSTALL.md">Install manual</a> · <a href="{{repo_url}}/blob/main/OTHER-MODELS.md">Other models</a></p>
+    <p class="reveal" style="margin-top:28px"><a class="backlink" href="../">← Back to the website</a> · <a href="../manual/">Install manual</a> · <a href="{{repo_url}}/blob/main/OTHER-MODELS.md">Other models</a></p>
   </div>
 </section>
 
@@ -673,7 +711,7 @@ opencode</pre><button class="copy" type="button" aria-live="polite" data-copy="c
     <div class="footer__brand">
       <img src="../../img/brick-blue.webp" alt="" width="40" height="26">
       <div>
-        <strong>Project Kit v{{version}}</strong>
+        <strong>Project Kit Co-op v{{version}}</strong>
         <p>Made by <a href="https://wagnerbrahm.com.br">Wagner Brahm</a> · {{lang_link}}</p>
       </div>
     </div>

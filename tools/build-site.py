@@ -10,7 +10,9 @@ every change to main:
 - the skills, from project-template/.claude/skills/, grouped by the table
   of README.md ("The N skills, and when they run");
 - the credits, from the Credits section of README.md;
-- the hero illustration, from assets/project-kit-logo.svg.
+- the hero illustration, from assets/project-kit-logo.svg;
+- the manual (site/manual/, site/en/manual/), from INSTALACAO.md and
+  INSTALL.md, so the page never differs from the file.
 
 The guides (site/guias/index.html and site/en/guides/index.html) are built
 the same way, with the version.
@@ -76,21 +78,24 @@ PAGES = [
     ('home', 'en', 'en/index.html', 'en/index.html', '../', '../'),
     ('guides', 'pt', 'guias/index.html', 'guias/index.html', '../', '../en/guides/'),
     ('guides', 'en', 'en/guides/index.html', 'en/guides/index.html', '../../', '../../guias/'),
+    ('manual', 'pt', 'manual/index.html', 'manual/index.html', '../', '../en/manual/'),
+    ('manual', 'en', 'en/manual/index.html', 'en/manual/index.html', '../../', '../../manual/'),
 ]
+MANUALS = {'pt': 'INSTALACAO.md', 'en': 'INSTALL.md'}
 TEXT = {
     'pt': {
         'creator': ('criador do kit',
                     'Idealizou o kit e escreveu o conjunto de regras em que ele se apoia, '
                     'vindo das boas práticas de uma carreira em desenvolvimento de software.'),
         'other_name': 'English version', 'other_code': 'en', 'other_hreflang': 'en',
-        'to_dark': 'Usar o tema escuro', 'to_light': 'Usar o tema claro',
+        'to_dark': 'Usar o tema escuro', 'to_light': 'Usar o tema claro', 'copy': 'Copiar',
     },
     'en': {
         'creator': ('creator of the kit',
                     'Conceived the kit and wrote its core set of rules, drawn from the '
                     'practices of a career in software development.'),
         'other_name': 'Versão em português', 'other_code': 'pt', 'other_hreflang': 'pt-BR',
-        'to_dark': 'Use the dark theme', 'to_light': 'Use the light theme',
+        'to_dark': 'Use the dark theme', 'to_light': 'Use the light theme', 'copy': 'Copy',
     },
 }
 
@@ -103,22 +108,105 @@ def esc(text):
     return html.escape(text, quote=True)
 
 
-def inline_md(text):
-    """The little Markdown a README cell holds: code, links, the rest escaped."""
+def inline_md(text, files=None):
+    """The little Markdown a README cell or a manual holds: code, links and
+    bold, the rest escaped. With FILES, a link to a file of the repository
+    (README.md#x, OTHER-MODELS.md) goes to it on GitHub."""
     out, pos = [], 0
-    for m in re.finditer(r'`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)', text):
+    for m in re.finditer(r'`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\*\*(.+?)\*\*', text):
         out.append(esc(text[pos:m.start()]))
         if m.group(1) is not None:
             out.append(f'<code>{esc(m.group(1))}</code>')
+        elif m.group(4) is not None:
+            out.append(f'<strong>{inline_md(m.group(4), files)}</strong>')
         else:
             url = m.group(3)
+            if files and re.match(r'[\w./-]+(#[\w-]*)?$', url):
+                url = f'{files}/{url}'
             if re.match(r'(https?://|#|[\w./-]+$)', url):
-                out.append(f'<a href="{esc(url)}">{esc(m.group(2))}</a>')
+                out.append(f'<a href="{esc(url)}">{inline_md(m.group(2), files)}</a>')
             else:
-                out.append(esc(m.group(2)))
+                out.append(inline_md(m.group(2), files))
         pos = m.end()
     out.append(esc(text[pos:]))
     return ''.join(out)
+
+
+def slug(heading):
+    """The anchor GitHub gives a heading, so the manual's own links work."""
+    return re.sub(r'[^\w\- ]', '', heading.lower()).replace(' ', '-')
+
+
+def md_blocks(lines, files, copy, ids):
+    """Markdown blocks to HTML: fenced code (with a copy button), tables,
+    lists whose items hold blocks, and paragraphs. IDS numbers the code
+    boxes across the page."""
+    out, i = [], 0
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+        elif line.startswith('```'):
+            end = next((j for j in range(i + 1, len(lines)) if lines[j].startswith('```')), None)
+            if end is None:
+                raise SiteError(f'a code block of the manual is not closed: {line}')
+            ids.append(len(ids) + 1)
+            code = esc('\n'.join(lines[i + 1:end]))
+            out.append(f'<div class="codebox"><pre id="m-{ids[-1]}">{code}</pre><button class="copy" '
+                       f'type="button" aria-live="polite" data-copy="m-{ids[-1]}">{copy}</button></div>')
+            i = end + 1
+        elif line.startswith('|'):
+            rows = []
+            while i < len(lines) and lines[i].startswith('|'):
+                if not re.match(r'\|[\s:|-]+\|$', lines[i]):
+                    rows.append([c.strip() for c in lines[i].strip().strip('|').split(' | ')])
+                i += 1
+            head = ''.join(f'<th>{inline_md(c, files)}</th>' for c in rows[0])
+            body = ''.join('<tr>' + ''.join(f'<td>{inline_md(c, files)}</td>' for c in r) + '</tr>'
+                           for r in rows[1:])
+            out.append(f'<div class="table-wrap"><table class="says"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
+        elif re.match(r'(- |\d+\. )', line):
+            tag = 'ul' if line.startswith('- ') else 'ol'
+            items = []
+            while i < len(lines) and (re.match(r'(- |\d+\. | )', lines[i])
+                                      or (not lines[i].strip() and i + 1 < len(lines)
+                                          and re.match(r'(- |\d+\. | )', lines[i + 1]))):
+                mark = re.match(r'(- |\d+\. )', lines[i])
+                if mark:
+                    width = len(mark.group(1))
+                    items.append([lines[i][width:]])
+                else:
+                    # A continuation is indented to the item's text: 2 after "- ", 3 after "1. ".
+                    items[-1].append(lines[i][width:] if lines[i][:width].isspace() else lines[i].lstrip())
+                i += 1
+            lis = ''.join(f'<li>{md_blocks(item, files, copy, ids)}</li>' for item in items)
+            out.append(f'<{tag}>{lis}</{tag}>')
+        else:
+            para = []
+            while i < len(lines) and lines[i].strip() and not re.match(r'(```|\||- |\d+\. )', lines[i]):
+                para.append(lines[i].strip())
+                i += 1
+            out.append(f'<p>{inline_md(" ".join(para), files)}</p>')
+    return ''.join(out)
+
+
+def render_manual(lang):
+    """The manual of LANG as sections of the page, one per "## " heading,
+    after its introduction and a list of them; the title and the line that
+    points to the other language are the page's."""
+    text = (KIT / MANUALS[lang]).read_text(encoding='utf-8')
+    parts = re.split(r'^## (.+)$', text, flags=re.M)
+    intro = [l for l in parts[0].splitlines() if not l.startswith('# ') and not l.startswith('(')]
+    files, copy, ids = f'{REPO_URL}/blob/main', TEXT[lang]['copy'], []
+    toc = ''.join(f'<li><a href="#{esc(slug(title))}">{inline_md(title)}</a></li>' for title in parts[1::2])
+    html_ = [f'<section class="guide" id="intro"><div class="wrap"><div class="manual reveal">'
+             f'{md_blocks(intro, files, copy, ids)}<ol class="manual__toc">{toc}</ol></div></div></section>']
+    for title, body in zip(parts[1::2], parts[2::2]):
+        html_.append(f'<section class="guide" id="{esc(slug(title))}"><div class="wrap">'
+                     f'<div class="guide__head reveal"><h2>{inline_md(title, files)}</h2></div>'
+                     f'<div class="manual reveal">{md_blocks(body.splitlines(), files, copy, ids)}</div>'
+                     f'</div></section>')
+    return '\n'.join(html_)
 
 
 def read_history():
@@ -326,6 +414,8 @@ def render_page(lang, template, root, other, common):
         'lang_link': lang_link(lang, other),
     })
     page = (SITE / template).read_text(encoding='utf-8')
+    if '{{manual}}' in page:
+        values['manual'] = render_manual(lang)
     page = re.sub(r'\{\{(\w+)\}\}', lambda m: str(values.get(m.group(1), m.group(0))), page)
     left = sorted(set(re.findall(r'\{\{\w+\}\}', page)))
     if left:

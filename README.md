@@ -10,7 +10,7 @@
 <p align="center">
   <a href="LEIA-ME.md">Português</a> ·
   <a href="INSTALL.md">Install manual</a> ·
-  <a href="https://brahm.github.io/project-kit/en/guides/">Guides (the original's)</a> ·
+  <a href="https://brahm.github.io/project-kit-co-op/en/guides/">Guides</a> ·
   <a href="HISTORY.md">History</a>
 </p>
 
@@ -27,14 +27,14 @@ which runs by itself. What it adds is for a large project divided among
 collaborators, each on their own account, so that they reach the result
 sooner.
 
-**Version 0.1.0 is the base.** It installs as `coop-kit`, beside the
-original, and works as the original does. What a team needs arrives in
-the next phases of the [roadmap](docs/roadmap.md): records that do not
-conflict at the merge, a change of scope that holds only with the
-others' agreement, the work divided among the collaborators, the team on
-the dashboard, GitLab and Gitea beside GitHub, and the move of a project
-from the original. The [plan](docs/plan.md) gives the reason for each.
-Until they arrive, the rest of this page describes what both kits share.
+It installs as `coop-kit`, beside the original. Records do not conflict
+at the merge, a change of scope holds only with the others' agreement,
+the work is divided among the collaborators, the dashboard shows the
+team, GitHub, GitLab and Gitea are served, and a project of the original
+moves over with its history ([Working as a team](#working-as-a-team)).
+The [plan](docs/plan.md) gives the reason for each. Version 1.0.0 comes
+after a pilot of two weeks with a real team
+([roadmap](docs/roadmap.md)).
 
 The kit leaves the how of coding to the agent and names only what must
 not be forgotten, with a check or a skill that makes sure it is not. The
@@ -50,7 +50,7 @@ desktop apps. It also runs on other models: OpenRouter, DeepSeek, GLM,
 Kimi, MiniMax, or a model on your own computer
 ([Other models](#other-models-and-local-ai)). Step-by-step guides, with
 the commands to copy and a picture of every screen, are on the
-[Guides](https://brahm.github.io/project-kit/en/guides/) page (the original's guides: where they say `agent-kit`, type `coop-kit`).
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page, with the guide of a team.
 
 ## Who it is for
 
@@ -60,15 +60,15 @@ the commands to copy and a picture of every screen, are on the
 | **Solo developers** | The process of a team, with nothing to set up: reviews, audits, records and a dashboard. |
 | **Claude Pro and Max plans** | Everything runs on your subscription, with `claude setup-token`. No API key. |
 | **Other plans and models** | ChatGPT (Codex) and Copilot plans, other providers' coding plans, or a model on your computer, with what each leaves out said up front ([Other models](#other-models-and-local-ai)). |
-| **Teams of up to eight** | One repository divided among collaborators who start together or join over time, on different machines, each with the agent they prefer. This is what the phases after 0.1.0 build. |
+| **Teams of up to eight** | One repository divided among collaborators who start together or join over time, on different machines, each with the agent they prefer. |
 
 ## When the original is the better choice
 
 Project Kit stays the kit of one person, and the Co-op kit is the kit of
 a project divided among several (D-030 in [decisions.md](docs/decisions.md)).
 Choose the original when one person builds the project and nobody else
-is expected to join, or when you want a released kit today: the Co-op
-kit is at 0.1.0 and its team features come phase by phase.
+is expected to join, or when you want a kit that has been through more
+releases: the Co-op kit reaches 1.0.0 after its pilot.
 
 A project that starts on the original can move to the Co-op kit when a
 second person joins: `coop-kit migrate` takes it over with its
@@ -146,7 +146,7 @@ review and the checks of the CI still hold at each pull request.
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
 | `tools/` | The build and the tests of the kit itself, which try every guard | Whoever changes the kit |
-| `site/` | The kit's landing page, in Brazilian Portuguese and English, with a light and a dark theme; still the original's until phase S7 | Not published yet |
+| `site/` | The kit's landing page and guides, in Brazilian Portuguese and English, with a light and a dark theme | Published at the release |
 
 ## Install
 
@@ -225,7 +225,7 @@ You need `bash`, `git`, Python 3.11 or later, `gh`, and Claude Code on a
 Pro or Max plan; optionally `uv`, for the code graph.
 [INSTALL.md](INSTALL.md) is the manual: every case, the
 options, Windows, the GitHub part and updating. The
-[Guides](https://brahm.github.io/project-kit/en/guides/) page (the original's guides: where they say `agent-kit`, type `coop-kit`) walks
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page walks
 through each case with the commands to copy and a picture of each
 screen, and [OTHER-MODELS.md](OTHER-MODELS.md) covers other models and
 local AI.
@@ -299,6 +299,41 @@ backlog items, ranked by importance. One step stays with you:
 | "D-004 is fine", or "use Postgres" | Records it, and changes the plan, the specification and the code that depended on it |
 | "Phase 1 is done" | Works the backlog to zero, audits the code and its security, corrects the forecast |
 | Corrects the agent | Fixes the mistake, records the lesson in `docs/lessons.md`, and adds the check that prevents it |
+
+## Working as a team
+
+The leader starts the project, or takes one under way, and names the
+others; each person works from their own clone, account and agent.
+
+1. **Start.** `coop-kit new NAME --member LOGIN` makes the project with
+   its team in `docs/team.toml`. Later, `coop-kit member add LOGIN` adds
+   a person in a pull request. From two members on, `main` takes another
+   person's approval and code owners with a second owner, and the team
+   chooses whose account pays the automatic review.
+2. **Join.** The new person clones the repository and runs
+   `coop-kit join`: it checks that they are in `docs/team.toml`, installs
+   the merge driver of the records and offers the rules for their user,
+   without changing a file of the project.
+3. **Agree.** A change of scope, a decision, the plan, the architecture,
+   the rules or a dependency is a class of change, and the `Agreement`
+   check holds its pull request until the people `docs/team.toml` names
+   for that class approve it. A change that costs more than
+   `proposal_days` goes first as a proposal (`propose-change`), and the
+   work goes on meanwhile. A leader silent past `response_days` lets the
+   others agree.
+4. **Divide.** `split-work` breaks a phase into items that fit one
+   session and one pull request; `distribute-work` proposes who takes
+   each by area, capacity and dependencies (`team.py suggest`), and the
+   leader decides in a pull request. `claim-work` takes an item by
+   pushing the branch `item/ID`, so git refuses whoever comes second;
+   `handoff-work` passes one on, and `sync-with-main` brings in what the
+   others merged.
+5. **See.** The dashboard shows who is on what, the distribution, the
+   pace and load of each person, and whose turn it is; on a member's
+   computer, `python3 scripts/dashboard.py --serve` also claims, gives
+   back, distributes and approves through that person's git.
+6. **Where.** GitHub, GitLab and Gitea, with what each guarantees in
+   [docs/parity.md](docs/parity.md).
 
 ## The cycle of every task, without asking
 
@@ -681,10 +716,8 @@ The Co-op kit is a fork of the original from version 1.23.1:
 [docs/upstream.md](docs/upstream.md) records what was imported and what
 was changed up to the fork.
 
-The landing page in `site/` is built by `tools/build-site.py`. It still
-shows the original and is not published: the Co-op kit's page, with the
-guide of a team, comes in phase S7, and with it the workflow that
-publishes it. The build reads the version from
+The landing page in `site/` is built by `tools/build-site.py`, and is
+published with the release of 1.0.0. The build reads the version from
 `HISTORY.md`, the skills from the template and their groups from the
 table of this README, and the credits from the section below, so a change
 to any of them reaches the page without editing it.
