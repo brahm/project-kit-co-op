@@ -4,6 +4,7 @@
 # With one member, the leader is always the author and every policy holds.
 
 leader = "{{LEADER}}"
+# service = "gitlab"              # github, gitlab or gitea; by default the host of the remote origin says
 record_sessions = true            # false: no session of anyone is recorded for the dashboard
 # deputy = ""                     # who approves the leader's own change to .github/, team.toml and the
                                   # review's files (D-049); by default the first member after the leader

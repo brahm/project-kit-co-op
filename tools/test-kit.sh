@@ -892,7 +892,7 @@ has "$(cat "$WORK/review.md")" 'não devolveu um resultado utilizável'
 
 step 'The scripts reach the repository service only through forge.py'
 # S-048: one file talks to the service; setup-github.sh keeps only the sign-in of its CLI.
-calls=$(grep -nE "(^|[^-])\bgh (api|pr|repo|secret)\b|\[.gh.," scripts/*.py scripts/*.sh | grep -v '^scripts/forge.py:' \
+calls=$(grep -nE "(^|[^-])\b(gh|glab) (api|pr|mr|repo|secret)\b|\[.(gh|glab).," scripts/*.py scripts/*.sh | grep -v '^scripts/forge.py:' \
     | grep -vE '^[^:]+:[0-9]+:\s*#|refuses `gh pr|`gh pr ready`' || true)
 [ -z "$calls" ] || fail "a script calls the service's CLI itself: $calls"
 # Canned answers of the service, one file per request.
@@ -927,6 +927,11 @@ must_fail 'a service that refuses' 'forge.py: unexpected' env PATH="$WORK/forge/
 git init -q "$WORK/remote-only" && git -C "$WORK/remote-only" remote add origin git@github.com:ana/acme.git
 [ "$(cd "$WORK/remote-only" && PATH="$WORK/forge/bin:$PATH" python3 "$OLDPWD/scripts/forge.py" repo)" = ana/acme ] \
     || fail 'forge.py repo asks the service when the remote names the repository'
+# S-054, S-055: every operation on a fake GitLab and a fake Gitea, and a service the kit does not know.
+python3 "$KIT/tools/test-services.py" scripts "$WORK/services" || fail 'an operation on GitLab or Gitea'
+cp docs/team.toml "$WORK/team.toml" && sed -i '1a service = "bitbucket"' docs/team.toml
+must_fail 'an unknown service' 'is not github, gitlab or gitea' python3 scripts/team.py check
+cp "$WORK/team.toml" docs/team.toml
 
 step 'The Second Brain: notes are found, kept well formed and asked for'
 has "$(cat docs/brain/glossary.md)" "Updated: $(date +%F)"
