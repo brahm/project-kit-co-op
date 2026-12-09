@@ -49,7 +49,7 @@ goal is yours to organise: the owner counts on you to plan, to notice what
 was not specified, and to keep the records.
 
 1. **Start from the state and from what is known.** `python3
-   scripts/status.py` says in a few lines where the project stands: the
+   scripts/status.py` says where the project stands: the
    phase in progress, what comes next, the open backlog, the decisions
    waiting for the owner, the skill the state calls for. A hook runs it
    when a session starts; if none did, run it first. Before a task, and
@@ -90,9 +90,9 @@ was not specified, and to keep the records.
    - *The owner:* the goal and the scope; anything that conflicts with a
      current decision or an earlier instruction; a change that crosses a
      boundary of the architecture; what cannot be undone or costs money
-     (a release, a deletion of data, a paid service, a licence). Stop that
-     part, ask once with the options and the one you recommend, and keep
-     working on the rest.
+     (a release, by `release`; a deletion of data, a paid service, a
+     licence). Stop that part, ask once with the options and the one you
+     recommend, and keep working on the rest.
    - *You, on the record:* what the owner left unspecified and the work
      needs. Choose what serves the goals best, record it in
      [docs/decisions.md](docs/decisions.md) as `Current (assumed, not
