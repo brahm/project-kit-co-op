@@ -3,6 +3,9 @@
 # for agreement in a team are at most a day old (B-041). Turn Pages on in
 # the repository settings (source: GitHub Actions) first, or delete this
 # file if the project does not want it.
+# In this repository the same deployment also carries the kit's landing
+# page (site/, by tools/build-site.py) at the root, with the dashboard
+# under dashboard/: Pages holds one site, so one workflow publishes both.
 name: Dashboard
 
 on:
@@ -18,6 +21,13 @@ on:
       - docs/dashboard/**
       - docs/security/**
       - scripts/dashboard.py
+      - site/**
+      - tools/build-site.py
+      - HISTORY.md
+      - README.md
+      - INSTALL.md
+      - INSTALACAO.md
+      - project-template/.claude/skills/**
   schedule:
     - cron: '17 9 * * 1-5'   # 09:17 UTC on weekdays; off the hour, when GitHub is less loaded
   workflow_dispatch:
@@ -54,6 +64,7 @@ jobs:
           git fetch -q origin kit-data:refs/remotes/origin/kit-data || true   # the history the CI records
           # The claims and the absences of a team, for "Now in the team" (S-066).
           git fetch -q origin '+refs/heads/item/*:refs/remotes/origin/item/*' '+refs/heads/away/*:refs/remotes/origin/away/*' || true
+          python3 tools/build-site.py --out _site   # the landing page, at the root
           python3 scripts/dashboard.py --out _site/dashboard/index.html
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,7 +76,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}dashboard/
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e   # v4

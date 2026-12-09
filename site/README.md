@@ -27,9 +27,10 @@ subset to Latin, with their OFL licences.
 `tools/build-site.py` fills the `{{placeholders}}` of each page from
 the repository (the version, the skills, the credits, the logo, the
 manual) and
-writes `_site/`. The workflow that publishes `_site/` with GitHub Pages
-comes with the release of 1.0.0 (S-081); until then the page is built
-and checked, not published. To see the
+writes `_site/`. The Dashboard workflow (`.github/workflows/dashboard.yml`)
+publishes it with GitHub Pages at the root of
+<https://brahm.github.io/project-kit-co-op/>, with the project's dashboard under
+`dashboard/`, since Pages holds one site per repository. To see the
 page locally:
 
 ```sh
