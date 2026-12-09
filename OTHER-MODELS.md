@@ -11,8 +11,9 @@ agent, not on the model: the rules, the skills and the checks are files
 and scripts, and the hooks are the agent's. This page shows each way, and
 what each one leaves out.
 
-The landing page has the same steps, with the commands to copy and
-pictures of each screen: [Guides](https://brahm.github.io/project-kit/en/guides/) (the original's guides: where they say `agent-kit`, type `coop-kit`).
+The [Guides](https://brahm.github.io/project-kit-co-op/en/guides/#other-models)
+have the same steps, with the commands to copy and pictures of each
+screen.
 
 ## Which way to choose
 

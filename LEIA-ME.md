@@ -11,6 +11,7 @@
   <a href="README.md">English</a> ·
   <a href="INSTALACAO.md">Manual de instalação</a> ·
   <a href="https://brahm.github.io/project-kit-co-op/guias/">Guias</a> ·
+  <a href="https://brahm.github.io/project-kit-co-op/manual/time/">Manual do time</a> ·
   <a href="HISTORY.md">Histórico</a>
 </p>
 
@@ -35,7 +36,7 @@ passa para ele com a sua história ([Trabalhar em time](#trabalhar-em-time)).
 O [plano](docs/plan.md), em inglês, dá o motivo de cada um. Esta é a
 versão 1.0.0; o GitLab, o Gitea e o trabalho de um time de verdade são
 testados pela comunidade: conte o que encontrar nas [issues](https://github.com/brahm/project-kit-co-op/issues). O
-[site](https://brahm.github.io/project-kit-co-op/) tem os guias e o manual.
+[site](https://brahm.github.io/project-kit-co-op/) tem os guias e os manuais.
 
 O kit funciona com Claude Code, Codex CLI, Gemini
 CLI, GitHub Copilot, Cursor, Pi, OpenCode e qualquer outro agente que lê o
@@ -44,7 +45,8 @@ os apps desktop do Claude e do ChatGPT. Também roda em outros modelos:
 OpenRouter, DeepSeek, GLM, Kimi, MiniMax ou um modelo no seu próprio
 computador ([Outros modelos](#outros-modelos-e-ia-local)). Os guias passo
 a passo, com os comandos para copiar e uma ilustração de cada tela, estão
-na página [Guias](https://brahm.github.io/project-kit-co-op/guias/), com o guia de um time. Nos termos usados para agentes, o
+na página [Guias](https://brahm.github.io/project-kit-co-op/guias/), e o
+[Manual do time](https://brahm.github.io/project-kit-co-op/manual/time/) mostra um time trabalhando num projeto de exemplo. Nos termos usados para agentes, o
 kit é um harness, e boa parte dele faz o grounding do agente nos
 registros do próprio projeto ([Harness e grounding](#harness-e-grounding)).
 
@@ -145,7 +147,7 @@ seu, para que o token nunca passe pelo chat.
 
 Você precisa de `bash`, `git`, Python 3.11 ou mais novo, do `gh` e do
 Claude Code num plano Pro ou Max; opcionalmente do `uv`, para o grafo do
-código. O manual, [INSTALACAO.md](INSTALACAO.md), tem todos os casos, as
+código. O manual de instalação, [INSTALACAO.md](INSTALACAO.md), tem todos os casos, as
 opções, o Windows e como atualizar. A página
 [Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso com
 os comandos para copiar e uma ilustração de cada tela, e o
@@ -160,7 +162,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
 | `tools/`, `AGENTS.md`, `HISTORY.md` | Para trabalhar no próprio kit: as regras, o script que refaz os .zip, o teste que cria um projeto a partir do modelo e as versões do kit | Quem altera o kit |
-| `site/` | A página e os guias do kit, em português do Brasil e em inglês, com tema claro e escuro | Publicada a partir da `main`, no GitHub Pages |
+| `site/` | A landing page, os guias e os manuais do kit, em português do Brasil e em inglês, com tema claro e escuro | Publicada a partir da `main`, no GitHub Pages |
 
 ## Como ele funciona
 
@@ -416,7 +418,7 @@ só o que a tecnologia do projeto pede.
 
 ## Instalação
 
-O [INSTALACAO.md](INSTALACAO.md) é o manual: o que é preciso, um projeto
+O [INSTALACAO.md](INSTALACAO.md) é o manual de instalação: o que é preciso, um projeto
 novo, um projeto em andamento, a parte do GitHub e a atualização. Em
 resumo:
 
@@ -490,8 +492,8 @@ no seu próprio computador. Quanto dele roda depende do agente:
 Em todos os casos a revisão automática no CI roda no Claude, com o token
 de um plano do Claude (sem ele, é pulada com um aviso), e a revisão
 cruzada pede ao Claude ou ao Codex, nos planos deles, nunca ao fornecedor
-para o qual o agente aponta. O [OUTROS-MODELOS.md](OUTROS-MODELOS.md) é o
-guia: o endereço e a chave de cada fornecedor, os modelos locais e uma
+para o qual o agente aponta. O [OUTROS-MODELOS.md](OUTROS-MODELOS.md) tem os
+detalhes: o endereço e a chave de cada fornecedor, os modelos locais e uma
 tabela do que cada caso deixa de fora.
 
 ### Claude desktop e ChatGPT desktop (sem repositório)
@@ -544,8 +546,8 @@ cada pessoa trabalha no seu clone, na sua conta e com o seu agente.
 
 Os registros nunca dão conflito no merge: cada pull request escreve os
 próprios arquivos, e um driver de merge junta as tabelas pelo id. O
-[guia de um time](https://brahm.github.io/project-kit-co-op/guias/#team)
-mostra o passo a passo.
+[Manual do time](https://brahm.github.io/project-kit-co-op/manual/time/)
+mostra o passo a passo num projeto de exemplo.
 
 ## Uso
 

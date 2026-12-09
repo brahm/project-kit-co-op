@@ -14,8 +14,9 @@ every change to main:
 - the manual (site/manual/, site/en/manual/), from INSTALACAO.md and
   INSTALL.md, so the page never differs from the file.
 
-The guides (site/guias/index.html and site/en/guides/index.html) are built
-the same way, with the version.
+The guides (site/guias/index.html and site/en/guides/index.html) and the
+manual of a team (site/manual/time/index.html and
+site/en/manual/team/index.html) are built the same way, with the version.
 
 Usage: tools/build-site.py [--out _site]
 
@@ -80,6 +81,8 @@ PAGES = [
     ('guides', 'en', 'en/guides/index.html', 'en/guides/index.html', '../../', '../../guias/'),
     ('manual', 'pt', 'manual/index.html', 'manual/index.html', '../', '../en/manual/'),
     ('manual', 'en', 'en/manual/index.html', 'en/manual/index.html', '../../', '../../manual/'),
+    ('team', 'pt', 'manual/time/index.html', 'manual/time/index.html', '../../', '../../en/manual/team/'),
+    ('team', 'en', 'en/manual/team/index.html', 'en/manual/team/index.html', '../../../', '../../../manual/time/'),
 ]
 MANUALS = {'pt': 'INSTALACAO.md', 'en': 'INSTALL.md'}
 TEXT = {

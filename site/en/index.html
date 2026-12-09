@@ -47,7 +47,7 @@
         <li><a href="#skills">Skills</a></li>
         <li><a href="#quality">Quality</a></li>
         <li><a href="#credits">Credits</a></li>
-        <li><a href="guides/">Guides</a></li>
+        <li><a href="#manuals">Guides and manuals</a></li>
       </ul>
     </nav>
 {{nav_tools}}
@@ -75,12 +75,26 @@
       </div>
       <div class="hero__ctas reveal">
         <a class="btn" href="#get-started">Get started</a>
-        <a class="btn btn--ghost" href="guides/">Step-by-step guides</a>
+        <a class="btn btn--ghost" href="#manuals">Guides and manuals</a>
       </div>
     </div>
     <div class="hero__art" aria-hidden="true">
       {{hero_svg}}
     </div>
+  </div>
+</section>
+
+<!-- The guides and the manuals: right under the cover -->
+<section class="docs" id="manuals">
+  <div class="wrap">
+    <p class="eyebrow eyebrow--light reveal">Learn to use it</p>
+    <h2 class="reveal">Guides and manuals: start there</h2>
+    <p class="docs__lead reveal">Three reads cover everything, from the first command to a team's daily work. Pick the one for your situation.</p>
+    <ul class="docs__grid">
+      <li class="reveal" style="--i:0"><a href="guides/"><h3>Guides</h3><p>Set the kit up in your scenario, with commands to copy and every screen illustrated.</p><span class="docs__go">Open the guides</span></a></li>
+      <li class="reveal" style="--i:1"><a href="manual/"><h3>Install manual</h3><p>Each case, each server and the update, in the installer's full text.</p><span class="docs__go">Open the install manual</span></a></li>
+      <li class="reveal" style="--i:2"><a href="manual/team/"><span class="tag">New</span><h3>Team manual</h3><p>An example project from start to end: collaborators, dividing the work, approvals and handoffs.</p><span class="docs__go">Open the team manual</span></a></li>
+    </ul>
   </div>
 </section>
 
@@ -142,7 +156,7 @@
       <li class="card reveal"><span class="num">05</span><h3>See</h3><p>The dashboard shows who is on what, the pace and load of each person, and whose turn it is to review or agree.</p></li>
       <li class="card reveal"><span class="num">06</span><h3>Anywhere</h3><p>GitHub, GitLab or Gitea, and a project of the original kit moves over with <code>coop-kit migrate</code>, its history kept.</p></li>
     </ol>
-    <p class="callout reveal">Records never conflict at the merge: each pull request writes its own files, and a merge driver joins the tables by id. <a href="guides/#team">The guide of a team</a></p>
+    <p class="callout reveal">Records never conflict at the merge: each pull request writes its own files, and a merge driver joins the tables by id. <a href="manual/team/">The Team manual</a></p>
   </div>
 </section>
 
@@ -585,7 +599,7 @@ docs/backlog/deferred.tsv  B-012</span></pre>
       <li class="reveal" style="--i:2"><span class="start__n">3</span><h3>Talk</h3><code>cd my-project &amp;&amp; claude</code></li>
     </ol>
     <p class="start__say reveal">Then tell the agent, in your own words, what you want to build. It asks what it needs, does the rest, and reports what it assumed.</p>
-    <p class="start__req reveal">Requirements: bash, git, Python 3.11+, gh and Claude Code (Pro or Max); uv is optional, and Codex (ChatGPT) for the cross review · <a href="guides/">Guides</a> · <a href="manual/">Install manual</a> · <a href="{{repo_url}}">github.com/brahm/project-kit-co-op</a></p>
+    <p class="start__req reveal">Requirements: bash, git, Python 3.11+, gh and Claude Code (Pro or Max); uv is optional, and Codex (ChatGPT) for the cross review · <a href="guides/">Guides</a> · <a href="manual/">Install manual</a> · <a href="manual/team/">Team manual</a> · <a href="{{repo_url}}">github.com/brahm/project-kit-co-op</a></p>
   </div>
 </section>
 

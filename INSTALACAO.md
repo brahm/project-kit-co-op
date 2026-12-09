@@ -3,7 +3,7 @@
 (English: [INSTALL.md](INSTALL.md).)
 
 O Project Kit Co-op é o ponto de partida para projetos que um time faz
-com agentes de código. Este manual é para o maker que instala o kit, e cobre os três
+com agentes de código. Este manual de instalação é para o maker que instala o kit, e cobre os três
 casos: um projeto novo, um projeto que já está em andamento, e manter o
 kit e os seus projetos atualizados. O jeito mais simples é um prompt para
 o seu agente de código; por baixo, tudo é feito por um script só, o
@@ -13,7 +13,9 @@ ou num modelo do seu computador, veja o
 [OUTROS-MODELOS.md](OUTROS-MODELOS.md). A página
 [Guias](https://brahm.github.io/project-kit-co-op/guias/) mostra cada caso passo
 a passo, com os comandos para copiar e uma ilustração de cada tela em que
-você age.
+você age, e o
+[Manual do time](https://brahm.github.io/project-kit-co-op/manual/time/)
+mostra um time trabalhando.
 
 O que se instala é um harness para o agente, com os hooks, as
 verificações e a revisão que o seguram, e os registros que fazem o
@@ -424,6 +426,10 @@ de outra pessoa e code owners com um segundo dono (D-049). O `join` confere que 
 `docs/team.toml`, instala o driver de merge dos registros no seu clone e
 oferece as regras para o seu usuário; não muda arquivo do projeto. Quem
 paga a revisão salva o segredo dela com `coop-kit github`.
+
+O [Manual do time](https://brahm.github.io/project-kit-co-op/manual/time/)
+acompanha um time de quatro pessoas num projeto de exemplo, do primeiro
+colaborador à passagem de um item em andamento.
 
 ## As suas regras para todos os projetos
 
