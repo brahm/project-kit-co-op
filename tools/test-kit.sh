@@ -48,6 +48,10 @@ for name in skills:
     # A skill taken from outside keeps its text as written (docs/kit.md, "Outside skills").
     if len(text.splitlines()) > 70 and name not in ('security-audit', 'humanizer'):
         problems.append(f'{name}: longer than 70 lines; move detail to a page of docs')
+# S-053: a chat with no terminal, in a team, proposes in text and leaves the approval to the person.
+desk = (kit / 'desktop/project-instructions.md').read_text(encoding='utf-8')
+if 'never as decided' not in desk or 'approval myself on the service' not in desk:
+    problems.append('desktop/project-instructions.md lost the role of a member of a team')
 # Every skill is named where an agent or the owner learns that it exists.
 for page in ('project-template/AGENTS.md', 'README.md', 'LEIA-ME.md', 'desktop/project-instructions.md'):
     text = (kit / page).read_text(encoding='utf-8')
@@ -178,6 +182,21 @@ has "$(cat docs/dashboard/config.toml)" 'repo = "ana/acme"'   # the origin remot
 [ -L .pi/skills ] && [ -f .gemini/settings.json ] && [ -f .cursor/rules/project.mdc ] \
     && [ -f .github/copilot-instructions.md ] && [ -f .pi/extensions/project-kit.js ] \
     && [ -f .opencode/plugins/project-kit.js ] || fail 'the files of the other agents'
+# S-033: the table of what each agent gets (docs/kit.md) holds for the files the kit wrote.
+python3 - <<'PY' || fail 'the parity of the agents'
+import pathlib, re
+table = re.search(r'^\| Agent \| Its files .*?\n\n', open('docs/kit.md').read(), re.M | re.S).group(0)
+marks = {'State at the start': 'status.py', 'Gate': ' gate', 'Sessions on the dashboard': 'sessions.py',
+         'Second Brain nudge': 'brain.py'}
+head, _, *rows = [[c.strip(' `') for c in line.strip('|').split('|')] for line in table.strip().splitlines()]
+assert len(rows) == 7, rows
+for row in rows:
+    files = pathlib.Path(row[1])
+    text = ''.join(f.read_text() for f in (sorted(files.rglob('*')) if files.is_dir() else [files]) if f.is_file())
+    for col, word in marks.items():
+        said = row[head.index(col)] == 'yes'
+        assert said == (word in text.replace('"gate"', ' gate')), f'{row[0]}: {col} says {said}, {row[1]} says {not said}'
+PY
 has "$(cat .github/CODEOWNERS)" '/.github/ @ana'                # the review guarded by the owner
 has "$(cat .github/CODEOWNERS)" '/scripts/review-report.py @ana'
 has "$(cat .github/CODEOWNERS)" '/docs/review.md @ana'                 # what the review follows
@@ -819,6 +838,8 @@ git rm -q --cached AGENTS.local.md && rm AGENTS.local.md
 cp docs/kit.md "$WORK/kit.md" && sed -i 's/^| Kit version | \([^|]*\) |/| Kit version | 9.9.9 |/' docs/kit.md && mkdir -p src && echo 'x = 1' >src/app.py
 must_fail 'an update of the kit beside other work' 'keep the update alone in its pull request' python3 scripts/check-records.py --base HEAD
 rm -r src && ! python3 scripts/check-records.py --base HEAD 2>&1 | grep -q 'keep the update alone' || fail 'an update alone was refused'
+sed -i 's/^| Kit version | [^|]* |/| Kit version | 0.0.1 |/' docs/kit.md
+must_fail 'a kit version that goes back' 'the kit goes back from' python3 scripts/check-records.py --base HEAD
 python3 -c 'import sys; sys.path.insert(0, "scripts"); import agreement as a; assert "docs/kit.md".startswith(a.RULES)' \
     || fail 'an update of the kit is not of the rules class'
 cp "$WORK/kit.md" docs/kit.md
@@ -1625,6 +1646,24 @@ has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 5 working d
 # B-036: the wait counts from when it last asked for review, not from an old draft.
 echo 2026-12-07T10:00:00Z >"$WORK/crew-gh/events-2" && has "$(lines bia)" 'Your proposal #2 waits for ana (assumed, rules), 1 working days.'
 rm "$WORK/crew-gh/events-2"
+# S-051: Pi's extension and OpenCode's plugin give a member the whole state, the team's lines
+# above included, as the hook of Claude Code does.
+if command -v node >/dev/null; then
+    STATE=$(COOP_KIT_MEMBER=bia CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 scripts/status.py 2>&1) \
+    PROJECT=$PWD COOP_KIT_MEMBER=bia CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" node --input-type=module <<'JS' \
+        || fail 'the team in Pi or OpenCode'
+import { pathToFileURL } from 'node:url';
+const dir = process.env.PROJECT, on = {}, load = (f) => import(pathToFileURL(`${dir}/${f}`).href);
+(await load('.pi/extensions/project-kit.js')).default({ on: (e, f) => { on[e] = f; } });
+const pi = on.before_agent_start({}, { cwd: dir })?.message?.content || '';
+const oc = await (await load('.opencode/plugins/project-kit.js')).ProjectKit({ worktree: dir, directory: dir });
+const out = { system: [] };
+await oc['experimental.chat.system.transform']({ sessionID: 's' }, out);
+for (const [who, text] of [['pi', pi], ['opencode', out.system.join('')]]) {
+  if (!text || text !== process.env.STATE.trim()) throw new Error(`${who} did not give the state: ${text}`);
+}
+JS
+fi
 # D-052: a class that came later starts the leader's time again; one taken away does not.
 CREW_GH="$WORK/crew-gh" PATH="$WORK/crew-gh/bin:$PATH" python3 - "$WORK/crew-gh/comment-2" <<'PY' || fail 'the time of the leader after a new class'
 import datetime, json, sys

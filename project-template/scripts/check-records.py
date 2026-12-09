@@ -135,6 +135,10 @@ def kit_update_problems(base, changed):
                                                                                  if kit.exists() else '')
     if not before or before == after:
         return []
+    number = lambda v: tuple(int(x) for x in re.findall(r'\d+', v or '')[:3])
+    if after and number(after) < number(before):
+        # A merge that took this branch's older kit.md over main's would leave the files and the version apart.
+        return [f'the kit goes back from {before} to {after} in docs/kit.md: take the version of the base branch']
     other = sorted(n for n in changed if not (n.startswith(KIT_FOLDERS) or n in KIT_ROOT))
     if not other:
         return []

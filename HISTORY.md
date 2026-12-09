@@ -9,6 +9,18 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: `docs/kit.md` has a table of what each agent gets (state, gate,
+  sessions, the Second Brain nudge), which the kit's test checks against
+  the files it writes (S-033) (#60).
+* Changed: Pi's extension and OpenCode's plugin are tested in a team:
+  they give the same state as `status.py`, the team's lines included
+  (S-051) (#60).
+* Added: The project instructions of a chat with no terminal give a
+  member of a team their role: a change of the owner's part is a
+  proposal written as a pull request, and the approval stays with the
+  person on the service (S-053) (#60).
+* Fixed: `check-records.py` refuses a kit version that goes back in
+  `docs/kit.md` (S-032) (#60).
 * Added: An update of the kit is one pull request alone, of the rules
   class; `check-records.py` refuses it beside other work (S-032) (#59).
 * Added: The CI records the checks that failed in each merged pull
