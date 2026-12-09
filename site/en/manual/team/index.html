@@ -39,11 +39,11 @@
     </a>
     <nav aria-label="Sections">
       <ul class="nav__links">
+        <li class="nav__home"><a href="../../">← Home</a></li>
         <li><a href="#map">Story</a></li>
         <li><a href="#cheat">Cheat sheet</a></li>
-        <li><a href="../">Install manual</a></li>
         <li><a href="../../guides/">Guides</a></li>
-        <li><a href="../../">Website</a></li>
+        <li><a href="../">Install manual</a></li>
       </ul>
     </nav>
 {{nav_tools}}
@@ -189,7 +189,7 @@ coop-kit github</pre><button class="copy" type="button" aria-live="polite" data-
     <ol class="gsteps">
       <li class="reveal"><div>
         <h4>Tools and sign-in, if you do not have them yet</h4>
-        <p>The same as in the <a href="../../guides/#prepare">preparation guide</a>: git, Python, the <code>gh</code> CLI and your agent. Then the <code>coop-kit</code> command:</p>
+        <p>The same as in "Before you start", in the <a href="../../guides/#prepare">Guides</a>: git, Python, the <code>gh</code> CLI and your agent. Then the <code>coop-kit</code> command:</p>
         <div class="codebox"><pre id="t-tools">gh auth login -h github.com -s workflow
 curl -fsSL https://raw.githubusercontent.com/brahm/project-kit-co-op/main/install.sh | sh</pre><button class="copy" type="button" aria-live="polite" data-copy="t-tools">Copy</button></div>
       </div></li>
@@ -555,7 +555,7 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
       <details><summary>The automatic review was skipped after the team grew</summary><p>Whoever pays the review has not saved the secret yet. That person runs <code>coop-kit github</code> in their clone.</p></details>
       <details><summary>The same person shows two items stalled</summary><p>Items with no commit for more than <code>stale_days</code> show in everyone's state. The owner hands the item over; if they cannot, the leader frees it with <code>distribute-work</code>.</p></details>
     </div>
-    <p class="reveal" style="margin-top:28px"><a class="backlink" href="../../">← Back to the website</a> · <a href="../">Install manual</a> · <a href="../../guides/#team">The guide of a team</a></p>
+    <p class="reveal" style="margin-top:28px"><a class="backlink" href="../../">← Back to the website</a> · <a href="../">Install manual</a> · <a href="../../guides/">Guides</a></p>
   </div>
 </section>
 

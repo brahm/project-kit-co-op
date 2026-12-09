@@ -5,5 +5,11 @@
   cheat sheet and a quick quiz; the guides, the install manual and the
   manuals' "A team" sections link to it (S-079) (#77).
 * Changed: The landing page shows the guides, the install manual and the
-  team manual in a band right under the hero, with a "Manuals" link in
-  the menu and a button beside the guides (#77).
+  team manual in a band right under the hero, with a "Guides and
+  manuals" entry in the menu and a button in the hero (#77).
+* Changed: README, LEIA-ME, the manuals and the site call each page by one
+  name: Guides, Install manual and Team manual, and "Guides and manuals"
+  for the three together; OTHER-MODELS.md and OUTROS-MODELOS.md point to
+  the Co-op kit's guides instead of the original's (#77).
+* Added: The menu of the guides and of both manuals starts with a link
+  back to the landing page, which stays on a phone (#77).

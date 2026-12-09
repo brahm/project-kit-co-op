@@ -4,7 +4,7 @@
 
 Project Kit Co-op is the starting point for projects that a team builds
 with coding agents.
-This manual is for the maker who installs it, and covers the three cases:
+This install manual is for the maker who installs it, and covers the three cases:
 a new project, a project already under way, and keeping both the kit and
 your projects up to date. The simplest way is a prompt to your coding
 agent; underneath, everything is done by one script, `install.sh`, on your
@@ -13,7 +13,9 @@ key. To run it on another provider's models or on a model on your
 computer, see [OTHER-MODELS.md](OTHER-MODELS.md). The
 [Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page shows every
 case step by step, with the commands to copy and a picture of each
-screen where you act.
+screen where you act, and the
+[Team manual](https://brahm.github.io/project-kit-co-op/en/manual/team/)
+shows a team at work.
 
 What gets installed is a harness for the agent, with the hooks, checks and
 review that hold it, and the records that ground it in what the project
@@ -418,7 +420,7 @@ the records in your clone and offers the rules for your user; it changes
 no file of the project. Whoever pays the review saves its secret with
 `coop-kit github`.
 
-The [team manual](https://brahm.github.io/project-kit-co-op/en/manual/team/)
+The [Team manual](https://brahm.github.io/project-kit-co-op/en/manual/team/)
 follows a team of four on an example project, from adding the first
 collaborator to handing over an item in progress.
 

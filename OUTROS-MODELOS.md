@@ -11,8 +11,9 @@ do modelo: as regras, as skills e as verificações são arquivos e scripts,
 e os hooks são do agente. Esta página mostra cada caminho e o que cada um
 deixa de fora.
 
-A landing page tem os mesmos passos, com os comandos para copiar e
-ilustrações de cada tela: [Guias](https://brahm.github.io/project-kit/guias/) (os guias do original: onde dizem `agent-kit`, digite `coop-kit`).
+Os [Guias](https://brahm.github.io/project-kit-co-op/guias/#other-models)
+têm os mesmos passos, com os comandos para copiar e ilustrações de cada
+tela.
 
 ## Qual caminho escolher
 

@@ -11,6 +11,7 @@
   <a href="LEIA-ME.md">Português</a> ·
   <a href="INSTALL.md">Install manual</a> ·
   <a href="https://brahm.github.io/project-kit-co-op/en/guides/">Guides</a> ·
+  <a href="https://brahm.github.io/project-kit-co-op/en/manual/team/">Team manual</a> ·
   <a href="HISTORY.md">History</a>
 </p>
 
@@ -35,7 +36,7 @@ moves over with its history ([Working as a team](#working-as-a-team)).
 The [plan](docs/plan.md) gives the reason for each. This is version
 1.0.0; GitLab, Gitea and the work of a real team are tested by the
 community: report what you find in the [issues](https://github.com/brahm/project-kit-co-op/issues). The
-[site](https://brahm.github.io/project-kit-co-op/) has the guides and the manual.
+[site](https://brahm.github.io/project-kit-co-op/) has the guides and the manuals.
 
 The kit leaves the how of coding to the agent and names only what must
 not be forgotten, with a check or a skill that makes sure it is not. The
@@ -51,7 +52,8 @@ desktop apps. It also runs on other models: OpenRouter, DeepSeek, GLM,
 Kimi, MiniMax, or a model on your own computer
 ([Other models](#other-models-and-local-ai)). Step-by-step guides, with
 the commands to copy and a picture of every screen, are on the
-[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page, with the guide of a team.
+[Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page, and the
+[Team manual](https://brahm.github.io/project-kit-co-op/en/manual/team/) shows a team at work on an example project.
 
 ## Who it is for
 
@@ -153,7 +155,7 @@ review and the checks of the CI still hold at each pull request.
 | `install.sh` | One command that finds where it runs and installs accordingly: a new project, a project under way, or an update | Each project |
 | `desktop/` | Instructions and zipped skills for the Claude and ChatGPT desktop apps | No repository |
 | `tools/` | The build and the tests of the kit itself, which try every guard | Whoever changes the kit |
-| `site/` | The kit's landing page and guides, in Brazilian Portuguese and English, with a light and a dark theme | Published from `main` with GitHub Pages |
+| `site/` | The kit's landing page, the guides and the manuals, in Brazilian Portuguese and English, with a light and a dark theme | Published from `main` with GitHub Pages |
 
 ## Install
 
@@ -230,7 +232,7 @@ own, so that the token never passes through the chat.
 
 You need `bash`, `git`, Python 3.11 or later, `gh`, and Claude Code on a
 Pro or Max plan; optionally `uv`, for the code graph.
-[INSTALL.md](INSTALL.md) is the manual: every case, the
+[INSTALL.md](INSTALL.md) is the install manual: every case, the
 options, Windows, the GitHub part and updating. The
 [Guides](https://brahm.github.io/project-kit-co-op/en/guides/) page walks
 through each case with the commands to copy and a picture of each
@@ -345,8 +347,8 @@ others; each person works from their own clone, account and agent.
 
 Records never conflict at the merge: each pull request writes its own
 files, and a merge driver joins the tables by id. The
-[guide of a team](https://brahm.github.io/project-kit-co-op/en/guides/#team)
-walks through it.
+[Team manual](https://brahm.github.io/project-kit-co-op/en/manual/team/)
+walks through it on an example project.
 
 ## The cycle of every task, without asking
 
@@ -629,7 +631,7 @@ your own computer. How much of it runs depends on the agent:
 In every case the automatic review in CI runs on Claude, with the token of
 a Claude plan (without it, it is skipped with a notice), and the cross
 review asks Claude or Codex on their own plans, never the provider the
-agent points to. [OTHER-MODELS.md](OTHER-MODELS.md) is the guide: each
+agent points to. [OTHER-MODELS.md](OTHER-MODELS.md) has the details: each
 provider's address and key, the local models, and a table of what each
 case leaves out.
 
