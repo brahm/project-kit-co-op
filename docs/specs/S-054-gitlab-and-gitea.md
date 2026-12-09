@@ -75,8 +75,8 @@ decides whether Gitea stays (D-020).
   the dashboard published, the protection of `main`) and, for each
   service, whether it holds, by which means, and the date it was last
   checked on a real repository.
-- AC-10. `tools/parity.sh SERVICE REPO` checks the list on a real
-  repository of the service, with the leader's sign-in, and writes the
+- AC-10. `tools/parity.py PROJECT` checks the list on a clone of a real
+  project of the service, with the leader's sign-in, and writes the
   column of that service. Run by the owner (`write-setup-wizard`).
 
 ## Out of this item

@@ -960,6 +960,23 @@ git init -q "$WORK/remote-only" && git -C "$WORK/remote-only" remote add origin 
     || fail 'forge.py repo asks the service when the remote names the repository'
 # S-054, S-055: every operation on a fake GitLab and a fake Gitea, and a service the kit does not know.
 python3 "$KIT/tools/test-services.py" scripts "$WORK/services" || fail 'an operation on GitLab or Gitea'
+# S-056: tools/parity.py writes one service's column of docs/parity.md, and only that.
+cp "$KIT/docs/parity.md" "$WORK/parity.md"
+python3 - "$KIT/tools/parity.py" "$WORK/parity.md" <<'PY' || fail 'parity.py writes the wrong cells'
+import importlib.util, pathlib, sys
+spec = importlib.util.spec_from_file_location('parity', sys.argv[1])
+parity = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(parity)
+parity.PAGE = pathlib.Path(sys.argv[2])
+before = parity.PAGE.read_text().splitlines()
+parity.write('gitea', {'review': (True, 'the comment on #3'), 'dashboard': (None, 'a | b')}, '2026-12-08')
+after = parity.PAGE.read_text().splitlines()
+changed = [(b, a) for b, a in zip(before, after) if a != b]
+assert len(before) == len(after) and len(changed) == 2, changed
+assert changed[0][1].endswith('| yes: the comment on #3 (2026-12-08) |'), changed[0][1]
+assert changed[1][1].endswith('| by hand: a / b (2026-12-08) |'), changed[1][1]
+assert all(a.split('|')[1:4] == b.split('|')[1:4] for b, a in changed), 'another column changed'
+PY
 cp docs/team.toml "$WORK/team.toml" && sed -i '1a service = "bitbucket"' docs/team.toml
 must_fail 'an unknown service' 'is not github, gitlab or gitea' python3 scripts/team.py check
 cp "$WORK/team.toml" docs/team.toml

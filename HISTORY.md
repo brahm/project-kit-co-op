@@ -9,6 +9,9 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: `docs/parity.md` lists what a team gets on GitHub, GitLab and
+  Gitea, and `tools/parity.py` checks it on a real project of each
+  (S-056) (#65).
 * Added: a project on Gitea gets `.gitea/workflows` with the checks, the
   agreement and the review from the base branch, and the dashboard as an
   artifact; `coop-kit gitea` (`scripts/setup-gitea.sh`) saves the
