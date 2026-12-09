@@ -1,4 +1,4 @@
-### 2026-12-09: the landing page, README and LEIA-ME aligned (#PR)
+### 2026-12-09: the landing page, README and LEIA-ME aligned (#76)
 
 - Asked by Brahm with a screenshot: the title of the landing page broke
   at the hyphen of "Co-op". The title now sizes with its column (container
