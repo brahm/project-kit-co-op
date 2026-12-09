@@ -13,3 +13,9 @@
   the Co-op kit's guides instead of the original's (#77).
 * Added: The menu of the guides and of both manuals starts with a link
   back to the landing page, which stays on a phone (#77).
+* Added: The team manual has a chapter on the team's dashboard, "Follow
+  it on the dashboard": its four views, the published dashboard and the
+  one on your computer, "Who is looking" and what each button runs; the
+  chapters on dividing a phase, taking an item and agreeing on a change
+  show the same step on the dashboard: Propose this distribution, Take
+  it, Give it back and Approve (S-079) (#NN).

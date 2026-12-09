@@ -16,7 +16,7 @@ and marked as simplified). `manual/time/index.html` and `en/manual/team/index.ht
 team manual: one example project, PetAgenda, told from the first
 collaborator to a handoff, with the cast, diagrams of boxes and arrows
 that build up on screen (`.flow`, `.board`, with a button to replay) and
-a line of what each step changes in the repository (`.repo-change`).
+a line of what each step changes in the repository (`.repo-change`), and the team's dashboard drawn in a `.shot` with its tabs, cards and buttons (`.dash__*`).
 The landing page shows the three manuals in a band under the hero
 (`.docs`). `manual/index.html` and `en/manual/index.html` are
 the install manual: the build renders `INSTALACAO.md` and `INSTALL.md`
