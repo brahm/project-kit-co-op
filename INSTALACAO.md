@@ -425,6 +425,10 @@ de outra pessoa e code owners com um segundo dono (D-049). O `join` confere que 
 oferece as regras para o seu usuário; não muda arquivo do projeto. Quem
 paga a revisão salva o segredo dela com `coop-kit github`.
 
+O [manual do time](https://brahm.github.io/project-kit-co-op/manual/time/)
+acompanha um time de quatro pessoas num projeto de exemplo, do primeiro
+colaborador à passagem de um item em andamento.
+
 ## As suas regras para todos os projetos
 
 ```sh

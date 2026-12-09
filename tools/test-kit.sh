@@ -133,7 +133,8 @@ python3 - "$WORK/site" "$KIT" <<'PYG' || fail 'the guides and the manual'
 import pathlib, re, sys
 site = pathlib.Path(sys.argv[1])
 for page in ('guias/index.html', 'en/guides/index.html', 'index.html', 'en/index.html',
-             'manual/index.html', 'en/manual/index.html'):
+             'manual/index.html', 'en/manual/index.html', 'manual/time/index.html',
+             'en/manual/team/index.html'):
     path = site / page
     text = path.read_text(encoding='utf-8')
     assert '{{' not in text, f'{page} kept a placeholder'

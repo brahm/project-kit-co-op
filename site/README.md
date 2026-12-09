@@ -12,7 +12,13 @@ tutorial for each way of setting the kit up and guides to using it, with
 commands to copy (`.codebox`), animated terminals and conversations
 (`.anim`, played when they scroll into view, with a button to replay) and
 illustrations of the screens where the maker acts (`.shot`, drawn in HTML
-and marked as simplified). `manual/index.html` and `en/manual/index.html` are
+and marked as simplified). `manual/time/index.html` and `en/manual/team/index.html` are the
+team manual: one example project, PetAgenda, told from the first
+collaborator to a handoff, with the cast, diagrams of boxes and arrows
+that build up on screen (`.flow`, `.board`, with a button to replay) and
+a line of what each step changes in the repository (`.repo-change`).
+The landing page shows the three manuals in a band under the hero
+(`.docs`). `manual/index.html` and `en/manual/index.html` are
 the install manual: the build renders `INSTALACAO.md` and `INSTALL.md`
 into them, a section for each `## ` heading, so the page and the file
 never differ. The theme follows the visitor's system

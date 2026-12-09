@@ -418,6 +418,10 @@ the records in your clone and offers the rules for your user; it changes
 no file of the project. Whoever pays the review saves its secret with
 `coop-kit github`.
 
+The [team manual](https://brahm.github.io/project-kit-co-op/en/manual/team/)
+follows a team of four on an example project, from adding the first
+collaborator to handing over an item in progress.
+
 ## Your rules for every project
 
 ```sh
