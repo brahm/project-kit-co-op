@@ -1,7 +1,7 @@
 # The kit's landing page
 
-The page at <https://brahm.github.io/project-kit/>, made from the kit's
-presentation. `index.html` holds the text in Brazilian Portuguese, at the
+The page at <https://brahm.github.io/project-kit-co-op/>, made from the
+kit's presentation. `index.html` holds the text in Brazilian Portuguese, at the
 root, and `en/index.html` the same page in English; the two change
 together, and the build fails when their sections differ in number. A
 script in the head of each sends a visitor whose browser is in any kind of
@@ -22,8 +22,9 @@ subset to Latin, with their OFL licences.
 
 `tools/build-site.py` fills the `{{placeholders}}` of each page from
 the repository (the version, the skills, the credits, the logo) and
-writes `_site/`. `.github/workflows/site.yml` runs it and
-publishes `_site/` with GitHub Pages on every push to `main`. To see the
+writes `_site/`. The workflow that publishes `_site/` with GitHub Pages
+comes with the release of 1.0.0 (S-081); until then the page is built
+and checked, not published. To see the
 page locally:
 
 ```sh
