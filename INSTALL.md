@@ -80,8 +80,8 @@ starts the project from your brief, or adopts the kit in your code, in
 the same conversation. To update, paste the same prompt in a project that
 has the kit: it runs `install.sh update` and the `update-from-template`
 skill. A project of the original Project Kit is left as it is, and the
-agent tells you so: moving it to the Co-op kit is `coop-kit migrate`,
-which comes in a later version.
+agent tells you so: moving it to the Co-op kit is `coop-kit migrate`
+([below](#from-the-original-project-kit)).
 
 The agent first checks where it runs:
 
@@ -409,7 +409,30 @@ same.
 The project itself is updated by its agent: say "update the kit". It reads
 the kit's `HISTORY.md` from the project's version on, takes each change
 without losing what was fitted to the project (the `update-from-template`
-skill), runs the checks and opens a pull request.
+skill), runs the checks and opens a pull request, with the update alone
+in it.
+
+## From the original Project Kit
+
+```sh
+coop-kit migrate                        # in the project, or: coop-kit migrate path/to/project
+```
+
+1. Stops unless the project has the original Project Kit (its
+   `docs/kit.md` names that template), with every change committed.
+2. Makes the branch `kit/migrate`, so the history stays and the move
+   comes as one pull request.
+3. Replaces the files that come from the kit (the rules, the skills,
+   `scripts/`, the workflows, the agents' hooks) with the Co-op kit's,
+   adds the new ones, such as `docs/team.toml`, and lists each.
+4. Converts the records to the formats of the Co-op kit
+   (`scripts/records.py migrate`). The team has one person until you add
+   the others (`coop-kit member add`).
+
+Then say "finish the migration to the Co-op kit" to the project's
+agent: it brings back what the original kit had fitted to the project,
+from `git diff main -- FILE`, runs the checks and opens the pull
+request.
 
 ## Starting from GitHub's "Use this template"
 

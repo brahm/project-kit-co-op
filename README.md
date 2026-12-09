@@ -71,8 +71,8 @@ is expected to join, or when you want a released kit today: the Co-op
 kit is at 0.1.0 and its team features come phase by phase.
 
 A project that starts on the original can move to the Co-op kit when a
-second person joins: `coop-kit migrate` will take it over with its
-history (phase S6 of the roadmap). Both kits can live on one computer.
+second person joins: `coop-kit migrate` takes it over with its
+history, on a branch of its own. Both kits can live on one computer.
 Each has its own command, folder, variables and markers, the rules for
 your user are written once, and the Co-op installer leaves a project of
 the original as it is.
@@ -371,7 +371,7 @@ estimate of time and tokens.
 | `humanizer` | Before any prose the agent wrote is committed or sent (a page, the README, a HISTORY line, a commit message, a pull request, a report): the last pass, which removes the signs of AI writing without changing what the text says |
 | `close-task-set` | End of a pull request, phase or thread: review, records, checks and report |
 | `close-phase` | End of a phase: backlog to zero, checks, forecast, assumed decisions, lessons |
-| `update-from-template` | The template changed, or a lesson is worth taking to it |
+| `update-from-template` | The template changed, a migration from the original kit is to finish, or a lesson is worth taking to it |
 
 </details>
 

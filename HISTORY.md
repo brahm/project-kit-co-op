@@ -9,6 +9,10 @@ skill).
 
 ## Changes in 0.8.0 (unreleased)
 
+* Added: `coop-kit migrate` takes a project of the original Project Kit
+  to the Co-op kit on a branch `kit/migrate`: the kit's files replaced,
+  the new ones added, the records converted, its history kept; the
+  agent finishes it with `update-from-template` (S-078) (#61).
 * Added: `docs/kit.md` has a table of what each agent gets (state, gate,
   sessions, the Second Brain nudge), which the kit's test checks against
   the files it writes (S-033) (#60).

@@ -89,7 +89,7 @@ What the plan means, by case:
 | Detected | What happens |
 | --- | --- |
 | The folder has `docs/kit.md` | An update: see "Updating" below |
-| The folder has the original Project Kit (`Plan: none`) | Nothing: the Co-op kit does not go over it. Tell the maker the project stays on the original (`agent-kit`), and that moving it to the Co-op kit is `coop-kit migrate`, which comes in a later version |
+| The folder has the original Project Kit (`Plan: none`) | Nothing: the Co-op kit does not go over it. Tell the maker the project stays on the original (`agent-kit`), or moves to the Co-op kit with `install.sh migrate`, on a branch of its own; run it only when the maker asks, then follow its last lines |
 | An empty folder | A new project; with git and `gh` signed in, a private GitHub repository too |
 | A folder with files | A project under way: the kit goes on a branch `coop-kit`, without overwriting anything |
 | A folder with files and no git, on the computer | The installer makes it a repository (`git init`) unless the maker says `--no-git` |

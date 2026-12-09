@@ -136,7 +136,10 @@ def kit_update_problems(base, changed):
     if not before or before == after:
         return []
     number = lambda v: tuple(int(x) for x in re.findall(r'\d+', v or '')[:3])
-    if after and number(after) < number(before):
+    template = lambda text: (re.search(r'^\| Template \| (.+?) \|', text or '', re.M) or [None, None])[1]
+    # A migration from the original Project Kit (coop-kit migrate) changes the template: its numbers start again.
+    same_kit = template(git('show', f'{base}:docs/kit.md')) == template(kit.read_text(encoding='utf-8') if kit.exists() else '')
+    if after and same_kit and number(after) < number(before):
         # A merge that took this branch's older kit.md over main's would leave the files and the version apart.
         return [f'the kit goes back from {before} to {after} in docs/kit.md: take the version of the base branch']
     other = sorted(n for n in changed if not (n.startswith(KIT_FOLDERS) or n in KIT_ROOT))

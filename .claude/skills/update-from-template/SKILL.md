@@ -1,6 +1,6 @@
 ---
 name: update-from-template
-description: Use when the owner says the template changed, when a phase closes, or when a lesson of this project is worth taking to the template. Brings the template's newer rules, skills and scripts into the project without losing what was fitted to it, and takes the project's proposed lessons the other way.
+description: Use when the owner says the template changed or asks to finish a migration from the original Project Kit, when a phase closes, or when a lesson of this project is worth taking to the template. Brings the template's newer rules, skills and scripts into the project without losing what was fitted to it, and takes the project's proposed lessons the other way.
 ---
 
 # Keep the project and the template in step
@@ -32,6 +32,15 @@ of the kit it has, and the files that come from the kit.
    rules class, so in a team the people `docs/team.toml` names agree to
    it (`propose-change`), and `check-records.py` refuses it beside other
    work. Each member's next session takes it with `sync-with-main`.
+
+## Finishing a migration from the original kit
+
+`coop-kit migrate` leaves the branch `kit/migrate` with the kit's files
+replaced and lists them. For each one, read `git diff main -- FILE`:
+bring back what the original kit had fitted to the project (rules of
+its technology, checks of `check-all.sh`, a skill's lines), never the
+original's own text. Then run `scripts/check-all.sh` and open one pull
+request with the migration alone, as in step 6.
 
 ## Taking lessons to the template
 

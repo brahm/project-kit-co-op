@@ -25,6 +25,10 @@
 #                                      a team project you cloned (DIR), as a
 #                                      member of its docs/team.toml, without
 #                                      changing a file of the project
+#   install.sh migrate [DIR]           takes a project of the original Project
+#                                      Kit to the Co-op kit, on the branch
+#                                      kit/migrate: the kit's files replaced,
+#                                      the records converted, history kept
 #   install.sh member add|remove|leader|payer LOGIN [DIR]
 #                                      changes the team of the project DIR in
 #                                      docs/team.toml and .github/CODEOWNERS,
@@ -153,7 +157,7 @@ KIT_VERSION=$(sed -nE 's/^\| Kit version \| ([^ ]+) \|$/\1/p' "$TEMPLATE/docs/ki
 usage() { sed -n '2,60p' "$KIT/install.sh"; }
 COMMAND=auto
 case "${1:-}" in
-    new|existing|update|github|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
+    new|existing|update|migrate|github|user|auto|detect|join|-h|--help|help) COMMAND=$1; shift ;;
     member)
         COMMAND=member
         case "${2:-}" in add|remove|leader|payer) ;; *) printf 'install.sh: member needs add, remove, leader or payer\n' >&2; exit 2 ;; esac
@@ -165,7 +169,7 @@ case "$COMMAND" in
     user) exec "$KIT/user-level/install-user.sh" "$@" ;;
 esac
 
-TARGET= PUBLIC=0 GITHUB=1 RULES=1 USER_STEP=ask GH_OWNER= NO_GIT=0 CROSS=ask
+TARGET= PUBLIC=0 GITHUB=1 RULES=1 USER_STEP=ask GH_OWNER= NO_GIT=0 CROSS=ask MIGRATE=0
 INIT_ARGS=() MEMBERS=()
 GIVEN=' '    # the options of init-project.sh given here (no associative array: macOS has bash 3.2)
 while [ $# -gt 0 ]; do
@@ -462,7 +466,7 @@ cmd_existing() {
         [ "$(git -C "$dir" rev-parse --show-toplevel)" = "$dir" ] || die "run it at the root of the repository: $(git -C "$dir" rev-parse --show-toplevel)"
         repo=$(origin_repo "$dir")
     fi
-    refuse_original "$dir"
+    [ "$MIGRATE" = 1 ] || refuse_original "$dir"
     if [ "$GITHUB" = 1 ]; then
         if [ -z "$repo" ]; then
             say 'No GitHub remote "origin" here: the GitHub part is skipped (run install.sh github later).'
@@ -472,12 +476,12 @@ cmd_existing() {
         fi
     fi
 
-    if [ -f "$dir/docs/kit.md" ]; then
+    if [ -f "$dir/docs/kit.md" ] && [ "$MIGRATE" = 0 ]; then
         [ ${#MEMBERS[@]} -eq 0 ] || die "the kit is already in $dir: add a member with coop-kit member add LOGIN"
         say "The kit is already in $dir (docs/kit.md). To take a newer version: install.sh update $dir"
     else
         # A branch of its own, so that the kit arrives by pull request.
-        if [ "$NO_GIT" = 1 ]; then
+        if [ "$NO_GIT" = 1 ] || [ "$MIGRATE" = 1 ]; then
             :
         elif [ -z "$(git -C "$dir" status --porcelain)" ] && git -C "$dir" rev-parse -q --verify HEAD >/dev/null; then
             if git -C "$dir" rev-parse -q --verify refs/heads/coop-kit >/dev/null; then
@@ -498,12 +502,19 @@ cmd_existing() {
         [ -z "$repo" ] || INIT_ARGS+=(--repo "$repo")
         init "$work" || { rm -rf "$work"; die 'init-project.sh failed'; }
 
-        step "Into $dir, without overwriting anything"
-        python3 - "$work" "$dir" <<'PY'
-import json, os, pathlib, shutil, sys
+        if [ "$MIGRATE" = 1 ]; then step "Into $dir, the kit's files in place of the original's"
+        else step "Into $dir, without overwriting anything"; fi
+        MIGRATE=$MIGRATE python3 - "$work" "$dir" <<'PY'
+import json, os, pathlib, re, shutil, sys
 
 src, dst = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
-added, merged, renamed, kept = [], [], [], []
+added, merged, renamed, kept, replaced = [], [], [], [], []
+# A migration from the original Project Kit (S-078) replaces the files that come from the kit
+# (docs/kit.md, "The files that come from the kit"); the project's own pages and records stay.
+KIT_FILE = re.compile(r'(AGENTS|CLAUDE|CONTRIBUTING)\.md|\.(claude|pi|opencode|opencodereview|codex|gemini|cursor)/.*'
+                      r'|scripts/.*|\.github/(workflows|hooks)/.*|docs/(README|engineering|writing-style|kit)\.md'
+                      r'|docs/[^/]+/README\.md')
+migrate = os.environ.get('MIGRATE') == '1'
 BEGIN, END = '<!-- project-kit-co-op: {}, begin -->', '<!-- project-kit-co-op: {}, end -->'
 
 
@@ -593,6 +604,10 @@ for s in walk(src):
         added.append(name)
     elif same(s, d):
         pass
+    elif migrate and KIT_FILE.fullmatch(name) and not os.path.islink(d) and not s.is_dir():
+        os.remove(d)
+        copy(s, d)
+        replaced.append(name)
     elif name == 'AGENTS.md':
         block(d, 'project rules', s.read_text(encoding='utf-8'))
         merged.append(name + ' (the rules of the kit added at its end)')
@@ -619,7 +634,8 @@ for s in walk(src):
     else:
         kept.append(name)
 
-report = [('Added', added), ('Merged', merged), ('Added under another name', renamed),
+report = [('Added', added), ('Replaced (the original kit\'s; what was fitted in it is in git: git diff main -- FILE)', replaced),
+          ('Merged', merged), ('Added under another name', renamed),
           ('Kept yours (the kit has its own version: the agent merges them when it adopts the kit)', kept)]
 for title, items in report:
     if items:
@@ -638,6 +654,20 @@ PY
     fi
     user_step
     if [ "$NO_GIT" = 1 ]; then files_note "$dir"; return; fi
+    if [ "$MIGRATE" = 1 ]; then
+        step 'The records, in the formats of the Co-op kit'
+        (cd "$dir" && python3 scripts/records.py migrate) || die 'records.py migrate stopped: fix what it names, then run it again'
+        cat <<MSG
+
+The project in $dir now has the Co-op kit $KIT_VERSION on the branch kit/migrate,
+not yet committed: see git status. Next: open your coding agent there and say
+"finish the migration to the Co-op kit" (or "termine a migração para o kit Co-op").
+It brings back what the original kit had fitted to the project from the files
+listed as replaced (git diff main -- FILE), makes the checks pass, and opens one
+pull request with the migration alone.
+MSG
+        return
+    fi
     cat <<MSG
 
 The kit is in $dir, not yet committed: see git status.
@@ -646,6 +676,24 @@ Next: open your coding agent there and say "adopt the kit in this project"
 the plan and the decisions from what exists, merges the files listed
 above as kept, makes the checks pass, and opens a pull request.
 MSG
+}
+
+cmd_migrate() {  # S-078: a project of the original Project Kit, on a branch of its own
+    local dir=${TARGET:-.}
+    [ -d "$dir" ] || die "$dir is not a folder"
+    dir=$(cd "$dir" && pwd)
+    [ "$NO_GIT" = 0 ] || die 'migrate needs git: the migration comes as a branch, and the history stays'
+    [ "$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)" = "$dir" ] || die "$dir is not the root of a git repository"
+    original_project "$dir" || die "$dir has no project of the original Project Kit (its docs/kit.md would name another template)"
+    [ -z "$(git -C "$dir" status --porcelain)" ] || die "$dir has changes not committed: commit or stash them first"
+    git -C "$dir" switch -q -c kit/migrate 2>/dev/null || die "the branch kit/migrate already exists in $dir: finish it, or delete it"
+    say 'On the branch kit/migrate.'
+    # The name and the summary the original's rules give, unless given here.
+    local first
+    first=$(sed -n 's/^You are working on \(.*\)$/\1/p' "$dir/AGENTS.md" 2>/dev/null | head -n 1)
+    if [ -n "$first" ] && ! given --name; then INIT_ARGS+=(--name "${first%%,*}"); fi
+    MIGRATE=1 GITHUB=0
+    cmd_existing
 }
 
 cmd_update() {
@@ -843,7 +891,7 @@ detect() {
     case "$STATE" in
         kit) PLAN=(update); return ;;
         original) PLAN=(none)
-                  NOTES+=("the original Project Kit is here: the Co-op kit does not go over it (coop-kit migrate will take it over, in a later version)")
+                  NOTES+=("the original Project Kit is here: the Co-op kit does not go over it; coop-kit migrate takes it over")
                   return ;;
         empty|new-folder) PLAN=(new) ;;
         files) PLAN=(existing) ;;
@@ -944,6 +992,7 @@ cmd_auto() {
         new) cmd_new ;;
         existing) cmd_existing ;;
         update) cmd_update ;;
+    migrate) cmd_migrate ;;
     esac
 }
 
@@ -951,6 +1000,7 @@ case "$COMMAND" in
     new) cmd_new ;;
     existing) cmd_existing ;;
     update) cmd_update ;;
+    migrate) cmd_migrate ;;
     github) cmd_github ;;
     member) cmd_member ;;
     join) cmd_join ;;
