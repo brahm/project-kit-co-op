@@ -34,3 +34,4 @@ S-030	needs_validation	-	Business logic	project-template/scripts	2026-12-08	audi
 S-031	needs_validation	-	Access control	project-template	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #66	e96996156655
 S-032	needs_validation	-	Untrusted code in a privileged workflow	project-template	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #66	7211145ca978
 S-033	needs_validation	-	Untrusted code in a privileged workflow	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #66	3c56bf60a6c8
+S-034	needs_validation	-	Access control	project-template	2026-12-08	audit 2026-12-08	B-052	open	-	e96996156655

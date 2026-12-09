@@ -39,10 +39,9 @@ and the estimate in days (or text, such as "In progress").
 | **S4** Team dashboard | Today view for the team, Distribution view, local dashboard that acts through the git of whoever opened it, pace of the team and load per person | 4 | Done in 1 (estimate 6) |
 | **S5** Contracts and peer review | Versioned contracts, change of a contract, patterns of parallel work, review of another person's PR, cross review in the team, reports per person | 6 | Done in 1 (estimate 4) |
 | **S6** Services, agents and machines | GitLab and Gitea backends and the parity test, Pi and OpenCode, desktop without a terminal, pinned versions, personal files, update of the kit, migration of a project from the original kit, repeated failure of a check treated as a lesson | 10 | Done in 1 (estimate 14); the run on real GitLab and Gitea moved to S7 (B-052) |
-| **S7** Release | The landing page in two languages, an installation a beginner can follow, and release 1.0.0; the pilot and the run on real GitLab and Gitea are left to the community (D-057) | 4 | 13 |
+| **S7** Release | The landing page in two languages, an installation a beginner can follow, and release 1.0.0; the pilot and the run on real GitLab and Gitea are left to the community (D-057) | 4 | Done in 1 (estimate 13) |
 
-**Estimate: about 22 working days**, between 16 and 33, after K0 took 1 day of its 7, S0 2 of its 7, S1 1 of its 7, S2 1 of its 8, S3 1 of its 10, S4 1 of its 6, S5 1 of its 4 and S6 1 of its 14. It is an
-estimate, not a commitment, and each phase corrects it when it ends.
+**Done in 9 working days**, against an estimate of about 22 (between 16 and 33): K0 took 1 day of its 7, S0 2 of its 7, S1 1 of its 7, S2 1 of its 8, S3 1 of its 10, S4 1 of its 6, S5 1 of its 4, S6 1 of its 14 and S7 1 of its 13.
 
 A phase whose name begins with `Security audit` is a milestone that the
 plan judged critical for security; it runs the standard audit of
