@@ -28,6 +28,9 @@ skill).
 * Changed: The pilot and the run on real GitLab and Gitea servers are
   left to the community after 1.0.0; the manuals ask for reports in the
   issues (D-057) (#70).
+* Changed: The picture a shared link of the site shows is the Co-op kit's,
+  in Portuguese and English, made from `assets/social-preview.html`
+  (#71).
 
 ## Changes in 0.8.0 (2026-12-08)
 

@@ -20,7 +20,8 @@ until they choose one with the button in the menu;
 `style.css` and `main.js` the look and the motion; `img/` the bricks and
 screenshots of the presentation, the favicon (made from
 `assets/project-kit-icon.svg`) and `og.png` and `og-en.png`, the picture
-a shared link shows (the English one is `assets/social-preview.png`); `fonts/` Figtree and JetBrains Mono,
+a shared link shows (the English one is also `assets/social-preview.png`,
+and all three are screenshots of `assets/social-preview.html`); `fonts/` Figtree and JetBrains Mono,
 subset to Latin, with their OFL licences.
 
 `tools/build-site.py` fills the `{{placeholders}}` of each page from
