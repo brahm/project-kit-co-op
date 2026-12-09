@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 project-kit-co-op contributors
+SPDX-License-Identifier: MIT
+
+The picture a shared link of the kit shows (1280 x 640): the source of
+site/img/og.png (Portuguese, this page), site/img/og-en.png and
+assets/social-preview.png (English, this page with #en). To make them
+again, open it in a browser at 1280 x 640 and take a screenshot, for
+example with Playwright: page.goto('file://.../social-preview.html#en'),
+page.screenshot({path}).
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Project Kit Co-op · social preview</title>
+<style>
+@font-face { font-family: Figtree; src: url(../site/fonts/Figtree-Bold.woff2) format("woff2"); font-weight: 700; }
+@font-face { font-family: Figtree; src: url(../site/fonts/Figtree-SemiBold.woff2) format("woff2"); font-weight: 600; }
+@font-face { font-family: "JetBrains Mono"; src: url(../site/fonts/JetBrainsMono-Regular.woff2) format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1280px; height: 640px; overflow: hidden; }
+body { position: relative; background: #FFF9E9; color: #0C3B37; font-family: Figtree, sans-serif; }
+.text { position: absolute; left: 80px; top: 0; bottom: 14px; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+.eyebrow { font-size: 22px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #3356A9; margin-bottom: 22px; }
+h1 { font-size: 54px; line-height: 1.12; font-weight: 700; letter-spacing: -.01em; }
+.url { align-self: flex-start; margin-top: 34px; padding: 12px 18px; border-radius: 12px; background: #EFEBDC; font: 22px "JetBrains Mono", monospace; }
+.url b { font-weight: 400; color: #3356A9; }
+.art { position: absolute; right: 70px; top: 96px; width: 470px; }
+.art img { width: 100%; display: block; }
+.coop { margin-top: 18px; text-align: right; padding-right: 6px; font-size: 84px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #0C3B37; }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; }
+.bar span { flex: 1; }
+[data-en] { display: none; }
+:target [data-pt], html.en [data-pt] { display: none; }
+html.en [data-en] { display: revert; }
+</style>
+<script>if (location.hash === '#en') document.documentElement.classList.add('en');</script>
+</head>
+<body>
+<div class="text">
+  <p class="eyebrow"><span data-pt>Feito para times de makers</span><span data-en>Made for teams of makers</span></p>
+  <h1><span data-pt>O ponto de partida para projetos que um time constrói com agentes de código.</span><span data-en>The starting point for projects that a team builds with coding agents.</span></h1>
+  <p class="url">github.com/<b>brahm/project-kit-co-op</b></p>
+</div>
+<div class="art">
+  <img src="project-kit-logo.svg" alt="">
+  <p class="coop">Co-op</p>
+</div>
+<div class="bar"><span style="background:#3356A9"></span><span style="background:#5BCCAB"></span></div>
+</body>
+</html>
