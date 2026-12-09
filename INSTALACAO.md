@@ -369,15 +369,16 @@ como maintainer:
 
 ```sh
 coop-kit gitlab                                   # o token da CI, o da revisão, a main protegida
-scripts/setup-gitlab.sh --ci-project GRUPO/NOME   # um time no plano Free: o arquivo da CI à parte
+scripts/setup-gitlab.sh --ci-project GRUPO/NOME   # um time: o arquivo da CI à parte
 ```
 
 Ele salva o token da CI (um project access token onde o plano tem, ou
-um que você cola) e o da revisão como variáveis mascaradas que só os
-jobs que rodam os scripts do branch de destino veem, protege a `main` e
-agenda o painel. No Free, o GitLab não exige aprovação: o job
-`Agreement` segura o merge, e um merge request poderia editar o próprio
-arquivo da CI se ele não ficar num projeto que só o líder muda. Os
+um que você cola) e o da revisão como variáveis mascaradas dos jobs que
+rodam os scripts do branch de destino, protege a `main` e agenda o
+painel. Um merge request roda o próprio arquivo da CI, que poderia ler
+essas variáveis, a não ser que o arquivo fique num projeto que só o
+líder muda: num time, deixe lá. No Free, o GitLab não exige aprovação e
+o job `Agreement` segura o merge. Os
 detalhes estão em `docs/kit.md`, "GitLab".
 
 ## A parte do Gitea

@@ -551,8 +551,9 @@ def _gitlab_has_secret(repo, name):
 
 def _gitlab_set_secret(repo, name, value):
     # Masked, so that a job's log hides it, and only for the jobs of the environment coop-kit,
-    # which run the base branch's scripts: a job that runs a merge request's code never has
-    # it. Not protected, since the merge request pipelines that review need it.
+    # which run the base branch's scripts. Not protected, since the merge request pipelines
+    # that review need it; so a merge request that runs its own .gitlab-ci.yml can read it,
+    # which the CI file kept in another project prevents (gitlab_ci_project).
     body = {'value': value, 'masked': True, 'protected': False, 'environment_scope': GITLAB_SCOPE}
     if _gitlab_has_secret(repo, name):
         _gl(f'{_gl_project(repo)}/variables/{urllib.parse.quote(name)}?filter[environment_scope]={GITLAB_SCOPE}',
@@ -596,7 +597,7 @@ def _gitlab_protect(repo, name, checks, approvals_needed=0, team=False):
         except ForgeError as e:
             notes.append(f'approvals not required by GitLab ({e}): the Agreement job holds the merge')
     try:
-        _gl_protect_branch(repo, 'kit-data', 40, 0)      # only the CI's maintainer token pushes it
+        _gl_protect_branch(repo, 'kit-data', 30, 0)      # the CI's token pushes it, with the Developer role
     except ForgeError as e:
         notes.append(f'kit-data not protected: {e}')
     return '; '.join([action, *notes])
@@ -607,12 +608,13 @@ def _gitlab_protect(repo, name, checks, approvals_needed=0, team=False):
 
 def gitlab_ci_token(repo, token=None):
     """Saves the token the CI posts and records with as COOP_KIT_TOKEN: TOKEN, of an account the
-    leader chose, or else a new project access token (Maintainer, a year), which GitLab.com gives
+    leader chose, or else a new project access token (Developer, a year, so that it cannot change the
+    project's settings nor its protection), which GitLab.com gives
     only on a paid plan. The login of the token's account; the token never leaves memory."""
     if token is None:
         expires = (datetime.date.today() + datetime.timedelta(days=364)).isoformat()
         made = _gl(f'{_gl_project(repo)}/access_tokens', 'POST', {
-            'name': 'coop-kit CI', 'scopes': ['api', 'write_repository'], 'access_level': 40, 'expires_at': expires})
+            'name': 'coop-kit CI', 'scopes': ['api', 'write_repository'], 'access_level': 30, 'expires_at': expires})
         token, login = made['token'], _gl(f'users/{int(made["user_id"])}')['username']
     else:
         login = json.loads(_run(['api', 'user'], cli='glab', env={'GITLAB_TOKEN': token}))['username']

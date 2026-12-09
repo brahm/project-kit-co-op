@@ -210,15 +210,17 @@ host, or when `docs/team.toml` says `service = "gitlab"`.
    CI, and says the line `ci_account = "LOGIN"` to add to
    `docs/team.toml`: the scripts trust the comments of that account.
 2. `CLAUDE_CODE_OAUTH_TOKEN` for the review, as on GitHub. Both are
-   masked variables of the environment `coop-kit`: only the jobs that
-   declare it get them, and each runs the target branch's scripts.
+   masked variables of the environment `coop-kit`, whose jobs run the
+   target branch's scripts. A merge request that runs its own CI file can
+   declare that environment and read them, so step 4 matters as soon as
+   anyone but you opens merge requests.
 3. `main` protected (no push), "pipelines must succeed" and "all threads
    resolved"; in a team, merges only up to date with `main`, and one
    approval where the plan has approval rules. On Free, GitLab requires
    no approval and the `Agreement` job holds the merge.
 4. `--ci-project GROUP/NAME`: a merge request runs its own copy of
-   `.gitlab-ci.yml`, and on Free no code owner stops it from changing
-   it. In a team, keep the CI file in a project only the leader can
+   `.gitlab-ci.yml`, and a code owner only stops its merge, after the
+   pipeline ran with the secrets. In a team, keep the CI file in a project only the leader can
    change: the script copies it there and points the project's CI at it.
    Change that copy when `.gitlab-ci.yml` changes.
 5. The weekday pipeline that publishes the dashboard.

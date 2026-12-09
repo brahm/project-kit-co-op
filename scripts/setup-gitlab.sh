@@ -77,7 +77,8 @@ ci_token_step() {
     fi
     say "GitLab gave no project access token ($out)."
     say '  On GitLab.com they need a paid plan. The CI can use the token of an account instead: an account'
-    say '  made for the CI is best, since its comments are the ones the scripts trust; yours works too.'
+    say '  made for the CI, with the Developer role in this project and no other, whose comments are'
+    say '  the ones the scripts trust. Not yours: a pipeline could then do anything you can.'
     say '  Make a personal access token of it with the scopes api and write_repository.'
     local token=${COOP_KIT_TOKEN:-}
     if [ -z "$token" ] && interactive; then
@@ -130,8 +131,9 @@ keeper_step() {
     if [ -z "$KEEPER" ]; then
         if [ "$(python3 -I -c 'import pathlib, sys; sys.path.insert(0, sys.argv[1]); import team
 print(len(team.load(pathlib.Path(sys.argv[2]))["member"]))' "$HERE" "$PWD/docs/team.toml" 2>/dev/null || echo 1)" -ge 2 ]; then
-            say 'Note: a merge request runs its own .gitlab-ci.yml. On the Free plan, keep it in a project only the'
-            say '  leader changes: run this script again with --ci-project GROUP/NAME (docs/kit.md, "GitLab").'
+            say 'Note: a merge request runs its own .gitlab-ci.yml, which can read COOP_KIT_TOKEN and the Claude'
+            say '  token. Keep it in a project only the leader changes: run this script again with'
+            say '  --ci-project GROUP/NAME (docs/kit.md, "GitLab").'
         fi
         return
     fi

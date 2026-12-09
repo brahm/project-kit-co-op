@@ -33,6 +33,197 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-08: forge.py talks to GitLab and Gitea (S-054, S-055, #62)
+
+- `scripts/forge.py` picks the service by `service` in `docs/team.toml`,
+  else by the host of the remote (D-054), and `forge.py service` says
+  which. Every operation the other scripts import has a GitLab version,
+  through `glab api`, and a Gitea version, through the REST API with
+  `GITEA_TOKEN`. No other script changed: they still call `forge.NAME`.
+- On GitLab the secrets are masked variables of the environment
+  `coop-kit`, so that only the jobs that declare it, which run the base
+  branch's scripts, see them. Approval rules need a paid plan; on Free,
+  `protect` says so and the Agreement job holds the merge.
+- `team.py check` refuses an unknown `service`. `mise.toml` pins `glab`.
+- `tools/test-services.py` runs every operation on a fake `glab` and a
+  fake Gitea server, and `tools/test-kit.sh` runs it.
+- Left undone, for the next pull requests of S6: `.gitlab-ci.yml` and
+  `setup-gitlab.sh` (rest of S-054), the Gitea workflows and
+  `setup-gitea.sh` (rest of S-055), and the parity test (S-056). Their
+  rows stay Missing until then.
+
+### 2026-12-08: the parity of the services (S-056, #65)
+
+- `docs/parity.md` lists seven guarantees (no push to `main`, the checks
+  and the agreement hold the merge, a pull request cannot change its own
+  checks, the review comments, the record on `kit-data`, the dashboard
+  published) with how each service is meant to give it.
+- `tools/parity.py PROJECT [--write]` reads them on a clone of a real
+  project, through that project's `forge.py` and only reading, and
+  writes the service's column with the day. `tools/test-kit.sh` checks
+  that it writes only that column.
+- Left undone: the run on real projects needs the owner's GitLab project
+  and Gitea server. It is B-052, still in S6, and decides whether Gitea
+  stays (D-020).
+
+### 2026-12-08: from the original Project Kit to the Co-op kit (S-078, #61)
+
+- `install.sh migrate [DIR]` (`coop-kit migrate`) stops unless the
+  folder is the root of a git repository with the original Project Kit
+  and nothing uncommitted. It makes the branch `kit/migrate`, replaces
+  the files that come from the kit (the rules, the skills, `scripts/`,
+  the workflows and hooks, the kit's pages of `docs`), adds the new
+  ones such as `docs/team.toml`, and runs `records.py migrate`. The
+  project's own pages, records and history stay.
+- What the original kit had fitted to the project is not merged by the
+  script, which cannot tell it from the original's text: the installer
+  lists the replaced files, and `update-from-template` gained the
+  section that brings the fitted lines back from `git diff main`.
+- `check-records.py` does not take a migration, whose template changes,
+  for a version that goes back.
+- The manuals (INSTALL.md, INSTALACAO.md, INSTALL-AGENT.md), README.md
+  and LEIA-ME.md describe it. The row asked for a check by migrating
+  this repository; this repository converted its records with
+  `records.py migrate` in S1 and is not on the original kit any more, so
+  the check is `tools/test-kit.sh` on a project in the original's
+  formats.
+- Nothing was left undone.
+
+### 2026-12-08: the versions of a machine and the files of a person (S-030, S-031, #58)
+
+- `mise.toml` in the template pins Python 3.12, `gh` 2.89.0, Node 22
+  and `ocr` 1.14.6, the versions the workflows use. The optional
+  `.devcontainer/devcontainer.json` has the same. `tools/test-kit.sh`
+  fails when the workflows, `mise.toml` and the container disagree.
+  mise was chosen over `.tool-versions` alone because only mise
+  installs an npm package such as `ocr`; mise also reads
+  `.tool-versions`.
+- `AGENTS.md` tells every agent to read `AGENTS.local.md` when it
+  exists: personal, ignored by git, never against the rules. The
+  template's `.gitignore` ignores it, and `check-records.py` refuses a
+  commit of it or of `.claude/settings.local.json`. The not-started
+  section was shortened to keep `AGENTS.md` under 12000 bytes.
+- Nothing was left undone.
+
+### 2026-12-08: the update of the kit and the failure that repeats (S-032, S-061, B-020, #59)
+
+- `update-from-template` ends with one pull request alone, on a branch
+  `kit/X`. `docs/kit.md`, `mise.toml` and `.devcontainer/` are now of
+  the rules class, so in a team the people of `docs/team.toml` agree to
+  the update. `check-records.py` refuses a pull request that moves the
+  kit version beside a file outside the kit's folders and records.
+- The record job of `checks.yml` runs `forge.py failures` on the merge
+  commit and keeps a row per failed check, with the agent, in
+  `failures.tsv` on `kit-data`. `status.py` names a check that failed in
+  three pull requests of one agent in 30 days and calls
+  `capture-lesson`, whose step 2 now says how to read those failures.
+  D-053, assumed: every check counts, and only merged pull requests.
+- B-020: `setup-github.sh` stops on a project without `docs/team.toml`
+  or `scripts/forge.py` and asks for the update of its kit.
+- Nothing was left undone.
+
+### 2026-12-08: the GitLab CI and its setup (S-054, #63)
+
+- `project-template/.gitlab-ci.yml` runs the jobs of the GitHub
+  workflows on GitLab: `Checks`, `Agreement`, `Review` (the Claude Code
+  CLI, read-only), `record` on `kit-data` with the agreement's notice,
+  and `pages`. The jobs with secrets declare the environment `coop-kit`
+  and run the target branch's scripts from a worktree; `glab` is
+  checked against its checksum.
+- `scripts/setup-gitlab.sh` and `coop-kit gitlab`: the CI's token (a
+  project access token, or an account's on Free with `ci_account`), the
+  review's token through `review-token.sh`, now shared with
+  `setup-github.sh`, the protection of `main` and `kit-data`, the CI
+  file kept in another project with `--ci-project`, and the dashboard's
+  schedule (D-055).
+- The review's prompt and schema moved from `review.yml` to
+  `.opencodereview/prompt.md` and `schema.json`, which every service
+  reads from the base branch; `tools/build-kit.py` makes the kit's own
+  copies.
+- `.gitlab-ci.yml` counts as a rule for the agreement and as a file of
+  the kit for an update.
+- Checked on a fake `glab` (`tools/test-services.py`) and by
+  `tools/test-kit.sh`; a real GitLab project is S-056, with the owner.
+- Nothing was left undone of S-054 but that real check.
+
+### 2026-12-08: Gitea Actions and its setup (S-055, #64)
+
+- `project-template/.gitea/workflows`: `Checks` (with the record on
+  `kit-data` and the agreement's notice after a merge), `Agreement` and
+  `Review` on `pull_request_target`, and `Dashboard`, kept as an
+  artifact of the run (D-056).
+- `scripts/review-ci.sh` holds the review outside GitHub: the base
+  branch's rules, prompt, schema and scripts, npm run away from the
+  checkout and without secrets, the Claude Code CLI read-only without the
+  CI's tokens, and one comment through `forge.py`. The GitLab job of #63
+  now runs it instead of its own copy.
+- `scripts/setup-gitea.sh` and `coop-kit gitea` save the review's secret
+  and protect `main` and `kit-data` through the API.
+- `.gitea/` is a rule for the agreement and a folder of the kit for an
+  update. The manuals, README, LEIA-ME and `docs/kit.md` ("Gitea")
+  describe it.
+- Checked on a fake Gitea server (`tools/test-services.py`, the setup and
+  the review with a fake `claude`) and by `tools/test-kit.sh`; a real
+  Gitea is S-056.
+
+### 2026-12-08: the close of phase S6 (#66)
+
+**Done.** The ponytail audit of S6 ([2026-12-08-s6](audits/2026-12-08-s6.md))
+found four low points and no fix owed. The quick security audit of the S6
+changes, with a hunter, a verifier and a critic as separate agents, left six
+records that need validation (S-028 to S-033). Three were fixed here: the
+review of GitLab and Gitea no longer loads the hooks of the merge request's
+Claude settings nor writes through links in `.review`, and a base without the
+review's scripts is not reviewed; the GitLab docs stop saying that a merge
+request's code never runs beside a secret. The CI's GitLab token is a
+Developer, the Gitea checks have least permissions, and the review's model
+setup runs without the tokens. Lesson L-007 records the cause and its guard.
+S6 is done in 1 day of its 14; kit 0.8.0.
+
+**Decisions.** The owner moved B-052, the run of `tools/parity.py` on real
+GitLab and Gitea projects, to the pilot of S7. S-056 moves with it.
+
+**Left undone.** B-053 (S7): the three Gitea records (S-028 to S-030) and the
+surfaces the critic deferred need real servers, in the pilot.
+
+### 2026-12-08: S6 starts with the backlog of S5 (B-049 to B-051, #57)
+
+- S6 is in progress. Its order: the backlog, the machines (S-030,
+  S-031), the update of the kit (S-032, with B-020) and the repeated
+  failure as a lesson (S-061), the agents (S-051, S-053, S-033), the
+  migration (S-078), then GitLab (S-054), Gitea (S-055) and the parity
+  test (S-056), which needs real accounts and comes last.
+- B-051 (S-027): the fingerprint joins, for each hunk, its heading and
+  how many lines below it the hunk starts. A line moved within one
+  function is a new change; a merge of main that moves the whole
+  function is not. The review workflow now takes the fingerprint from
+  the base branch's `review.py print`, so the CI and the local ledger
+  share one implementation. Every fingerprint changes once.
+- B-050: `team.py give-back` and `suggest --propose` refuse while a pull
+  request from the same branch prefix is open.
+- B-049: the Pages build restores `.git/coop-kit` from the Actions cache
+  and saves it after each build; only runs on main write it.
+- Nothing was left undone.
+
+### 2026-12-08: what each agent gets (S-033, S-051, S-053, #60)
+
+- `docs/kit.md` gains the table "What each agent gets": for Claude
+  Code, Codex, Gemini CLI, Cursor, Copilot, Pi and OpenCode, whether it
+  gets the state, the gate, its sessions on the dashboard and the
+  Second Brain nudge. `tools/test-kit.sh` reads the table and checks
+  each cell against the files `init-project.sh` writes.
+- Pi's extension and OpenCode's plugin already ran `status.py` whole,
+  so they show the team's lines with no change of their own; the test
+  now runs them in a project of two people and compares their state
+  with `status.py`'s.
+- `desktop/project-instructions.md` gives a member of a team its role:
+  in rule 3, a change of the owner's part is a proposal written as the
+  text of a pull request, and the approval stays with the person on the
+  service. The kit's test keeps those lines.
+- `check-records.py` also refuses a kit version that goes back, which a
+  merge that took a branch's older `docs/kit.md` would leave.
+- Nothing was left undone.
+
 ### 2026-12-08: peer review and whoever asked (S-027, S-028, S-052, #54)
 
 - The skill `review-peer-change` reads another member's pull request in

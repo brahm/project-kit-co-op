@@ -169,6 +169,7 @@ done
     || fail 'a refused init-project.sh changed files'
 
 step 'init-project.sh fills everything without asking'
+MADE=$(date +%F)   # the day init-project.sh writes, if the run crosses midnight
 git init -q -b main
 git remote add origin https://github.com/ana/acme.git
 ./init-project.sh --summary 'a tool that tests the kit' --owner Ana --owner-lang 'Brazilian Portuguese' \
@@ -852,6 +853,7 @@ assert ci['Agreement']['script'][0].startswith('cd /tmp/base') and 'python3 -I s
 assert ci['Review']['script'][0].startswith('script=/tmp/base/scripts/review-ci.sh')
 # review-ci.sh, the review of GitLab and Gitea: the base's files, a read-only model without the CI's tokens.
 review = open('scripts/review-ci.sh').read()
+assert '--setting-sources user' in review and 'rm -rf .review' in review
 assert 'cp "$BASE_TREE/$f"' in review and "--allowedTools 'Read(./**),Grep,Glob'" in review and 'Read(./.git/**)' in review
 assert not re.search(r'python3 (?!-I)', review), 'the review runs Python that imports from the checkout'
 # S-055: on Gitea the agreement and the review run from the base branch's workflow files.
@@ -982,7 +984,7 @@ must_fail 'an unknown service' 'is not github, gitlab or gitea' python3 scripts/
 cp "$WORK/team.toml" docs/team.toml
 
 step 'The Second Brain: notes are found, kept well formed and asked for'
-has "$(cat docs/brain/glossary.md)" "Updated: $(date +%F)"
+has "$(cat docs/brain/glossary.md)" "Updated: $MADE"
 has "$(python3 scripts/status.py)" 'Second Brain: 1 note in docs/brain'
 has "$(python3 scripts/brain.py find owner)" 'docs/brain/glossary.md: Glossary.'
 has "$(python3 scripts/brain.py find owner confirms)" 'docs/decisions.md:'

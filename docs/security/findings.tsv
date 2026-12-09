@@ -28,3 +28,9 @@ S-024	needs_validation	-	Cache, artifact, and workspace trust mixing	project-tem
 S-025	needs_validation	-	Indirect injection through retrieved or ingested content	project-template/.claude/skills/review-peer-change	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #56	91a80d671f14
 S-026	needs_validation	-	Untrusted code in a privileged workflow	project-template/.claude/skills/review-peer-change	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #56	b353550e11cd
 S-027	needs_validation	-	Cache, artifact, and workspace trust mixing	project-template/.github/workflows	2026-12-08	audit 2026-12-08	B-051	fixed	2026-12-08 #57	e8e717114def
+S-028	needs_validation	-	Business logic	project-template/.gitea/workflows	2026-12-08	audit 2026-12-08	B-053	open	-	1dedf927285a
+S-029	needs_validation	-	Cache, artifact, and workspace trust mixing	project-template/.gitea/workflows	2026-12-08	audit 2026-12-08	B-053	open	-	1e5bd0d68df8
+S-030	needs_validation	-	Business logic	project-template/scripts	2026-12-08	audit 2026-12-08	B-053	open	-	f3d9da423d18
+S-031	needs_validation	-	Access control	project-template	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #66	e96996156655
+S-032	needs_validation	-	Untrusted code in a privileged workflow	project-template	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #66	7211145ca978
+S-033	needs_validation	-	Untrusted code in a privileged workflow	project-template/scripts	2026-12-08	audit 2026-12-08	-	fixed	2026-12-08 #66	3c56bf60a6c8

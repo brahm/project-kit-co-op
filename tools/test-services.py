@@ -202,9 +202,17 @@ same(json.loads(calls(fake)[-1][2]), {'value': 'sk-ant-oat01-secret', 'masked': 
 out = forge.protect(repo, 'coop-kit: main', ['rules'], approvals_needed=1, team=True)
 same(out.startswith('updated; approvals not required by GitLab'), True, f'GitLab: protect on Free says so ({out})')
 pushed = [json.loads(c[2]) for c in calls(fake) if c[:2] == ['POST', f'{P}/protected_branches']]
-same([(b['name'], b['push_access_level']) for b in pushed], [('main', 0), ('kit-data', 40)], 'GitLab: protected branches')
+same([(b['name'], b['push_access_level']) for b in pushed], [('main', 0), ('kit-data', 30)], 'GitLab: protected branches')
 same(json.loads(next(c[2] for c in calls(fake) if c[:2] == ['PUT', P]))['merge_method'], 'rebase_merge',
      'GitLab: a team merges only up to date')
+# On a paid plan the CI's token is a project access token with the Developer role, so that a
+# pipeline holding it cannot change the protection.
+seen, real = [], (forge._gl, forge._gitlab_set_secret)
+forge._gl = lambda path, method='GET', body=None: seen.append(body) or (
+    {'token': 'glpat-x', 'user_id': 9} if path.endswith('/access_tokens') else {'username': 'project_7_bot'})
+forge._gitlab_set_secret = lambda *a: None
+same((forge.gitlab_ci_token(repo), seen[0]['access_level']), ('project_7_bot', 30), 'GitLab: the CI token is a Developer')
+forge._gl, forge._gitlab_set_secret = real
 # ci_account of team.toml names the CI's account where the plan gives no project bot.
 (pathlib.Path('docs') / 'team.toml').write_text('leader = "ana"\nci_account = "project_7_bot_fake"\n')
 forge = load()
@@ -375,7 +383,13 @@ git('update-ref', 'refs/remotes/origin/main', 'HEAD')
 git('worktree', 'add', '-q', '--detach', str(WORK / 'review-base'), 'origin/main')
 git('checkout', '-qb', 'item/s-001')
 pathlib.Path('app.py').write_text('print("hello")\n')
-git('add', 'app.py')
+# A pull request that commits .review as links out of the checkout: no write may follow them.
+outside = WORK / 'outside.txt'
+outside.write_text('kept\n')
+pathlib.Path('.review').mkdir()
+for name in ('commits.txt', 'change.diff', 'plan.json'):
+    (pathlib.Path('.review') / name).symlink_to(outside)
+git('add', '-f', 'app.py', '.review')
 git('commit', '-qm', 'Add the app')
 fakes = WORK / 'claude-bin'
 fakes.mkdir()
@@ -386,6 +400,8 @@ args = ' '.join(sys.argv[1:])
 assert "Read(./**),Grep,Glob" in args and 'Read(./.git/**)' in args and '--json-schema' in args, args
 leaked = [v for v in ('GITEA_TOKEN', 'GITLAB_TOKEN', 'COOP_KIT_TOKEN', 'CI_JOB_TOKEN') if v in os.environ]
 assert not leaked, leaked
+# Only the user's settings, from an empty home: no hook of the checkout runs.
+assert '--setting-sources user' in args and os.listdir(os.environ['HOME']) == [], args
 prompt = sys.stdin.read()
 assert 'pull request #5 of ana/demo' in prompt, prompt[:200]
 plan = json.load(open('.review/plan.json'))
@@ -405,5 +421,6 @@ same(done.returncode, 0, f'review-ci.sh: {done.stdout}{done.stderr}')
 posted = [json.loads(b)['body'] for m, p, b in log[before:] if (m, p) == ('POST', f'{R}/issues/5/comments')]
 same(len(posted) == 1 and posted[0].startswith('<!-- automatic-review -->\n'), True, f'review-ci.sh posts one review: {posted}')
 same('sk-ant' in posted[0], False, 'review-ci.sh: a secret in the comment')
+same(outside.read_text(), 'kept\n', 'review-ci.sh: a link committed in .review was followed')
 server.shutdown()
 print('ok: review-ci.sh')

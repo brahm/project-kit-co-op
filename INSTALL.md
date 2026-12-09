@@ -361,15 +361,16 @@ automatic review and the dashboard. At the root of the project, with
 
 ```sh
 coop-kit gitlab                                   # the CI's token, the review's, main protected
-scripts/setup-gitlab.sh --ci-project GROUP/NAME   # a team on the Free plan: the CI file kept apart
+scripts/setup-gitlab.sh --ci-project GROUP/NAME   # a team: the CI file kept apart
 ```
 
 It saves the CI's token (a project access token where the plan has
-them, else one you paste) and the review's as masked variables that only
-the jobs running the target branch's scripts see, protects `main`, and
-schedules the dashboard. On Free, GitLab requires no approval: the
-`Agreement` job holds the merge, and a merge request could edit its own
-CI file unless it is kept in a project only the leader changes. The
+them, else one you paste) and the review's as masked variables of the
+jobs that run the target branch's scripts, protects `main`, and
+schedules the dashboard. A merge request runs its own CI file, which
+could read those variables, unless the file is kept in a project only
+the leader changes: in a team, keep it there. On Free, GitLab requires
+no approval and the `Agreement` job holds the merge. The
 details are in `docs/kit.md`, "GitLab".
 
 ## The Gitea part
