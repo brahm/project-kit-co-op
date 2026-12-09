@@ -6,7 +6,9 @@ kit's test checks every operation on fakes of GitLab and Gitea
 Each cell says whether the guarantee holds, by which means, and the day
 it was last checked; `tools/parity.py PROJECT --write`, run by the owner
 in a clone of a project of that service, writes its column. Until then a
-cell says how the kit means it to hold.
+cell says how the kit means it to hold. The columns of GitLab and Gitea are left to the
+community after 1.0.0 (D-057): a report in the [issues](https://github.com/brahm/project-kit-co-op/issues), with the
+output of `tools/parity.py`, fills them.
 
 | Guarantee | GitHub | GitLab | Gitea |
 | --- | --- | --- | --- |
