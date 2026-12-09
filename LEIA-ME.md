@@ -1,9 +1,20 @@
-# Project Kit Co-op
+<p align="center">
+  <img src="assets/project-kit-logo.svg" width="420" alt="Logo do Project Kit: um bloco de montar azul escrito Project, apoiado num bloco verde escrito Kit">
+</p>
 
-[English](README.md) ·
-[Manual de instalação](INSTALACAO.md) ·
-[Guias](https://brahm.github.io/project-kit-co-op/guias/) ·
-[Histórico](HISTORY.md)
+<p align="center">
+  <strong>O ponto de partida para projetos que um time constrói com agentes de código, até os totalmente vibe codados.</strong><br>
+  Rigor e automação para makers, sem impor um método.
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="INSTALACAO.md">Manual de instalação</a> ·
+  <a href="https://brahm.github.io/project-kit-co-op/guias/">Guias</a> ·
+  <a href="HISTORY.md">Histórico</a>
+</p>
+
+# Project Kit Co-op
 
 O Project Kit Co-op é o Project Kit para um time: várias pessoas,
 máquinas e agentes de código trabalhando no mesmo repositório. Ele é
@@ -43,13 +54,19 @@ e português do Brasil).
 
 ## Para quem é
 
+Para makers que constroem juntos: rigor e automação, sem ser opinativo.
+O objetivo é ser o ponto de partida de projetos que várias pessoas
+constroem com os seus agentes, ou vibe codam por inteiro, com rigor e
+automações que garantem qualidade e manutenção simples, para que
+cheguem ao resultado mais cedo. O como programar fica com o agente; o
+kit cuida do que não pode ser esquecido.
+
 | Maker | O que o kit entrega |
 | --- | --- |
-| **Hobbistas que não programam** | Você descreve o que quer com as suas palavras. O kit pergunta o que precisa, decide o que ficou em aberto e avisa o que assumiu. |
-| **Devs solo** | O processo de um time, sem montar nada: revisão, auditoria, registros e painel. |
-| **Planos Claude Pro e Max** | Tudo roda na sua assinatura, com o `claude setup-token`. Nenhuma chave de API. |
-| **Outros planos e modelos** | Os planos do ChatGPT (Codex) e do Copilot, os planos de programação de outros fornecedores ou um modelo no seu computador, com o que cada um deixa de fora dito de antemão ([Outros modelos](#outros-modelos-e-ia-local)). |
-| **Times de até oito pessoas** | Um repositório dividido entre colaboradores que começam juntos ou entram com o tempo, em máquinas diferentes, cada um com o agente que preferir. |
+| **Hobbistas que não programam** | Descrevem o que querem com as suas palavras. O kit pergunta, decide o que ficou em aberto e avisa. |
+| **Devs solo** | Ganham o processo de um time sem montar nada: revisão, auditoria, registros e painel. |
+| **Times de até oito pessoas** | Um repositório dividido entre pessoas que começam juntas ou entram com o tempo, em máquinas diferentes, cada uma na sua conta e com o agente que preferir. Quem trabalha sozinho fica melhor com o [Project Kit original](https://github.com/brahm/project-kit) ([abaixo](#quando-o-original-é-a-melhor-escolha)). |
+| **Na assinatura que você já tem** | Claude Pro ou Max (Claude Code), ChatGPT Plus ou Pro ([Codex](https://learn.chatgpt.com/docs/pricing)) e GitHub Copilot Pro ou Pro+ ([Copilot CLI](https://docs.github.com/en/copilot/get-started/plans)): o agente entra com o login do plano. Nenhuma chave de API; a revisão no CI usa o Claude, com `claude setup-token`. Também roda no OpenRouter, DeepSeek, GLM, Kimi, MiniMax ou num modelo local ([veja o que muda](#outros-modelos-e-ia-local)). |
 
 ## Quando o original é a melhor escolha
 
@@ -143,7 +160,7 @@ os comandos para copiar e uma ilustração de cada tela, e o
 | `install.sh`, `INSTALL-AGENT.md` | O instalador, que descobre onde está rodando e instala de acordo, e o procedimento que um agente segue para rodá-lo a partir de um prompt: um projeto novo com o repositório no GitHub e a revisão automática, o kit num projeto em andamento, as atualizações ([INSTALACAO.md](INSTALACAO.md)) | O seu computador, cada projeto |
 | `desktop/` | Texto para colar nas instruções de um Projeto do Claude ou do ChatGPT, e cada skill em .zip para enviar ao Claude | Apps de conversa, sem repositório |
 | `tools/`, `AGENTS.md`, `HISTORY.md` | Para trabalhar no próprio kit: as regras, o script que refaz os .zip, o teste que cria um projeto a partir do modelo e as versões do kit | Quem altera o kit |
-| `site/` | A página e os guias do kit, em português do Brasil e em inglês, com tema claro e escuro | Publicada no lançamento |
+| `site/` | A página e os guias do kit, em português do Brasil e em inglês, com tema claro e escuro | Publicada a partir da `main`, no GitHub Pages |
 
 ## Como ele funciona
 
@@ -522,7 +539,13 @@ cada pessoa trabalha no seu clone, na sua conta e com o seu agente.
    `python3 scripts/dashboard.py --serve` também pega, devolve, distribui
    e aprova pelo git daquela pessoa.
 6. **Onde.** GitHub, GitLab e Gitea, com o que cada um garante em
-   [docs/parity.md](docs/parity.md).
+   [docs/parity.md](docs/parity.md). Um projeto do kit original passa
+   para ele com `coop-kit migrate`, com a história mantida.
+
+Os registros nunca dão conflito no merge: cada pull request escreve os
+próprios arquivos, e um driver de merge junta as tabelas pelo id. O
+[guia de um time](https://brahm.github.io/project-kit-co-op/guias/#team)
+mostra o passo a passo.
 
 ## Uso
 

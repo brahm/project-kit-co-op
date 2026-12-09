@@ -99,7 +99,7 @@ ul, ol { padding: 0; margin: 0; list-style: none; }
 .nav { position: sticky; top: 0; z-index: 50; background: var(--nav-bg); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); transition: box-shadow .3s; }
 .nav.is-scrolled { box-shadow: 0 1px 0 var(--line), 0 6px 20px rgb(12 59 55 / .06); }
 .nav__inner { display: flex; align-items: center; gap: 24px; height: 64px; }
-.nav__brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; font-size: 1.08rem; }
+.nav__brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 700; color: var(--text); text-decoration: none; font-size: 1.08rem; }
 .nav nav { margin-left: auto; }
 .nav__links { display: flex; gap: 22px; }
 .nav__links a { color: var(--text); text-decoration: none; font-weight: 600; font-size: .95rem; }
@@ -118,7 +118,12 @@ ul, ol { padding: 0; margin: 0; list-style: none; }
 /* Hero */
 .hero { padding: clamp(40px, 7vw, 96px) 0 clamp(48px, 7vw, 88px); }
 .hero__grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
-.hero h1 { font-size: clamp(2.8rem, 1.6rem + 5vw, 4.6rem); margin-bottom: .25em; }
+.hero__text { container-type: inline-size; }
+/* The name stays on one line: "Project Kit Co-op" is about 7.9em wide,
+   so the size follows the column; .nowrap keeps the hyphen of "Co-op"
+   from breaking where container units are not supported. */
+.hero h1 { font-size: clamp(2.8rem, 1.6rem + 5vw, 4.6rem); font-size: min(4.6rem, 12.4cqi); margin-bottom: .25em; }
+.nowrap { white-space: nowrap; }
 .hero__lead { font-size: clamp(1.15rem, 1rem + .6vw, 1.45rem); max-width: 30ch; }
 .hero__meta { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 26px 0 22px; }
 .hero__ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
@@ -408,6 +413,7 @@ ul, ol { padding: 0; margin: 0; list-style: none; }
 .footer__grid { display: flex; justify-content: flex-start; }
 .footer__brand { display: flex; gap: 16px; align-items: center; }
 .footer__brand img { flex: none; width: 48px; }
+.footer__brand strong { white-space: nowrap; }
 .footer__brand p { margin: .15em 0 0; color: var(--muted); }
 .footer__lang { font-weight: 600; }
 .footer__brand { align-items: flex-start; }
