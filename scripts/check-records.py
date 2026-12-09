@@ -51,7 +51,7 @@ ROOT = dk.ROOT
 HISTORY = 'HISTORY.md'
 # What an update of the kit may change (docs/kit.md, "The files that come from the kit"), the records
 # included: anything else is the project's own work.
-KIT_FOLDERS = ('.claude/', '.github/', '.pi/', '.opencode/', '.codex/', '.gemini/', '.cursor/', '.agents/',
+KIT_FOLDERS = ('.claude/', '.github/', '.gitea/', '.pi/', '.opencode/', '.codex/', '.gemini/', '.cursor/', '.agents/',
                '.opencodereview/', '.devcontainer/', 'scripts/', 'docs/', 'changes/', 'LICENSES/')
 KIT_ROOT = {'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'CONTRIBUTING.md', HISTORY, 'REUSE.toml', '.gitignore',
             '.gitattributes', 'mise.toml', '.gitlab-ci.yml'}

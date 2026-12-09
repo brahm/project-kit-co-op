@@ -1,0 +1,52 @@
+# The progress dashboard on Gitea Actions (S-055). Gitea has no Pages: the
+# page is kept as the artifact "dashboard" of each run, after each change
+# of its sources on main and each weekday morning. A team that publishes it
+# on a host of its own adds the step here and names the address in
+# docs/dashboard/README.md.
+name: Dashboard
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/goals.md
+      - docs/inventory/**
+      - docs/roadmap.md
+      - docs/backlog/**
+      - docs/decisions.md
+      - docs/decisions/**
+      - docs/dashboard/**
+      - docs/security/**
+      - scripts/dashboard.py
+  schedule:
+    - cron: '17 9 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          fetch-depth: 100
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25   # v5.1.0
+        with:
+          path: .git/coop-kit
+          key: coop-kit-pace-${{ github.run_id }}
+          restore-keys: coop-kit-pace-
+      - name: Build the page
+        env:
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          GITEA_URL: ${{ github.server_url }}
+        run: |
+          git fetch -q origin kit-data:refs/remotes/origin/kit-data || true
+          git fetch -q origin '+refs/heads/item/*:refs/remotes/origin/item/*' '+refs/heads/away/*:refs/remotes/origin/away/*' || true
+          python3 scripts/dashboard.py --out _site/dashboard/index.html
+      # Gitea takes the artifacts of upload-artifact v3.
+      - uses: actions/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de   # v3.2.2-node20
+        with:
+          name: dashboard
+          path: _site

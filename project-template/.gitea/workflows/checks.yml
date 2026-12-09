@@ -1,0 +1,105 @@
+# The checks of the project rules on Gitea Actions (S-055), as
+# .github/workflows/checks.yml on GitHub: the same steps, the licences by
+# the reuse CLI, and after each merge into main the record on kit-data and
+# the notice to the open pull requests that change the same files
+# (propagation.yml). Gitea reads this folder instead of .github/workflows.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  rules:
+    name: Backlog, dashboard, pages, records and licences
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: "3.12"
+      - name: Check the backlog register
+        run: python3 scripts/check-backlog.py
+      - name: Check the dashboard sources
+        run: python3 scripts/dashboard.py --check
+      - name: Check the pages (links, ids, decision log)
+        run: |
+          python3 scripts/decisions.py index --check
+          python3 scripts/fragments.py check
+          python3 scripts/check-docs.py
+      - name: Check the team, the security register and the Second Brain
+        run: |
+          python3 scripts/team.py check
+          python3 scripts/security.py check
+          python3 scripts/brain.py check
+      - name: Check the contracts
+        env:
+          BASE: ${{ github.base_ref || github.ref_name }}
+        run: python3 scripts/check-contracts.py --base "origin/$BASE"
+      # A draft (a title that starts with WIP:) until it is ready.
+      - name: Check the records of the set of tasks
+        if: github.event_name == 'pull_request' && !startsWith(github.event.pull_request.title, 'WIP:')
+        env:
+          BASE: ${{ github.base_ref }}
+        run: python3 scripts/check-records.py --base "origin/$BASE"
+      - name: Check the conventions of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BRANCH: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check-pr.py --branch "$BRANCH" --base "origin/$BASE" --head "$HEAD"
+      - name: Check that the change had its code review
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/review.py check --strict --base "origin/$BASE" --head "$HEAD"
+      - name: REUSE compliance
+        run: pip install --quiet reuse==6.3.0 && reuse lint
+
+  record:
+    name: Record the dashboard on the data branch
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          fetch-depth: 100
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: "3.12"
+      - name: Record and push to kit-data, and tell the pull requests the change touches
+        env:
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          GITEA_URL: ${{ github.server_url }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          git fetch -q origin kit-data:refs/remotes/origin/kit-data || echo 'No kit-data yet: this is its first record'
+          python3 scripts/dashboard.py --record --no-prs
+          blob() {
+              if [ -f "docs/dashboard/$1.tsv" ]; then git hash-object -w "docs/dashboard/$1.tsv"
+              else git rev-parse "origin/kit-data:$1.tsv"; fi
+          }
+          git show origin/kit-data:failures.tsv >docs/dashboard/failures.tsv 2>/dev/null \
+              || printf 'date\tpr\tagent\tcheck\n' >docs/dashboard/failures.tsv
+          python3 scripts/forge.py --repo "$GITHUB_REPOSITORY" failures "$GITHUB_SHA" >>docs/dashboard/failures.tsv \
+              || echo '::warning::The checks that failed in the merged pull request were not read.'
+          tree=$(for f in history snapshot changes failures; do
+              printf '100644 blob %s\t%s.tsv\n' "$(blob "$f")" "$f"
+          done | git mktree)
+          parent=$(git rev-parse -q --verify origin/kit-data || true)
+          if [ -z "$parent" ] || [ "$tree" != "$(git rev-parse "$parent^{tree}")" ]; then
+            commit=$(git -c user.name='gitea-actions' -c user.email='gitea-actions@invalid' \
+                commit-tree "$tree" ${parent:+-p "$parent"} -m "Record the dashboard at ${GITHUB_SHA::12}")
+            git push -q origin "$commit:refs/heads/kit-data"
+          fi
+          if [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            python3 -I scripts/agreement.py notice --base "$BEFORE" --head "$GITHUB_SHA" \
+                --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME"
+          fi

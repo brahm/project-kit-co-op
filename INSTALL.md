@@ -372,6 +372,21 @@ schedules the dashboard. On Free, GitLab requires no approval: the
 CI file unless it is kept in a project only the leader changes. The
 details are in `docs/kit.md`, "GitLab".
 
+## The Gitea part
+
+On Gitea, `.gitea/workflows` runs the same checks, the agreement, the
+review and the dashboard (as an artifact: Gitea has no Pages). Add
+`service = "gitea"` to `docs/team.toml`, turn Actions on in the
+repository, and at the root of the project, as an admin:
+
+```sh
+GITEA_TOKEN=... coop-kit gitea     # or typed when asked; GITEA_URL if the server is not the remote's host
+```
+
+It saves the review's secret and protects `main` with the checks
+`Checks`, `Agreement` and `Review`, and in a team one approval. The
+details are in `docs/kit.md`, "Gitea".
+
 ## A team
 
 The leader adds each person, in a pull request, and each person prepares
