@@ -33,6 +33,125 @@ project kit on the same repository.
 
 ## Timeline
 
+### 2026-12-09: the social preview of the Co-op kit (B-054, #71)
+
+- The owner asked for a social preview for the site. `site/img/og.png`,
+  `site/img/og-en.png` and `assets/social-preview.png` showed the
+  original's name, address and words; they now show the Co-op kit: its
+  line for teams and its address. The owner asked to keep the original
+  logo and to bring "Co-op" in as type, so the bricks are the original's
+  and "Co-op" is set under them in Figtree, in the ink of the page.
+- The pictures had no source. `assets/social-preview.html` is it now,
+  in both languages (`#en`), and says how to take the screenshots again.
+- Left undone: GitHub's own social preview of the repository is a
+  setting of the repository, which only the owner can upload
+  (Settings, General, Social preview), from `assets/social-preview.png`.
+
+### 2026-12-09: the landing page of the Co-op kit (S-079, #69)
+
+- `site/` is the Co-op kit's, in both languages: the name, the address,
+  `coop-kit` in every command, a goal and an audience for teams, a
+  section "Together, without stepping on each other", and in the guides a
+  guide of a team (start, join, agree, divide, see).
+- README and LEIA-ME no longer say the kit is at 0.1.0 or that the page
+  is the original's; both get "Working as a team" ("Trabalhar em time").
+- The site gets a page of the install manual, as the owner asked, in
+  both languages (`site/manual/`, `site/en/manual/`). The original has
+  no such page, only INSTALL.md and its guides, so the page follows the
+  guides' look and `tools/build-site.py` renders it from INSTALACAO.md
+  and INSTALL.md, one section per heading, with a copy button on each
+  command. Writing it by hand would have made a third copy to keep in
+  step. `tools/test-kit.sh` checks that every section is there, no
+  Markdown is left and every link resolves. INSTALL.md and INSTALACAO.md
+  now link to the Co-op guides instead of the original's.
+- The page is built and checked, not published: the workflow that
+  publishes it comes with the release (S-081).
+- Left undone: the social pictures still show the original (B-054, S7).
+
+### 2026-12-09: S7 starts, and the release skill (S-037, #68)
+
+- S7 is in progress. Its first change opens "Changes in 1.0.0
+  (unreleased)" and sets the template's kit to 1.0.0 (D-041).
+- The template gets the skill `release`, named in rule 2: on the owner's
+  yes for a version it folds `changes/` with `fragments.py history`, opens
+  one pull request alone, and after the merge tags the merged commit with
+  who released and who asked. Every copy of the rules and the skill lists
+  has it; the specification is `docs/specs/S-037-release.md`.
+- The roadmap counts 10 rows for S6 and 5 for S7, as the inventory has
+  since S-056 moved.
+- Left out: a release page on the service, made only when the owner asks.
+
+### 2026-12-09: the landing page published (S-079, S-081, #72)
+
+- The owner asked to publish the site and to bring the documentation to
+  1.0. GitHub Pages holds one site per repository, and the Dashboard
+  workflow already published the dashboard under `dashboard/`, so the
+  same workflow now builds the landing page at the root before it. A
+  second workflow deploying to Pages would have replaced the other's
+  site at each run. It runs again when the sources of the page change
+  (site/, the build, HISTORY, README, the manuals, the skills).
+- README, LEIA-ME and site/README say the kit is at 1.0.0, that GitLab,
+  Gitea and a real team are tested by the community (D-057), and point
+  to the site and the issues.
+
+### 2026-12-09: an installation a beginner can follow (S-084, D-057, #70)
+
+- The owner left the pilot (S-036) and the run on real GitLab and Gitea
+  (S-056, B-052, B-053) to the community after 1.0.0, and asked that the
+  installation be simple enough for a beginner following a tutorial
+  (D-057). S-036 and S-056 leave the scope and keep their rows; B-052
+  and B-053 are dropped by the decision.
+- A walk through the installation from a clean computer (an empty home,
+  a Portuguese system, no `gh` sign-in), by the terminal and by the
+  agent's prompt, found what got in the way:
+  - `coop-kit` was not on the PATH, so step 2 of the landing page
+    (`coop-kit new`) failed with "command not found". The installer
+    now adds `~/.local/bin` to the PATH in the file a new terminal reads,
+    once.
+  - In the home folder, where a terminal opens, the installer stopped
+    with "only you can say". It now asks the name of a new project and
+    makes it there.
+  - A Portuguese computer got reports and a dashboard in English and
+    the time zone UTC. The system's language and time zone now answer
+    those two questions; an agent's explicit values still win.
+  - The questions of `init-project.sh` used words such as "SPDX" and
+    "repository service"; they are plainer.
+  - The landing page's steps mixed the agent's prompt with a second
+    `coop-kit new`; they are now prepare, install and create, talk.
+    The guides install Homebrew on a Mac, which they assumed, and say
+    that the agent asks before each command.
+- The agent's path (the prompt in Claude Code) worked as it was.
+- The manuals and `docs/parity.md` say GitLab and Gitea were checked on
+  stand-ins only, and ask for reports in the issues.
+- Left undone: the installer still speaks English at the terminal; a
+  beginner in Portuguese is better served by the agent's prompt, which
+  speaks their language, and the guides lead with it.
+
+### 2026-12-09: the kit of this project at 0.8.0 (#67)
+
+- `docs/kit.md` says 0.8.0. The scripts, skills and workflows at the root
+  already matched the template's 0.8.0, since each S6 pull request copied
+  its scripts; what differs is what was fitted to this project (the
+  SPDX lines, the markers the product names on purpose, the reuse step,
+  L-001 in `record-decision`).
+- Left out, as this project runs on GitHub only: `.gitlab-ci.yml`,
+  `.gitea/`, `mise.toml` and `.devcontainer/`, and the GitLab and Gitea
+  parts of `docs/kit.md`.
+
+### 2026-12-08: release 1.0.0 (S-081, #73)
+
+- Brahm asked to raise the kit to 1.0 and publish the site. The section
+  "Changes in 1.0.0" of HISTORY.md gets its date, the owner's local day,
+  and the merged commit is tagged `v1.0.0`, by the `release` skill.
+- 1.0.0 holds S7: the release skill, the landing page and the guides of
+  the Co-op kit with the install manual, an installation a beginner can
+  follow, the social preview, and the page published with the dashboard.
+  The pilot and the run on real GitLab and Gitea are left to the
+  community (D-057).
+- Left undone: the pointer to the Co-op kit in the README of the
+  original lives in another repository (brahm/project-kit), the owner's
+  to change.
+
 ### 2026-12-08: forge.py talks to GitLab and Gitea (S-054, S-055, #62)
 
 - `scripts/forge.py` picks the service by `service` in `docs/team.toml`,
@@ -1457,9 +1576,11 @@ Decisions that replaced earlier ones, and the rework each caused.
 
 ## Where the project stands, and what comes next
 
-On 2026-12-08 phases K0, S0 and S1 are done and the kit is at 0.3.0.
-Phase S2, Agreement and propagation, comes next, with B-034 (the
-ruleset of `kit-data`, which Brahm applies) among its open rows.
+On 2026-12-08 every phase of the plan is done, K0 to S7, in 9 working
+days against an estimate of 22, and the kit is released as 1.0.0 (tag
+`v1.0.0`). What comes next is the community's: the pilot, GitLab and
+Gitea on real servers, and the four security records that wait for them
+(D-057). The decisions D-053 to D-056 wait for Brahm's confirmation.
 
 ## Keeping this log
 
