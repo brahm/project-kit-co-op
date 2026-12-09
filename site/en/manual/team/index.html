@@ -41,6 +41,7 @@
       <ul class="nav__links">
         <li class="nav__home"><a href="../../">← Home</a></li>
         <li><a href="#map">Story</a></li>
+        <li><a href="#ch-dashboard">Dashboard</a></li>
         <li><a href="#cheat">Cheat sheet</a></li>
         <li><a href="../../guides/">Guides</a></li>
         <li><a href="../">Install manual</a></li>
@@ -77,8 +78,8 @@
     <ul class="cast">
       <li class="card reveal" style="--i:0"><span class="av">A</span><h3>Ana</h3><span class="meta">@ana · leader · Claude Code</span><p>Started the project. Approves the team's changes and decides who takes what.</p></li>
       <li class="card reveal" style="--i:1"><span class="av av--bia">B</span><h3>Bia</h3><span class="meta">@bia · 5 days a week · Codex</span><p>Builds the screens. Joins in chapter 1.</p></li>
-      <li class="card reveal" style="--i:2"><span class="av av--caio">C</span><h3>Caio</h3><span class="meta">@caio · 3 days a week · Claude Code</span><p>Builds the reminders. Goes on holiday in chapter 7.</p></li>
-      <li class="card reveal" style="--i:3"><span class="av av--dani">D</span><h3>Dani</h3><span class="meta">@dani · arrives in phase P2 · Gemini CLI</span><p>Joins later, with the project under way, in chapter 8.</p></li>
+      <li class="card reveal" style="--i:2"><span class="av av--caio">C</span><h3>Caio</h3><span class="meta">@caio · 3 days a week · Claude Code</span><p>Builds the reminders. Goes on holiday in chapter 8.</p></li>
+      <li class="card reveal" style="--i:3"><span class="av av--dani">D</span><h3>Dani</h3><span class="meta">@dani · arrives in phase P2 · Gemini CLI</span><p>Joins later, with the project under way, in chapter 9.</p></li>
     </ul>
     <h3 class="reveal">Where each thing lives</h3>
     <p class="reveal">Four places answer every question of the team. No spreadsheet, no board outside the repository.</p>
@@ -97,17 +98,18 @@
 <!-- The map -->
 <section class="guide" id="map">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--blue">→</span><h2>The story in eight chapters</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--blue">→</span><h2>The story in nine chapters</h2></div>
     <p class="guide__intro reveal">Read them in order the first time. After that, go straight to the moment you are living.</p>
     <ol class="journey">
       <li class="reveal" style="--i:0"><a class="card" href="#ch-team">Build the team</a></li>
       <li class="reveal" style="--i:1"><a class="card" href="#ch-join">Each person joins</a></li>
-      <li class="reveal" style="--i:2"><a class="card" href="#ch-split">Divide the phase</a></li>
-      <li class="reveal" style="--i:3"><a class="card" href="#ch-claim">Take an item</a></li>
-      <li class="reveal" style="--i:0"><a class="card" href="#ch-agree">Agree on a change</a></li>
-      <li class="reveal" style="--i:1"><a class="card" href="#ch-review">Review and merge</a></li>
-      <li class="reveal" style="--i:2"><a class="card" href="#ch-handoff">Holiday and handoff</a></li>
-      <li class="reveal" style="--i:3"><a class="card" href="#ch-change">Someone arrives, someone leaves</a></li>
+      <li class="reveal" style="--i:2"><a class="card" href="#ch-dashboard">Follow it on the dashboard</a></li>
+      <li class="reveal" style="--i:0"><a class="card" href="#ch-split">Divide the phase</a></li>
+      <li class="reveal" style="--i:1"><a class="card" href="#ch-claim">Take an item</a></li>
+      <li class="reveal" style="--i:2"><a class="card" href="#ch-agree">Agree on a change</a></li>
+      <li class="reveal" style="--i:0"><a class="card" href="#ch-review">Review and merge</a></li>
+      <li class="reveal" style="--i:1"><a class="card" href="#ch-handoff">Holiday and handoff</a></li>
+      <li class="reveal" style="--i:2"><a class="card" href="#ch-change">Someone arrives, someone leaves</a></li>
     </ol>
   </div>
 </section>
@@ -215,10 +217,78 @@ coop-kit join</pre><button class="copy" type="button" aria-live="polite" data-co
   </div>
 </section>
 
-<!-- 3. Divide the phase -->
+<!-- 3. Follow it on the dashboard -->
+<section class="guide" id="ch-dashboard">
+  <div class="wrap">
+    <div class="guide__head reveal"><span class="dot dot--blue">3</span><h2>Follow it on the dashboard</h2></div>
+    <p class="guide__intro reveal"><span class="av av--sm">A</span> <span class="av av--sm av--bia">B</span> <span class="av av--sm av--caio">C</span> With the team in place, the dashboard is everyone's first screen: how the project is going, who is on what, what waits for you and who takes what. Nobody fills anything in; it is read from the branches, the pull requests and the records.</p>
+    <figure class="diagram reveal">
+      <p class="eyebrow">Diagram · the four views of a team's dashboard</p>
+      <ul class="where">
+        <li><h4>Today</h4><p>One sentence on the project, "Now in the team" with a card per person, "Your turn" with what waits for you, and the work done, in progress and next.</p></li>
+        <li><h4>Distribution</h4><p>The agent's suggestion of who takes each item without an owner, and a column per person with their load against their days. This is where work is delegated.</p></li>
+        <li><h4>Scope and decisions</h4><p>What was agreed, what stays out, each change of scope with its price, and the backlog.</p></li>
+        <li><h4>Cost and trust</h4><p>The team's pace, each person's load (never as a ranking), the tokens and what backs each item done.</p></li>
+      </ul>
+    </figure>
+    <ol class="gsteps">
+      <li class="reveal"><div>
+        <h4>To look: the published dashboard</h4>
+        <p>The CI publishes the dashboard on the project's GitHub Pages after each merge and on weekday mornings. The whole team opens the same address, such as <code>ana.github.io/petagenda</code>. It only shows; there, each action is a sentence to copy and paste to your agent.</p>
+      </div></li>
+      <li class="reveal"><div>
+        <h4>To act: the dashboard on your computer</h4>
+        <p>In the project's folder, this opens the same dashboard with buttons that act as you, through your git and your account:</p>
+        <div class="codebox"><pre id="t-serve">python3 scripts/dashboard.py --serve</pre><button class="copy" type="button" aria-live="polite" data-copy="t-serve">Copy</button></div>
+        <div class="terminal anim">
+          <div class="terminal__bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <pre><span class="l t" style="--d:0"><span class="p">$</span> python3 scripts/dashboard.py --serve</span><span class="l" style="--d:1">The dashboard of bia: <span class="g">http://127.0.0.1:8765/?t=2Eabm5SjaZs0RAKvcPLF</span></span><span class="l" style="--d:2">Ctrl-C stops it.</span></pre>
+          <button class="replay" type="button" data-replay>Replay</button>
+        </div>
+        <p class="small">The address carries a code made for that run: another page or another person cannot use the buttons.</p>
+      </div></li>
+      <li class="reveal"><div>
+        <h4>Choose who is looking</h4>
+        <p>In "Your turn", the "Who is looking" selector filters what waits for one person: the leader sees the review, the security and the assumed decisions; each proposal goes to whoever must agree. The browser remembers the choice.</p>
+        <figure class="shot">
+          <div class="shot__win"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__url">127.0.0.1:8765 · bia's dashboard</span></div>
+            <div class="shot__body">
+              <div class="dash__tabs"><span class="on">Today</span><span>Distribution</span><span>Scope and decisions</span><span>Cost and trust</span></div>
+              <p class="dash__head">The project is on track. The team closed 1 item in 7 days and the work should end on December 19.</p>
+              <p class="dash__label">Now in the team</p>
+              <div class="dash__cards">
+                <div class="dash__card"><b>ana · leads</b><small>On</small><span><code>S-001</code> Bookings API</span></div>
+                <div class="dash__card"><b>bia</b><small>On</small><span><code>S-005</code> Clients and pets</span></div>
+                <div class="dash__card"><b>caio</b><small>Next</small><span><code>S-003</code> Reminder the day before</span></div>
+              </div>
+              <p class="dash__label">Your turn</p>
+              <p class="dash__pick">Who is looking <b class="shot__target" data-n="1">bia ▾<svg class="shot__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#0C3B37" stroke="#fff" stroke-width="1.5"/></svg></b></p>
+              <div class="dash__row"><span>Nothing waits for you. The agent carries on with the plan.</span></div>
+            </div></div>
+          <figcaption>A simplified drawing of the dashboard on Bia's computer. It is a filter of the page, not a login.</figcaption>
+        </figure>
+      </div></li>
+    </ol>
+    <h3 class="reveal">The buttons, and what each one runs</h3>
+    <div class="table-wrap reveal"><table class="says">
+      <thead><tr><th>Button on the dashboard</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td>Take it</td><td>Takes a ready item for you: <code>team.py claim</code>, the same as in chapter 5.</td></tr>
+        <tr><td>Give it back</td><td>Leaves an item of yours without an owner, in a pull request: <code>team.py give-back</code>.</td></tr>
+        <tr><td>Propose this distribution</td><td>Opens the pull request with the suggestion of who takes what: <code>team.py suggest --propose</code>.</td></tr>
+        <tr><td>Approve #9</td><td>Approves a proposal that waits for you, at the commit the page shows.</td></tr>
+        <tr><td>Copy sentence</td><td>Copies the sentence that asks your agent for the same thing; it is what the published dashboard offers.</td></tr>
+      </tbody>
+    </table></div>
+    <details class="why reveal"><summary>Why do the buttons exist only on the dashboard on your computer?</summary><p>Each button does what you would do by hand, with your login to git and GitHub. The published dashboard is a page for everyone and does not know who is looking, so it only shows, and offers the sentence for your agent.</p></details>
+    <p class="repo-change reveal"><b>Changes in the repository:</b> nothing, it only looks. Each button changes the same as its command.</p>
+  </div>
+</section>
+
+<!-- 4. Divide the phase -->
 <section class="guide" id="ch-split">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--blue">3</span><h2>Divide the phase</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--green">4</span><h2>Divide the phase</h2></div>
     <p class="guide__intro reveal"><span class="av av--sm">A</span> Phase P1 is about to start. Ana asks for the division: the agent breaks the phase into items of one session each, with their area and dependencies, and suggests who takes each one by area and by each person's days. Only the leader decides.</p>
     <div class="two">
       <div class="chat card anim reveal" aria-label="Illustrative conversation">
@@ -244,15 +314,35 @@ coop-kit join</pre><button class="copy" type="button" aria-live="polite" data-co
     <p class="reveal" style="margin-top:20px">Rather see the suggestion in the terminal? <code>team.py suggest</code> only proposes; <code>--propose</code> opens the pull request from <code>main</code>, without touching your clone.</p>
     <div class="codebox reveal"><pre id="t-suggest">python3 scripts/team.py suggest
 python3 scripts/team.py suggest --propose</pre><button class="copy" type="button" aria-live="polite" data-copy="t-suggest">Copy</button></div>
+    <h3 class="reveal">Or on the dashboard</h3>
+    <div class="two">
+      <figure class="shot reveal">
+        <div class="shot__win"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__url">127.0.0.1:8765 · ana's dashboard</span></div>
+          <div class="shot__body">
+            <div class="dash__tabs"><span>Today</span><span class="on">Distribution</span><span>Scope and decisions</span><span>Cost and trust</span></div>
+            <p class="dash__head">5 ready items of phase P1 have no owner.</p>
+            <p class="dash__label">The agent's suggestion</p>
+            <div class="dash__row"><span><code>S-001</code> Bookings API</span><b>ana</b></div>
+            <div class="dash__row"><span><code>S-002</code> Booking screen, <code>S-004</code> Agenda of the day</span><b>bia</b></div>
+            <div class="dash__row"><span><code>S-003</code> Reminder the day before</span><b>caio</b></div>
+            <span class="shot__btn shot__target" data-n="1">Propose this distribution<svg class="shot__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#0C3B37" stroke="#fff" stroke-width="1.5"/></svg></span>
+          </div></div>
+        <figcaption>A simplified drawing. The button opens the same pull request #5 as the conversation above, from <code>main</code>.</figcaption>
+      </figure>
+      <div class="reveal">
+        <p>In the <strong>Distribution</strong> view, Ana sees the agent's suggestion and a column per person, with each one's load against their days. A column is marked when someone has much more work per day than the rest of the team.</p>
+        <p>Delegating is accepting the suggestion with <strong>Propose this distribution</strong>, or changing what she wants in the pull request before approving it. To take an item back from someone later, the <strong>Give it back</strong> button leaves the item without an owner, also in a pull request.</p>
+      </div>
+    </div>
     <details class="why reveal"><summary>Why is the division a pull request?</summary><p>Moving an item that already has an owner is a change of the plan, and the plan belongs to the team: it waits for the approval <code>team.toml</code> asks for. Giving an owner to an item that has none needs no approval, since taking the item does the same.</p></details>
     <p class="repo-change reveal"><b>Changes in the repository:</b> <code>the owner column of docs/inventory/</code> in a pull request</p>
   </div>
 </section>
 
-<!-- 4. Take an item -->
+<!-- 5. Take an item -->
 <section class="guide" id="ch-claim">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--green">4</span><h2>Take an item</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--blue">5</span><h2>Take an item</h2></div>
     <p class="guide__intro reveal"><span class="av av--sm av--bia">B</span> <span class="av av--sm av--caio">C</span> Taking an item means creating its branch, <code>item/s-005</code>, and pushing it. There is no server and no spreadsheet: git accepts the first push and refuses the second with the same name.</p>
     <figure class="diagram anim reveal">
       <p class="eyebrow">Diagram · Bia and Caio want S-005 at the same time</p>
@@ -294,15 +384,35 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
         <p class="small">Each refusal says why. The others are the limit of items in progress per person (2, in <code>docs/working-agreements.md</code>) and an item of a phase that has not started.</p>
       </div>
     </div>
+    <div class="two">
+      <figure class="shot reveal">
+        <div class="shot__win"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__url">127.0.0.1:8765 · bia's dashboard</span></div>
+          <div class="shot__body">
+            <div class="dash__tabs"><span>Today</span><span class="on">Distribution</span><span>Scope and decisions</span><span>Cost and trust</span></div>
+            <p class="dash__label">Who does what</p>
+            <div class="dash__cards">
+              <div class="dash__card"><b>ana</b><span><code>S-001</code> Bookings API</span><small>claimed</small></div>
+              <div class="dash__card"><b>bia</b><span><code>S-002</code> Booking screen</span><small>waits for S-001</small></div>
+              <div class="dash__card"><b>Without an owner</b><span><code>S-005</code> Clients and pets</span><small>to do</small><span class="shot__btn shot__target" data-n="1">Take it<svg class="shot__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#0C3B37" stroke="#fff" stroke-width="1.5"/></svg></span></div>
+            </div>
+          </div></div>
+        <figcaption>A simplified drawing. The Take it button runs the same <code>team.py claim</code>; whoever clicks first gets the item.</figcaption>
+      </figure>
+      <div class="reveal">
+        <h3>Accept it on the dashboard</h3>
+        <p>An item the leader gave you shows in "Now in the team" as your <strong>Next</strong>, and the agent takes it when the session starts. An item without an owner shows in the <strong>Without an owner</strong> column of the Distribution, with the <strong>Take it</strong> button. On the published dashboard, in place of the button, comes the sentence "Claim item S-005 for me." to paste to the agent.</p>
+        <p>Don't want an item of yours any more? <strong>Give it back</strong> opens the pull request that leaves it without an owner, and it goes back to the Without an owner column.</p>
+      </div>
+    </div>
     <p class="pitfall reveal"><b>Never:</b> push the same branch with <code>--force</code> to take the item, or take an item in someone else's name. Take another ready item, or ask the leader to change its owner.</p>
     <p class="repo-change reveal"><b>Changes in the repository:</b> <code>the branch item/s-005</code> <code>a draft PR</code> <code>the owner of S-005, in the branch's first commit</code></p>
   </div>
 </section>
 
-<!-- 5. Agree on a change -->
+<!-- 6. Agree on a change -->
 <section class="guide" id="ch-agree">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--blue">5</span><h2>Agree on a change</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--green">6</span><h2>Agree on a change</h2></div>
     <p class="guide__intro reveal"><span class="av av--sm av--caio">C</span> Caio finds that the WhatsApp reminder needs a business account. He wants to send the reminder by e-mail in P1 and leave WhatsApp to P2. That changes the scope and the plan, which belong to the team.</p>
     <div class="two">
       <div class="chat card anim reveal" aria-label="Illustrative conversation">
@@ -333,7 +443,7 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
         <span class="flow__arrow" style="--d:1"></span>
         <div class="flow__node flow__node--no" style="--d:1"><b>Agreement ✗</b><code>MISSING scope, plan</code></div>
         <span class="flow__arrow" style="--d:2"></span>
-        <div class="flow__node" style="--d:2"><b><span class="av av--sm">A</span>Ana approves</b>on GitHub</div>
+        <div class="flow__node" style="--d:2"><b><span class="av av--sm">A</span>Ana approves</b>on the dashboard or on GitHub</div>
         <span class="flow__arrow" style="--d:3"></span>
         <div class="flow__node flow__node--ok" style="--d:3"><b>Agreement ✓</b>merged into main</div>
         <span class="flow__arrow" style="--d:4"></span>
@@ -347,16 +457,32 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
       <pre><span class="l c" style="--d:0"># the Agreement check, on pull request #9</span><span class="l" style="--d:1"><span class="no">MISSING</span> scope: the leader (ana), or all the others (ana, bia)</span><span class="l" style="--d:2"><span class="no">MISSING</span> plan: the leader (ana), or all the others (ana, bia)</span><span class="l" style="--d:3">2 class(es) wait for agreement: the approval of the pull request on the service gives it.</span><span class="l c" style="--d:5"># Ana approves; the check runs again</span><span class="l" style="--d:6"><span class="ok">ok</span> scope: the leader (ana), or all the others (ana, bia)</span><span class="l" style="--d:7"><span class="ok">ok</span> plan: the leader (ana), or all the others (ana, bia)</span></pre>
       <button class="replay" type="button" data-replay>Replay</button>
     </div>
+    <div class="two">
+      <figure class="shot reveal">
+        <div class="shot__win"><div class="shot__bar" aria-hidden="true"><i></i><i></i><i></i><span class="shot__url">127.0.0.1:8765 · ana's dashboard</span></div>
+          <div class="shot__body">
+            <div class="dash__tabs"><span class="on">Today</span><span>Distribution</span><span>Scope and decisions</span><span>Cost and trust</span></div>
+            <p class="dash__label">Your turn</p>
+            <p class="dash__pick">Who is looking <b>ana ▾</b></p>
+            <div class="dash__row"><span><b>#9</b> Propose: e-mail reminders in P1, WhatsApp in P2<br><small>waits for ana (scope, plan), 0 working days</small></span><span class="shot__btn shot__target" data-n="1">Approve #9<svg class="shot__cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l16 10-7 1.5L9.5 21z" fill="#0C3B37" stroke="#fff" stroke-width="1.5"/></svg></span></div>
+          </div></div>
+        <figcaption>A simplified drawing. On the published dashboard, the same card leads to the pull request's page on GitHub.</figcaption>
+      </figure>
+      <div class="reveal">
+        <h3>Ana approves on the dashboard</h3>
+        <p>The proposal shows in <strong>Your turn</strong> on the dashboard of whoever must agree, with how many working days it has waited. The <strong>Approve #9</strong> button approves the commit the page shows: if Caio pushes another one afterwards, the approval does not hold for it.</p>
+      </div>
+    </div>
     <details class="why reveal"><summary>What if the leader does not answer?</summary><p>Silence is never agreement. Past <code>response_days</code> (1 working day, by default) with no answer from the leader, the other half of "the leader, or all the others" holds: if Bia approves too, the proposal passes. In a class only the leader can approve, such as the rules, the agent says the proposal is late.</p></details>
     <p class="pitfall reveal"><b>Common mistake:</b> a new push to the pull request dismisses the approvals already given. Ask for them again. And never merge with the <code>Agreement</code> check red.</p>
     <p class="repo-change reveal"><b>Changes in the repository:</b> <code>docs/decisions/D-004.md</code> <code>the row of S-003 in the inventory</code> <code>the roadmap</code> only after the approval</p>
   </div>
 </section>
 
-<!-- 6. Review and merge -->
+<!-- 7. Review and merge -->
 <section class="guide" id="ch-review">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--green">6</span><h2>Review and merge</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--blue">7</span><h2>Review and merge</h2></div>
     <p class="guide__intro reveal"><span class="av av--sm">A</span> <span class="av av--sm av--bia">B</span> Ana finishes the API (S-001) and marks the PR ready. The automatic review comments, but the team's <code>main</code> still asks for another person's approval. Bia is the one who approves.</p>
     <ol class="gsteps">
       <li class="reveal"><div>
@@ -404,10 +530,10 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
   </div>
 </section>
 
-<!-- 7. Holiday and handoff -->
+<!-- 8. Holiday and handoff -->
 <section class="guide" id="ch-handoff">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--blue">7</span><h2>Holiday and handoff</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--green">8</span><h2>Holiday and handoff</h2></div>
     <p class="guide__intro reveal"><span class="av av--sm av--caio">C</span> Caio goes on holiday until 18 December with the reminder (S-003) half done. Nobody needs to call him: everything Bia needs to go on is in the pull request.</p>
     <figure class="diagram anim reveal">
       <p class="eyebrow">Diagram · passing the baton</p>
@@ -450,17 +576,17 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
             <li><strong>Who:</strong> from Caio to Bia, on holiday until 2026-12-18.</li>
           </ul>
         </div>
-        <p class="small">Back from holiday, Caio runs <code>python3 scripts/team.py back</code>. An item with no commit for more than <code>stale_days</code> (2 working days) shows in the state, and the leader can free it even without a note.</p>
+        <p class="small">Back from holiday, Caio runs <code>python3 scripts/team.py back</code>. An item with no commit for more than <code>stale_days</code> (2 working days) shows in the state, and the leader can free it even without a note. On the dashboard, Caio's card in "Now in the team" shows "Away until" with the date, and the suggested distribution gives him nothing until he is back.</p>
       </div>
     </div>
     <p class="repo-change reveal"><b>Changes in the repository:</b> <code>a Handoff comment on the PR</code> <code>the owner of S-003</code> <code>the branch away/caio/2026-12-18</code></p>
   </div>
 </section>
 
-<!-- 8. Someone arrives, someone leaves -->
+<!-- 9. Someone arrives, someone leaves -->
 <section class="guide" id="ch-change">
   <div class="wrap">
-    <div class="guide__head reveal"><span class="dot dot--green">8</span><h2>Someone arrives, someone leaves</h2></div>
+    <div class="guide__head reveal"><span class="dot dot--blue">9</span><h2>Someone arrives, someone leaves</h2></div>
     <p class="guide__intro reveal"><span class="av av--sm av--dani">D</span> In phase P2, Dani joins with the project under way. It is the same path as chapters 1 and 2, shorter: the team already has two people, so <code>main</code> is already protected and nobody asks who pays the review.</p>
     <ol class="gsteps">
       <li class="reveal"><div>
@@ -477,7 +603,7 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
     <div class="table-wrap reveal"><table class="says">
       <thead><tr><th>When</th><th>Command, on a branch and with a pull request</th></tr></thead>
       <tbody>
-        <tr><td>Someone leaves the team</td><td><code>coop-kit member remove LOGIN</code>. Before that, their items go to others (chapter 7).</td></tr>
+        <tr><td>Someone leaves the team</td><td><code>coop-kit member remove LOGIN</code>. Before that, their items go to others (chapter 8).</td></tr>
         <tr><td>Someone else leads</td><td><code>coop-kit member leader LOGIN</code>. The leader leaves the team only after that.</td></tr>
         <tr><td>Another plan pays the review</td><td><code>coop-kit member payer LOGIN</code>, with everyone's agreement. After the merge, that person runs <code>coop-kit github</code> and saves their own secret; the token never passes through the conversation.</td></tr>
         <tr><td>The team is one person again</td><td>After the merge, <code>coop-kit github</code> gives <code>main</code> back the protection of someone who works alone.</td></tr>
@@ -501,7 +627,7 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
       <li style="--i:5"><span class="dot dot--green">6</span><strong>Merge and dashboard</strong><code>close-task-set</code></li>
     </ol>
     <div class="grid2">
-      <div class="card reveal"><h3>The team's dashboard</h3><p>Shows who is on what, the division of the phase, the pace and each person's load against their days, and whose turn it is. On your computer, it also acts, through your own git:</p><div class="codebox"><pre id="t-serve">python3 scripts/dashboard.py --serve</pre><button class="copy" type="button" aria-live="polite" data-copy="t-serve">Copy</button></div></div>
+      <div class="card reveal"><h3>The team's dashboard</h3><p>Start the day with it: "Your turn" says what waits for you, "Now in the team" says who is on what, and the Distribution says what has no owner. <a href="#ch-dashboard">Chapter 3</a> shows each view and each button.</p></div>
       <div class="card reveal"><h3>The team's working agreements</h3><p>A pull request is one item, with about 400 lines of code at most. A review comes within one working day. Each person has at most 2 items in progress. The values are in <code>docs/working-agreements.md</code>, and the team changes them when it learns that another serves it better.</p></div>
     </div>
   </div>
@@ -517,8 +643,9 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
       <tbody>
         <tr><td>Add someone to the team</td><td>"Add Dani (dani) to the team"</td><td><code>join-project</code></td></tr>
         <tr><td>Start working in a new clone</td><td>run <code>coop-kit join</code></td><td><code>join-project</code></td></tr>
-        <tr><td>Divide a phase</td><td>"Let's start phase P2"</td><td><code>split-work</code>, <code>distribute-work</code></td></tr>
-        <tr><td>Take an item</td><td>"I'll take S-005"</td><td><code>claim-work</code></td></tr>
+        <tr><td>See how the project is going and what waits for you</td><td>open the dashboard, or run <code>dashboard.py --serve</code></td><td>none, it is only reading</td></tr>
+        <tr><td>Divide a phase</td><td>"Let's start phase P2", or Propose this distribution on the dashboard</td><td><code>split-work</code>, <code>distribute-work</code></td></tr>
+        <tr><td>Take an item</td><td>"I'll take S-005", or Take it on the dashboard</td><td><code>claim-work</code></td></tr>
         <tr><td>Change something agreed</td><td>"Let's swap WhatsApp for e-mail in P1"</td><td><code>propose-change</code></td></tr>
         <tr><td>Review someone's work</td><td>"Review Ana's PR #7"</td><td><code>review-peer-change</code></td></tr>
         <tr><td>Bring in what changed on main</td><td>"Bring main in"</td><td><code>sync-with-main</code></td></tr>
@@ -536,10 +663,11 @@ python3 scripts/team.py suggest --propose</pre><button class="copy" type="button
     <p class="guide__intro reveal">Answer from memory, then open to check. If you miss one, the chapter beside the answer explains it.</p>
     <div class="faq quiz reveal">
       <details><summary>Bia ran <code>coop-kit join</code> and it said she is not a member. What is missing?</summary><p>The merge of the pull request that adds her to <code>team.toml</code>, then a <code>git pull</code> in her clone. (<a href="#ch-join">Chapter 2</a>)</p></details>
-      <details><summary>Caio and Bia asked for the same item in the same minute. Who gets it?</summary><p>Whoever pushed the branch <code>item/...</code> first. Git refuses the second push, and the kit says whose the item is. (<a href="#ch-claim">Chapter 4</a>)</p></details>
-      <details><summary>A change of scope has waited a week with no answer. Can you merge it?</summary><p>Not with the <code>Agreement</code> check red. Past the leader's deadline, ask the others the policy accepts ("all the others") for their approval; silence never counts as yes. (<a href="#ch-agree">Chapter 5</a>)</p></details>
-      <details><summary>Main moved and your branch is behind. Rebase or merge?</summary><p>Merge. The branch of an item may hold another person's commits, and a merge keeps everyone's history. (<a href="#ch-review">Chapter 6</a>)</p></details>
-      <details><summary>Where is what the next person needs to go on with your item?</summary><p>In the "Handoff" note on the item's pull request, never in a conversation they cannot read. (<a href="#ch-handoff">Chapter 7</a>)</p></details>
+      <details><summary>Caio and Bia asked for the same item in the same minute. Who gets it?</summary><p>Whoever pushed the branch <code>item/...</code> first. Git refuses the second push, and the kit says whose the item is. (<a href="#ch-claim">Chapter 5</a>)</p></details>
+      <details><summary>A change of scope has waited a week with no answer. Can you merge it?</summary><p>Not with the <code>Agreement</code> check red. Past the leader's deadline, ask the others the policy accepts ("all the others") for their approval; silence never counts as yes. (<a href="#ch-agree">Chapter 6</a>)</p></details>
+      <details><summary>Main moved and your branch is behind. Rebase or merge?</summary><p>Merge. The branch of an item may hold another person's commits, and a merge keeps everyone's history. (<a href="#ch-review">Chapter 7</a>)</p></details>
+      <details><summary>Where is what the next person needs to go on with your item?</summary><p>In the "Handoff" note on the item's pull request, never in a conversation they cannot read. (<a href="#ch-handoff">Chapter 8</a>)</p></details>
+      <details><summary>Ana gave S-002 to Bia. Where does Bia see it, and where does she take an item without an owner?</summary><p>In "Now in the team", S-002 shows as her Next. Items without an owner sit in the Without an owner column of the Distribution, with the Take it button on the dashboard on her computer. (<a href="#ch-dashboard">Chapter 3</a>)</p></details>
     </div>
   </div>
 </section>

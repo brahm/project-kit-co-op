@@ -53,3 +53,28 @@
   where the rest of the menu is hidden.
 - `tools/test-kit.sh` checks the links and anchors of the two new pages
   with the others.
+
+### 2026-12-09: the team's dashboard in the team manual (#78)
+
+- Asked by Brahm: the team manual did not show how people use the
+  dashboard to follow the project and to delegate or accept work; review
+  the manual, add it where it fits, and publish.
+- A new chapter 3, "Follow it on the dashboard", right after everyone
+  joins, since from then on the dashboard is each person's first screen:
+  the four views of a team (Today, Distribution, Scope and decisions,
+  Cost and trust), the published dashboard (read-only, a sentence to
+  copy for each action), the local one (`dashboard.py --serve`, with a
+  token per run), the "Who is looking" filter and a table of what each
+  button runs. The chapters after it moved one number up.
+- The same step on the dashboard where the story needs it: the leader
+  delegates with "Propose this distribution" in the Distribution view
+  (dividing the phase), a member accepts with "Take it" in the "Without
+  an owner" column or sees the leader's choice as "Next" (taking an
+  item), "Give it back" frees an item, and the leader approves the
+  proposal from "Your turn" (agreeing on a change). The holiday chapter
+  says what the dashboard shows of someone away.
+- The screens are drawn in HTML (`.shot` with new `.dash__*` parts) and
+  use the labels, sentences and buttons of `scripts/dashboard.py` in
+  both languages; the terminal line of `--serve` was run on the scratch
+  project. The day card, the cheat sheet, the quiz and the menu point
+  to the new chapter.
